@@ -9,7 +9,7 @@ changelog:
       - ignore-for-release
     authors:
       # Dependency bumps are real changes but they are not what a reader of the
-      # notes is looking for, and an auto-merged week of them would bury the
+      # notes is looking for, and a week of them would bury the
       # rest. The Dependencies category below still catches anything a human
       # opened.
       - dependabot
