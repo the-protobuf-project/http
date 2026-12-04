@@ -111,7 +111,7 @@ http/
   Justfile              every task; `just` lists them
   go.work               the four Go modules, so root-level commands resolve
 
-  .github/workflows/    CI, release, and Dependabot auto-merge
+  .github/workflows/    CI and release
   scripts/
     conformance.sh      asks both runtimes the same questions
     lib/compare.sh      how two answers are compared
@@ -904,7 +904,6 @@ requires and `scripts/conformance.sh` for what is asserted.
 | --- | --- | --- |
 | `ci.yaml` | push, pull request | protos (buf + api-linter), Rust (fmt/clippy/test), Go (3 modules), generated-code staleness, and the conformance run |
 | `release.yaml` | a `v*` tag | re-verifies against the tag, cross-compiles `protoc-gen-http` for five platforms, publishes a release with checksums and generated notes |
-| `dependabot-auto-merge.yaml` | Dependabot pull requests | enables GitHub auto-merge for patch and minor bumps; majors get a comment explaining why they were left |
 
 Pushing a semver tag is the whole release procedure:
 
@@ -925,15 +924,8 @@ The release workflow pins every action by commit SHA, because a tag is mutable
 and that job signs and publishes. CI pins by tag, where a compromised action
 costs a red build rather than a release.
 
-**Auto-merge needs two repository settings**, and the workflow fails loudly
-rather than merging if the second is missing:
-
-1. Settings → General → *Allow auto-merge*.
-2. A branch protection rule on `main` listing the CI jobs as required checks.
-
-Nothing merges because a workflow decided to. The workflow only queues the pull
-request; branch protection holds it until the required checks pass. A workflow
-that polled the checks itself would be a second, weaker copy of that rule.
+**Dependabot pull requests are not auto-merged.** walle (the tpp-walle GitHub
+App) routes them to Infra & Devops, and a person merges once CI is green.
 
 # Non-goals
 
