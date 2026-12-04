@@ -5,7 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-    branches: [main]
+    branches: [main, 'walle/deps-*']
   workflow_dispatch:
 
 # Default-deny: a job that declares nothing gets read, and nothing here needs
