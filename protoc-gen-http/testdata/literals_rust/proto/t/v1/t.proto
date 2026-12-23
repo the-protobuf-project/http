@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package t.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/t/v1;tv1";
+
+service S {
+  rpc BodyJson(Req) returns (Res) {
+    option (google.api.http) = {
+      get: "/v1/body-json"
+    };
+  }
+
+  rpc Dot(Req) returns (Res) {
+    option (google.api.http) = {
+      get: "/v1/a.b"
+    };
+  }
+
+  rpc Digit(Req) returns (Res) {
+    option (google.api.http) = {
+      get: "/v1/2fa"
+    };
+  }
+
+  rpc Snake(Req) returns (Res) {
+    option (google.api.http) = {
+      get: "/v1/snake_case"
+    };
+  }
+
+  rpc Upper(Req) returns (Res) {
+    option (google.api.http) = {
+      get: "/v1/UPPER"
+    };
+  }
+
+  rpc Tilde(Req) returns (Res) {
+    option (google.api.http) = {
+      get: "/v1/a~b"
+    };
+  }
+
+  rpc KwType(Req) returns (Res) {
+    option (google.api.http) = {
+      get: "/v1/type"
+    };
+  }
+
+  rpc KwFn(Req) returns (Res) {
+    option (google.api.http) = {
+      get: "/v1/fn"
+    };
+  }
+
+  rpc VerbHyphen(Req) returns (Res) {
+    option (google.api.http) = {
+      get: "/v1/books:batch-get"
+    };
+  }
+
+  rpc CaptureHyphen(Req) returns (Res) {
+    option (google.api.http) = {
+      get: "/v1/{name=book-shelves/*}"
+    };
+  }
+}
+
+message Req {
+  string name = 1;
+}
+
+message Res {
+  string id = 1;
+}

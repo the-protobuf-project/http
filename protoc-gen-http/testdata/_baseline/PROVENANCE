@@ -30,7 +30,7 @@ Includes: google/api for protoc comes from
    The only stderr the old plugin writes is "protoc-gen-http: [RULE] SUBJECT: MESSAGE" lines
    (shadowed_*: six [route] lines; aip_diag_*: one [aip] line).
 
-3. Cases (34 case directories). Each case is NAME_rust (holds proto/) and NAME_go (proto is a relative symlink to
+3. Cases (37 case directories). Each case is NAME_rust (holds proto/) and NAME_go (proto is a relative symlink to
    ../NAME_rust/proto; imports likewise). Params: domain=music.example.com plus lang=rust, or
    lang=go,package=routes. Every proto sets go_package.
    music                 examples/protobuf/music/v1, copied.
@@ -52,6 +52,16 @@ Includes: google/api for protoc comes from
    dirparam              dir=sub/dir (files below golden/sub/dir).
    defaults              only domain= for rust; domain=,lang=go for go (package defaults to "routes";
                           the plugin's help text says "gateway" but the code writes "routes").
+   fieldnames            proto names unlike JSON names: body "book_shelf" and body "side_shelf" (json_name
+                         "sideObj"); path variables {shelf_id}, {shelf_name=shelves/*},
+                         {book_shelf.display_name}, {other_id} (json_name "otherKey"),
+                         {side_shelf.shelf_label} (json_name "label" inside); response_body "book_shelf" and
+                         "etag_value". Paths have no hyphen: the old Go target emits "matchBody-json" for
+                         "/v1/body-json" and then fails with "emitted invalid Go", so the first try was
+                         narrowed to words without hyphens.
+   literals_rust        rust only (no _go twin: the old Go target refuses some of these, see _errors/target-go-*): GET paths
+                         "/v1/body-json", "a.b", "2fa", "snake_case", "UPPER", "a~b", "type", "fn", "books:batch-get",
+                         "{name=book-shelves/*}". The golden is not valid Rust (see refusals/NOTES.txt).
    Directories that start with "_" are not cases.
 
 4. What the old plugin refuses (narrowed, see the case protos)

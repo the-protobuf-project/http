@@ -21,3 +21,10 @@ proto2 group field as a path variable (ran)
   the ordinary unbindable-message error; case _errors/path-group-proto2.
 GET /v1/{name} and POST /v1/{id} in two methods (ran: exit=0)
   not ambiguous: different HTTP methods; no error and no diagnostic.
+Path literals that are not identifiers (ran, GET one method each, lang=go and lang=rust)
+  go refuses "/v1/body-json", "/v1/a.b", "/v1/a~b" and "/v1/{name=book-shelves/*}": the match variable name is the
+  literals joined and capitalised ("matchBody-json"), never sanitised; cases _errors/target-go-*.
+  go accepts "/v1/2fa", "/v1/snake_case", "/v1/UPPER", "/v1/type", "/v1/fn", "/v1/books:batch-get" (the verb is not
+  part of the name).
+  rust accepts all ten, but emits invalid Rust for the hyphen, dot and tilde ones ("M_BODY-JSON", "M_A.B", "M_A~B",
+  "M_BOOK-SHELVES_ANY"); case literals_rust. rustfmt --edition 2024 --check fails on the golden.

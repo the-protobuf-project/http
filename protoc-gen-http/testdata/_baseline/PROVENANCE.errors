@@ -26,6 +26,10 @@ _errors/NAME/{proto,params,error}: params is domain=example.com,lang=go unless t
   body-*       body errors: unknown, repeated scalar, repeated message, scalar, enum, map, nested path, path through scalar
   response-body-*  response_body errors: unknown, nested path (two), "*" (is looked up as a field name)
   route-ambiguous-*  conflicts.go: same template, differing variable names, "*" against a variable, and inside one rule
+  target-go-*  lang=go only: a path literal that is not a Go identifier makes the Go target emit "var matchBody-json = ..."
+               and fail in matches.go ("emitted invalid Go: LINE:COL: expected type, found 'C'"): hyphen, dot, tilde,
+               and a hyphen in a capture pattern ({name=book-shelves/*}). The error text carries the rejected file.
+               The same inputs under lang=rust exit 0 (case literals_rust, not an error).
   param-*      missing domain, no parameters, lang=python, unknown parameter, paths=bogus, no go_package
                (the go_package text comes from protogen, not from the plugin)
 
