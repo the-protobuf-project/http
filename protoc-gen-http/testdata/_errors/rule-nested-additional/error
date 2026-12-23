@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: additional_bindings[0] declares its own additional_bindings, which is not allowed
+protoc exit=1

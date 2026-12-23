@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/a): response_body "inner.name" names a nested field; response_body must name a top-level field of the message, or "*"
+protoc exit=1

@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: binding 0 (POST /v1/a): body "tags" names a repeated field, which cannot receive a request body
+protoc exit=1

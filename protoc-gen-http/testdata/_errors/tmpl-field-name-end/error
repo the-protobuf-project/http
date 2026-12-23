@@ -1,0 +1,4 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/{): invalid path template: expected a field name, found end of template
+	/v1/{
+	     ^
+protoc exit=1

@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package t.verbs.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+
+option go_package = "example.com/gen/t/verbs/v1;verbsv1";
+
+message R { string name = 1; }
+
+service Verbs {
+  rpc A(R) returns (R) { option (google.api.http) = { get: "/v1/{name=a/*}" }; }
+  rpc B(R) returns (R) { option (google.api.http) = { put: "/v1/{name=b/*}" body: "*" }; }
+  rpc C(R) returns (R) { option (google.api.http) = { post: "/v1/c" body: "*" }; }
+  rpc D(R) returns (google.protobuf.Empty) { option (google.api.http) = { delete: "/v1/{name=d/*}" }; }
+  rpc E(R) returns (R) { option (google.api.http) = { patch: "/v1/{name=e/*}" body: "*" }; }
+  rpc F(R) returns (R) { option (google.api.http) = { custom { kind: "HEAD" path: "/v1/f" } }; }
+  rpc G(R) returns (R) { option (google.api.http) = { custom { kind: "TRACE" path: "/v1/g" } }; }
+  rpc H(R) returns (R) { option (google.api.http) = { custom { kind: "LOCK" path: "/v1/{name=h/*}" } body: "*" }; }
+}

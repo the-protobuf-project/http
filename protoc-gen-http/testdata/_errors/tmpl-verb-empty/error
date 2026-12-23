@@ -1,0 +1,4 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/books:): invalid path template: expected a path component, found end of template
+	/v1/books:
+	          ^
+protoc exit=1

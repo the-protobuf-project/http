@@ -1,0 +1,7 @@
+protoc-gen-http: [route] t.shadowed.v1.Shadow.Catch binding 0: GET "/v1/{name=**}" is shadowed by GET "/v1/things/special"; "/v1/things/special" reaches the latter
+protoc-gen-http: [route] t.shadowed.v1.Shadow.Catch binding 0: GET "/v1/{name=**}" is shadowed by GET "/v1/things/{name}"; "/v1/things/x" reaches the latter
+protoc-gen-http: [route] t.shadowed.v1.Shadow.Catch binding 0: GET "/v1/{name=**}" is shadowed by GET "/v1/stars/{name=*}"; "/v1/stars/x" reaches the latter
+protoc-gen-http: [route] t.shadowed.v1.Shadow.Catch binding 0: GET "/v1/{name=**}" is shadowed by GET "/v1/stars/lit"; "/v1/stars/lit" reaches the latter
+protoc-gen-http: [route] t.shadowed.v1.Shadow.Wild binding 0: GET "/v1/things/{name}" is shadowed by GET "/v1/things/special"; "/v1/things/special" reaches the latter
+protoc-gen-http: [route] t.shadowed.v1.Shadow.Star binding 0: GET "/v1/stars/{name=*}" is shadowed by GET "/v1/stars/lit"; "/v1/stars/lit" reaches the latter
+protoc exit=0

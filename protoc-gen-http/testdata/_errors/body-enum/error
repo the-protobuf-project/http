@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: binding 0 (POST /v1/a): body "kind" names a field of type enum; a body field must be a message
+protoc exit=1

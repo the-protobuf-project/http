@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package t.v1;
+
+option go_package = "example.com/t/v1;tv1";
+
+service S {
+  rpc M(Req) returns (Res);
+}
+
+message Req {
+  optional string name = 1;
+}
+
+message Res {
+  string id = 1;
+}

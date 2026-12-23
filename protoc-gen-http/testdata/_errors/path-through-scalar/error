@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/{name.x}): path variable "name.x": "name" is not a message, so "name.x" cannot be reached through it
+protoc exit=1

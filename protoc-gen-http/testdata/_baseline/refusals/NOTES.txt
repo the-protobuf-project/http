@@ -1,0 +1,23 @@
+# Messages that exist in the old code but cannot be reached, or are reached without an error.
+# Each was checked against the protokit v1.4.3 source and, where marked "ran", against the old binary.
+
+service/resolve.go "no message to resolve against"
+  unreachable: the request and response messages are always set before a path is resolved.
+service/resolve.go "empty field path"
+  unreachable: the template parser requires at least one identifier in every variable.
+service/body.go "response_body %q: the response message is not resolvable"
+  unreachable: responseMessage is assigned before bindResponseBody runs (binding_build.go).
+service/httprule Compile
+  has no error return path in v1.4.3: nothing to capture.
+service/resource.go "resource pattern ..." (eight messages)
+  not in scope (google.api.resource is not read by the HTTP binding build); not run.
+plugin/ir/model.go and plugin/target/*/target.go "requires plugin (protoc) mode"
+  unreachable: the plugin always runs under protoc.
+plugin/target/{golang,rust}/view.go "has bindings but no handler index", render.go "emitted invalid Go"
+  internal invariants; no input found that reaches them; not run.
+proto2 group field as a body (ran: protoc exit=0)
+  not an error: a group is a message kind, so "body: result" is accepted and output is written.
+proto2 group field as a path variable (ran)
+  the ordinary unbindable-message error; case _errors/path-group-proto2.
+GET /v1/{name} and POST /v1/{id} in two methods (ran: exit=0)
+  not ambiguous: different HTTP methods; no error and no diagnostic.

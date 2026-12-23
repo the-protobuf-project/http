@@ -1,0 +1,3 @@
+protoc-gen-http: no such flag -bogus
+--http_out: protoc-gen-http: Plugin failed with status code 1.
+protoc exit=1

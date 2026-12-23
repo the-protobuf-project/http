@@ -1,0 +1,10 @@
+protoc-gen-http: unable to determine Go import path for "t/v1/t.proto"
+
+Please specify either:
+	• a "go_package" option in the .proto source file, or
+	• a "M" argument on the command line.
+
+See https://protobuf.dev/reference/go/go-generated#package for more information.
+
+--http_out: protoc-gen-http: Plugin failed with status code 1.
+protoc exit=1

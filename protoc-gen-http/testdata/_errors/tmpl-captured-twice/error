@@ -1,0 +1,4 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/{name}/x/{name}): invalid path template: field "name" is captured twice; each field may be bound by at most one variable
+	/v1/{name}/x/{name}
+	^
+protoc exit=1

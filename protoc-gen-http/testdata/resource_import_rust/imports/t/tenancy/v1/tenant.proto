@@ -1,0 +1,14 @@
+syntax = "proto3";
+
+package t.tenancy.v1;
+
+import "google/api/annotations.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/gen/t/tenancy/v1;tenancyv1";
+
+message Tenant {
+  option (google.api.resource) = { type: "tenancy.example.com/Tenant" pattern: "tenants/{tenant}" };
+  string name = 1;
+}
+message GetTenantRequest { string name = 1; }

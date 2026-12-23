@@ -1,0 +1,2 @@
+--http_out: unknown language "python" (have: go, rust)
+protoc exit=1

@@ -1,0 +1,2 @@
+--http_out: ambiguous routes: GET "/v1/{name}" (t.v1.S.M binding 0) and GET "/v1/{id}" (t.v1.S.M binding 1) both match "/v1/x", and neither is more specific
+protoc exit=1

@@ -1,0 +1,2 @@
+protoc-gen-http: [aip] aipdiag.example.com/Shelf: resource pattern "shelves/{shelf" has a malformed variable at position 1
+protoc exit=0

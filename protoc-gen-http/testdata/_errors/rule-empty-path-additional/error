@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: additional_bindings[0]: the PUT pattern has an empty path
+protoc exit=1

@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package t.shadowed.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/shadowed/v1;shadowedv1";
+
+message M { string name = 1; }
+
+service Shadow {
+  rpc Catch(M) returns (M) {
+    option (google.api.http) = { get: "/v1/{name=**}" };
+  }
+  rpc Specific(M) returns (M) {
+    option (google.api.http) = { get: "/v1/things/special" };
+  }
+  rpc Wild(M) returns (M) {
+    option (google.api.http) = { get: "/v1/things/{name}" };
+  }
+  rpc Dup(M) returns (M) {
+    option (google.api.http) = { post: "/v1/things/{name}" body: "*" };
+  }
+  rpc Star(M) returns (M) {
+    option (google.api.http) = { get: "/v1/stars/{name=*}" };
+  }
+  rpc Lit(M) returns (M) {
+    option (google.api.http) = { get: "/v1/stars/lit" };
+  }
+}

@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package t.rimport.v1;
+
+import "google/api/annotations.proto";
+import "google/api/resource.proto";
+import "t/tenancy/v1/tenant.proto";
+
+option go_package = "example.com/gen/t/rimport/v1;rimportv1";
+
+message Gadget {
+  option (google.api.resource) = { type: "rimport.example.com/Gadget" pattern: "tenants/{tenant}/gadgets/{gadget}" };
+  string name = 1;
+  string tenant = 2 [(google.api.resource_reference) = { type: "tenancy.example.com/Tenant" }];
+}
+message GetGadgetRequest { string name = 1; }
+
+service Gadgets {
+  rpc GetGadget(GetGadgetRequest) returns (Gadget) {
+    option (google.api.http) = { get: "/v1/{name=tenants/*/gadgets/*}" };
+  }
+  rpc GetTenant(t.tenancy.v1.GetTenantRequest) returns (t.tenancy.v1.Tenant) {
+    option (google.api.http) = { get: "/v1/{name=tenants/*}" };
+  }
+}

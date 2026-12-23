@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package t.defaults.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/defaults/v1;defaultsv1";
+
+message M { string name = 1; }
+
+service Defaults {
+  rpc GetM(M) returns (M) {
+    option (google.api.http) = { get: "/v1/{name=ms/*}" };
+  }
+  rpc MakeM(M) returns (M) {
+    option (google.api.http) = { post: "/v1/ms" body: "*" };
+  }
+}

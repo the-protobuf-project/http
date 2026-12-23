@@ -1,0 +1,28 @@
+syntax = "proto2";
+
+package t.proto2.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/proto2/v1;proto2v1";
+
+message Entry {
+  optional string name = 1;
+  required int64 id = 2;
+  repeated string tags = 3;
+  optional Entry parent = 4;
+}
+message GetEntryRequest {
+  required string name = 1;
+  optional int64 version = 2;
+  repeated string fields = 3;
+}
+
+service Entries {
+  rpc GetEntry(GetEntryRequest) returns (Entry) {
+    option (google.api.http) = { get: "/v1/{name=entries/*}" };
+  }
+  rpc CreateEntry(Entry) returns (Entry) {
+    option (google.api.http) = { post: "/v1/entries" body: "*" };
+  }
+}

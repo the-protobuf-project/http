@@ -1,0 +1,70 @@
+PROVENANCE of testdata/ (the baseline of the old protoc-gen-http)
+
+Old plugin: origin/main a5afefe, built from a pristine export of that commit (no .git),
+  "ORIG" below, with go1.27.5, protokit v1.4.3. It reports itself as "protoc-gen-http dev".
+Tools: libprotoc 37.0, buf 1.76.0, rustfmt (only for the music_rust check), kiln 0.4.2
+  (only to check that the cases compile).
+Includes: google/api for protoc comes from
+  buf export buf.build/googleapis/googleapis:c17df5b2beca46928cc87d5656bd5343
+
+1. The old binary
+   cd ORIG && go build -o OLD/protoc-gen-http ./plugin/cmd/protoc-gen-http
+   How it was built: the export (git archive a5afefe, no .git of its own) was unpacked to
+   .tools/orig inside the worktree and built at its root with the export's go.work in effect,
+   so the workspace picks google.golang.org/genproto/googleapis/api
+   v0.0.0-20260819154853-08b0e4226688 and google.golang.org/protobuf v1.36.12, as the release
+   workflow's build does. sha256 on darwin/arm64:
+   ba5b1b87cfa6f925a17f476625449dd29be638e58c02799dc56214152e7a14c6
+
+2. golden/ of each case: the raw output of the old binary under protoc, header included,
+   not rustfmt'd, never edited by hand.
+   PROTO_INCLUDE=OLD/include WORK=OLD/work GOLDEN_FROM=capture \
+     scripts/diff-baseline.sh OLD/protoc-gen-http [CASE...]
+   which runs, in protoc-gen-http/, for each case:
+     protoc -I STAGE/proto [-I CASE/imports] -I OLD/include --plugin=protoc-gen-http=BIN \
+       --http_opt="$(head -n 1 CASE/params)" --http_out=OUT  <every .proto of STAGE/proto>
+   STAGE/proto is a dereferenced copy of CASE/proto. diff-baseline.sh without GOLDEN_FROM
+   compares instead; it ignores the leading header comment block only. Capture never
+   overwrites a golden/ that holds files.
+   _baseline/stderr/NAME.txt: the stderr of that protoc run, then "protoc exit=N".
+   The only stderr the old plugin writes is "protoc-gen-http: [RULE] SUBJECT: MESSAGE" lines
+   (shadowed_*: six [route] lines; aip_diag_*: one [aip] line).
+
+3. Cases (34 case directories). Each case is NAME_rust (holds proto/) and NAME_go (proto is a relative symlink to
+   ../NAME_rust/proto; imports likewise). Params: domain=music.example.com plus lang=rust, or
+   lang=go,package=routes. Every proto sets go_package.
+   music                 examples/protobuf/music/v1, copied.
+   additional_bindings   additional_bindings with GET and POST bodies.
+   custom_verbs          ":cancel" on POST, ":export" on GET, custom HEAD and OPTIONS.
+   captures              multi-segment, "**", "files/**" with a verb, nested field path, two captures.
+   bodies                body "*", body of one field, response_body, both.
+   verbs                 get put post delete patch and custom HEAD, TRACE, LOCK with a body.
+   query                 repeated, enum, nested, wrappers, 64-bit, bytes, map fields as query parameters.
+   streaming             server streaming (GET and POST) next to a unary method.
+   multi                 two packages, three services.
+   resource_import      a service that uses a resource of imports/t/tenancy/v1/tenant.proto (not generated).
+   proto2                required, optional, repeated.
+   classify              standard names with the wrong verb, Batch with POST, streaming List,
+                         Get returning a wrapper, Getaway, Listen, Deleted, Creator, custom GET, Undelete.
+   shadowed              routes shadowed by more specific ones (stderr).
+   aip_diag              a resource pattern "shelves/{shelf" (stderr "[aip]").
+   unbound               methods without an http rule, and a service with none.
+   dirparam              dir=sub/dir (files below golden/sub/dir).
+   defaults              only domain= for rust; domain=,lang=go for go (package defaults to "routes";
+                          the plugin's help text says "gateway" but the code writes "routes").
+   Directories that start with "_" are not cases.
+
+4. What the old plugin refuses (narrowed, see the case protos)
+   Two bindings with the same method and path:
+     --http_out: ambiguous routes: GET "/v1/things/{name}" (t.shadowed.v1.Shadow.Wild binding 0)
+     and GET "/v1/things/{name}" (t.shadowed.v1.Shadow.Dup binding 0) both match "/v1/things/x",
+     and neither is more specific
+   Two patterns that neither contains the other (orgs/*/docs/* and {parent=orgs/*}/docs/{id}):
+     the same "ambiguous routes" error. Both inputs were changed so the cases run.
+
+5. Checks made when this was written
+   - diff-baseline.sh BIN exits 0 on every case with the old binary, 1 after a one-byte change
+     of a golden body, and 2 for GOLDEN_FROM=capture on a case that has golden/.
+   - music_go/golden equals examples/music-go/routes below the header; music_rust/golden after
+     rustfmt --edition 2024 (on a copy) equals examples/music-rs/src/generated below the header.
+   - kiln --emit=ir compiles every case; resource_import needs "-I proto -I imports".
