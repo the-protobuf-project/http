@@ -1,4 +1,4 @@
-go 1.26.4
+go 1.27.0
 
 // The repository's Go modules, so `go build ./...`, `go test ./...` and
 // `go run ./examples/...` all work from the repository root rather than from
@@ -11,7 +11,11 @@ go 1.26.4
 // applies the union of its members' replaces to every module in it, and one
 // pointing outside the tree is what made a clean checkout fail before protokit
 // published its service package.
+//
+// The root module is the kiln plugin, protoc-gen-http/. ./plugin is the old
+// nested module, which stays until the cutover to the kiln plugin.
 use (
+	.
 	./examples/music-go
 	./plugin
 	./transcode-go
