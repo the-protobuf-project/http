@@ -1,0 +1,133 @@
+# classify: old = protokit v1.4.3 service.Build, kiln = kiln 0.4.2 facts and ir-json
+# DIFF(class): kiln class does not map to the old Pattern (get to Get, batch_get to BatchGet, custom to Custom)
+# DIFF(mutating): old Mutating is not the negation of kiln read_only
+# DIFF(stream): old ServerStream differs from kiln server_streaming
+# DIFF(missing): the method is in one side only
+
+additional_bindings t.additional.v1.Things.GetThing pattern=Custom class=get mutating=true read_only=true old_server_stream=false kiln_server_streaming=false DIFF(class,mutating)
+additional_bindings t.additional.v1.Things.Lookup pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+aip_diag t.aipdiag.v1.Shelves.GetShelf pattern=Get class=get mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+bodies t.bodies.v1.Items.Star pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+bodies t.bodies.v1.Items.Create pattern=Create class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false DIFF(class)
+bodies t.bodies.v1.Items.Fetch pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+bodies t.bodies.v1.Items.Both pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+captures t.captures.v1.Docs.Multi pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+captures t.captures.v1.Docs.Wild pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+captures t.captures.v1.Docs.Files pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+captures t.captures.v1.Docs.Nested pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+captures t.captures.v1.Docs.Two pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+classify t.classify.v1.Library.GetBook pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+classify t.classify.v1.Library.DeleteBook pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+classify t.classify.v1.Library.CreateBook pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+classify t.classify.v1.Library.UpdateBook pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+classify t.classify.v1.Library.BatchGetBooks pattern=BatchGet class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false DIFF(class)
+classify t.classify.v1.Library.BatchCreateBooks pattern=BatchCreate class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false DIFF(class)
+classify t.classify.v1.Library.ListBooks pattern=List class=custom mutating=false read_only=true old_server_stream=true kiln_server_streaming=true DIFF(class)
+classify t.classify.v1.Library.GetBookTitle pattern=Get class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false DIFF(class)
+classify t.classify.v1.Library.GetBookCount pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+classify t.classify.v1.Library.Getaway pattern=Get class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false DIFF(class)
+classify t.classify.v1.Library.Listen pattern=List class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false DIFF(class)
+classify t.classify.v1.Library.Deleted pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+classify t.classify.v1.Library.Creator pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+classify t.classify.v1.Library.SearchBooks pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+classify t.classify.v1.Library.UndeleteBook pattern=Undelete class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false DIFF(class)
+classify t.classify.v1.Library.ListBooksOk pattern=List class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false DIFF(class)
+custom_verbs t.customverbs.v1.Ops.CancelOp pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+custom_verbs t.customverbs.v1.Ops.ExportOp pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+custom_verbs t.customverbs.v1.Ops.Ping pattern=Custom class=custom mutating=false read_only=false old_server_stream=false kiln_server_streaming=false DIFF(mutating)
+custom_verbs t.customverbs.v1.Ops.Probe pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+custom_verbs t.customverbs.v1.Ops.Wait pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+defaults t.defaults.v1.Defaults.GetM pattern=Get class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false DIFF(class)
+defaults t.defaults.v1.Defaults.MakeM pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+dirparam t.dirparam.v1.Dir.GetM pattern=Get class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false DIFF(class)
+fieldnames t.fieldnames.v1.Shelves.BodySnake pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+fieldnames t.fieldnames.v1.Shelves.BodyJson pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+fieldnames t.fieldnames.v1.Shelves.PathPlain pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+fieldnames t.fieldnames.v1.Shelves.PathPattern pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+fieldnames t.fieldnames.v1.Shelves.PathNested pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+fieldnames t.fieldnames.v1.Shelves.PathJson pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+fieldnames t.fieldnames.v1.Shelves.PathNestedJson pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+fieldnames t.fieldnames.v1.Shelves.ResponseSnake pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+fieldnames t.fieldnames.v1.Shelves.ResponseJson pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+literals t.v1.S.BodyJson pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+literals t.v1.S.Dot pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+literals t.v1.S.Digit pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+literals t.v1.S.Snake pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+literals t.v1.S.Upper pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+literals t.v1.S.Tilde pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+literals t.v1.S.KwType pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+literals t.v1.S.KwFn pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+literals t.v1.S.VerbHyphen pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+literals t.v1.S.CaptureHyphen pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+multi t.multi.a.v1.AService.GetA pattern=Get class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false DIFF(class)
+multi t.multi.a.v1.AService.ListAs pattern=List class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false DIFF(class)
+multi t.multi.a.v1.AdminService.Reset pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+multi t.multi.b.v1.BService.GetB pattern=Get class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false DIFF(class)
+music music.v1.ArtistService.GetArtist pattern=Get class=get mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+music music.v1.ArtistService.ListArtists pattern=List class=list mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+music music.v1.ArtistService.CreateArtist pattern=Create class=create mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+music music.v1.ArtistService.UpdateArtist pattern=Update class=update mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+music music.v1.ArtistService.DeleteArtist pattern=Delete class=delete mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+music music.v1.TrackService.GetTrack pattern=Get class=get mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+music music.v1.TrackService.ListTracks pattern=List class=list mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+music music.v1.TrackService.CreateTrack pattern=Create class=create mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+music music.v1.TrackService.UpdateTrack pattern=Update class=update mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+music music.v1.TrackService.DeleteTrack pattern=Delete class=delete mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+music music.v1.TrackService.WithdrawTrack pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+music music.v1.TrackService.WatchTracks pattern=Custom class=custom mutating=false read_only=true old_server_stream=true kiln_server_streaming=true
+proto2 t.proto2.v1.Entries.GetEntry pattern=Get class=get mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+proto2 t.proto2.v1.Entries.CreateEntry pattern=Create class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false DIFF(class)
+query t.query.v1.Search.Find pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+query t.query.v1.Search.Query pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+query t.query.v1.Search.Submit pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+resource_import t.rimport.v1.Gadgets.GetGadget pattern=Get class=get mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+resource_import t.rimport.v1.Gadgets.GetTenant pattern=Get class=get mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+shadowed t.shadowed.v1.Shadow.Catch pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+shadowed t.shadowed.v1.Shadow.Specific pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+shadowed t.shadowed.v1.Shadow.Wild pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+shadowed t.shadowed.v1.Shadow.Dup pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+shadowed t.shadowed.v1.Shadow.Star pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+shadowed t.shadowed.v1.Shadow.Lit pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+streaming t.streaming.v1.Watcher.Watch pattern=Custom class=custom mutating=false read_only=true old_server_stream=true kiln_server_streaming=true
+streaming t.streaming.v1.Watcher.Tail pattern=Custom class=custom mutating=true read_only=false old_server_stream=true kiln_server_streaming=true
+streaming t.streaming.v1.Watcher.Once pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+strict t.v1.S.M pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+strict t.v1.S.N pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+unbound t.unbound.v1.Mixed.Bound pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+unbound t.unbound.v1.Mixed.Unbound pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+unbound t.unbound.v1.Mixed.AlsoUnbound pattern=Custom class=custom mutating=true read_only=false old_server_stream=true kiln_server_streaming=true
+unbound t.unbound.v1.None.One pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+unbound t.unbound.v1.None.Two pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+verbs t.verbs.v1.Verbs.A pattern=Custom class=custom mutating=false read_only=true old_server_stream=false kiln_server_streaming=false
+verbs t.verbs.v1.Verbs.B pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+verbs t.verbs.v1.Verbs.C pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+verbs t.verbs.v1.Verbs.D pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+verbs t.verbs.v1.Verbs.E pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+verbs t.verbs.v1.Verbs.F pattern=Custom class=custom mutating=false read_only=false old_server_stream=false kiln_server_streaming=false DIFF(mutating)
+verbs t.verbs.v1.Verbs.G pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+verbs t.verbs.v1.Verbs.H pattern=Custom class=custom mutating=true read_only=false old_server_stream=false kiln_server_streaming=false
+
+# totals
+# cases: 20
+# methods in old: 102
+# methods only in old: 0
+# methods only in kiln: 0
+# methods with a DIFF: 18
+# DIFF(class): 16
+# DIFF(mutating): 3
+# DIFF(stream): 0
+# DIFF(missing): 0
+# old Pattern -> kiln class (methods in both):
+#   BatchCreate -> custom: 1
+#   BatchGet -> custom: 1
+#   Create -> create: 2
+#   Create -> custom: 2
+#   Custom -> custom: 72
+#   Custom -> get: 1
+#   Delete -> delete: 2
+#   Get -> custom: 6
+#   Get -> get: 6
+#   List -> custom: 4
+#   List -> list: 2
+#   Undelete -> custom: 1
+#   Update -> update: 2
