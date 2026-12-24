@@ -6,8 +6,6 @@ package httpcmd
 import (
 	"fmt"
 	"sort"
-
-	"github.com/the-protobuf-project/kiln/abi/go/plugin"
 )
 
 // params are the plugin's parameters.
@@ -42,13 +40,11 @@ func parseParams(kv map[string]string) (params, error) {
 		case "package":
 			p.Package = v
 		case "paths", "module", "annotate_code":
-			// OPEN (gate): the user has not decided how paths=, module=,
-			// M...= and a missing go_package are reported, nor how an unknown
-			// parameter is. For now these are accepted and ignored, and any
-			// other key fails as the old plugin's flag set did.
+			// protoc-gen-go's parameters: accepted and ignored. This plugin
+			// writes no Go package of the protos' own, so it never needs them.
 		default:
 			if len(k) > 1 && k[0] == 'M' {
-				continue // M<file>=<package>, ignored (OPEN (gate)).
+				continue // M<file>=<package>, accepted and ignored.
 			}
 			return params{}, fmt.Errorf("no such flag -%s", k)
 		}
@@ -61,13 +57,4 @@ func parseParams(kv map[string]string) (params, error) {
 		)
 	}
 	return p, nil
-}
-
-// generate is the plugin's entry point. The model and the renderers are not
-// built yet, so after the parameters it says so.
-func generate(g *plugin.Gen) error {
-	if _, err := parseParams(g.Params()); err != nil {
-		return err
-	}
-	return fmt.Errorf("protoc-gen-http: the model and the renderers are not built yet; this is the skeleton of the kiln plugin")
 }

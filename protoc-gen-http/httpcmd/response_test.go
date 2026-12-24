@@ -13,8 +13,8 @@ import (
 )
 
 // TestResponseDeclares: the response says proto3 optional and editions are
-// supported, and the range is proto2 to edition 2024, even when generate
-// fails.
+// supported, and the range is proto2 to edition 2024, whatever generate
+// does with a request that has no files.
 func TestResponseDeclares(t *testing.T) {
 	req, err := proto.Marshal(&pluginpb.CodeGeneratorRequest{Parameter: proto.String("domain=a.b")})
 	if err != nil {
@@ -37,8 +37,5 @@ func TestResponseDeclares(t *testing.T) {
 	}
 	if got := descriptorpb.Edition(resp.GetMaximumEdition()); got != descriptorpb.Edition_EDITION_2024 {
 		t.Errorf("maximum edition = %v, want 2024", got)
-	}
-	if resp.GetError() == "" {
-		t.Error("generate should report that the renderers are not built yet")
 	}
 }

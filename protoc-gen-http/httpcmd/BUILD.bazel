@@ -1,0 +1,53 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "httpcmd",
+    srcs = [
+        "generate.go",
+        "main.go",
+        "params.go",
+        "version.go",
+    ],
+    importpath = "github.com/the-protobuf-project/http/protoc-gen-http/httpcmd",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//protoc-gen-http/internal/build",
+        "//protoc-gen-http/internal/golang",
+        "//protoc-gen-http/internal/rust",
+        "//protoc-gen-http/internal/table",
+        "@tpp_kiln.abi//go/header",
+        "@tpp_kiln.abi//go/plugin",
+    ],
+)
+
+go_test(
+    name = "httpcmd_test",
+    srcs = [
+        "editions_test.go",
+        "errors_test.go",
+        "golden_files_test.go",
+        "golden_test.go",
+        "pairs_test.go",
+        "params_test.go",
+        "response_test.go",
+        "stderr_test.go",
+    ],
+    # The cases, and kiln at _tools/kiln (see kiln_tool), relative to this
+    # package's directory.
+    data = [
+        "//protoc-gen-http:kiln_tool",
+        "//protoc-gen-http:testdata_files",
+    ],  # keep
+    # keep
+    env = {
+        "KILN": "../_tools/kiln",
+        "KILN_PLUGIN_CACHE": "off",
+    },
+    embed = [":httpcmd"],
+    deps = [
+        "@org_golang_google_protobuf//proto",
+        "@org_golang_google_protobuf//types/descriptorpb",
+        "@org_golang_google_protobuf//types/pluginpb",
+        "@tpp_kiln.abi//go/plugintest",
+    ],
+)
