@@ -604,9 +604,13 @@ impl<D: Dispatcher> Inner<D> {
                 Err(error)
             }
             Termination::Truncate { frame, error, .. } => {
-                // Trailers are not sent: on HTTP/1.1 they would end the body
-                // with the terminating chunk, which is exactly the clean close
-                // that would report this failure as a success.
+                // README 6.2 step 2 (trailers) cannot be met together with step 3
+                // (abnormal end): a trailers frame ends the body cleanly, as
+                // the terminating chunk on HTTP/1.1 and as END_STREAM on
+                // HTTP/2, after which a reset is no longer possible. The
+                // truncation is the signal that matters, so the trailers are
+                // dropped; the Go runtime drops them too (ErrAbortHandler).
+                // The in-band frame carries the same failure.
                 self.renderer.observe(&error, cx);
                 sink.send(super::body::Event::Data(Bytes::from(frame)))
                     .await;
