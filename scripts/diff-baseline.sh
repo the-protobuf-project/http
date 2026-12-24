@@ -24,6 +24,9 @@
 #                  export of the googleapis commit pinned below)
 #   WORK           a directory to keep the raw output of each case in, under
 #                  WORK/out/NAME (default: a temporary one, removed at exit)
+#   SKIP           space-separated case names to leave out, for example the cases
+#                  only the new plugin can run (see testdata/_baseline/PROVENANCE).
+#                  Each is printed as "skip NAME". Default: none, so nothing is skipped.
 #   GOLDEN_FROM    when set to "capture", copy the raw output into golden/
 #                  instead of comparing, and write the stderr and exit status
 #                  of protoc to testdata/_baseline/stderr/NAME.txt. For the
@@ -158,6 +161,12 @@ if [ ${#cases[@]} -eq 0 ]; then
 	done
 fi
 for c in "${cases[@]}"; do
+	skipped=0
+	for s in ${SKIP:-}; do [ "$s" = "$(basename "$c")" ] && skipped=1; done
+	if [ "$skipped" = 1 ]; then
+		echo "skip    $(basename "$c")"
+		continue
+	fi
 	if [ -d "$testdata/$c" ]; then d="$testdata/$c"; elif [ -d "$c" ]; then d=$(cd "$c" && pwd); else
 		fail "FAIL $c: no such case"
 		continue

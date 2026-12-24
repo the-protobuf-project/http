@@ -78,3 +78,29 @@ Includes: google/api for protoc comes from
    - music_go/golden equals examples/music-go/routes below the header; music_rust/golden after
      rustfmt --edition 2024 (on a copy) equals examples/music-rs/src/generated below the header.
    - kiln --emit=ir compiles every case; resource_import needs "-I proto -I imports".
+
+6. Cases for the new plugin only (10 case directories added, 47 in all: 37 old + 10)
+   The old binary cannot run these under protoc, so they have no stderr/NAME.txt of a protoc run
+   and diff-baseline.sh with the old binary must skip them:
+     SKIP="optional_go optional_rust edition2023_proto3_go edition2023_proto3_rust edition2024_proto3_go edition2024_proto3_rust edition2023_proto2_go edition2023_proto2_rust edition2024_proto2_go edition2024_proto2_rust" scripts/diff-baseline.sh OLD/protoc-gen-http
+   (37 old cases ok; the ten are printed as "skip".) With the new plugin, run it without SKIP.
+   optional      proto3 "optional": a path variable (name, parent), a body message (item, an optional
+                 message field), the rest as query (optional int32, message, enum, bool, int64, bytes,
+                 double, uint32, string; one repeated). golden/ is the raw output of the old binary under
+                 buf 1.76.0, since protoc exits 1 with "is a proto3 file that contains optional fields, but code generator protoc-gen-http hasn't been updated to support optional fields in proto3" and buf only warns.
+                 Capture, in a scratch directory with a copy of proto/ (cp -RL):
+                   buf.yaml:     version: v2 / modules: [{path: proto}] / deps: [buf.build/googleapis/googleapis]
+                   buf.gen.yaml: version: v2 / plugins: [{local: OLD/protoc-gen-http, out: out, opt: [the params, one per entry]}]
+                   buf dep update && buf generate        (golden/ = out/, header included, never edited)
+                 _baseline/stderr/optional_{rust,go}.txt: buf's warning, then "buf exit=0".
+   edition2023_proto3, edition2024_proto3, edition2023_proto2, edition2024_proto2 (each _rust and _go):
+                 re-spell query and proto2; golden/ copied from the mirror; proof in EDITIONS.
+
+7. Changes after the capture
+   - golden/ above is the raw output of the old binary except the lines listed in _baseline/ACCEPTED
+     (the pattern constant of 16 methods and the mutating value of 3, and the same methods in the
+     edition cases); nothing else was edited, the header included. scripts/diff-baseline.sh with the old
+     binary reports DIFF for exactly the cases of those lines. optional_go and optional_rust keep the raw
+     output of the old binary: two lines of each differ from the new plugin (see ACCEPTED, "NOT accepted").
+   - _baseline/stderr/optional_{rust,go}.txt held the absolute path of the old binary in buf's warning; the
+     directory of that path is replaced by "OLD/" (WARN plugin "OLD/protoc-gen-http" ...).

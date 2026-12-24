@@ -1,0 +1,47 @@
+edition = "2024";
+
+package t.query.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/wrappers.proto";
+
+option go_package = "example.com/gen/t/query/v1;queryv1";
+
+option features.field_presence = IMPLICIT;
+
+enum Color { COLOR_UNSPECIFIED = 0; RED = 1; BLUE = 2; }
+message Page { int32 size = 1; string token = 2; }
+message Found { string name = 1; }
+message SearchRequest {
+  string name = 1;
+  repeated string tags = 2;
+  Color color = 3;
+  repeated Color colors = 4;
+  Page page = 5;
+  google.protobuf.StringValue label = 6;
+  google.protobuf.Int32Value count = 7;
+  google.protobuf.BoolValue flag = 8;
+  int64 big = 9;
+  uint64 ubig = 10;
+  sfixed64 sfix = 11;
+  repeated int64 bigs = 12;
+  bytes blob = 13;
+  map<string, string> attrs = 14;
+  map<string, int64> counts = 15;
+  double ratio = 16;
+  float small = 17;
+  bool ok = 18;
+  uint32 u32 = 19;
+}
+
+service Search {
+  rpc Find(SearchRequest) returns (Found) {
+    option (google.api.http) = { get: "/v1/{name=things/*}:find" };
+  }
+  rpc Query(SearchRequest) returns (Found) {
+    option (google.api.http) = { get: "/v1/query" };
+  }
+  rpc Submit(SearchRequest) returns (Found) {
+    option (google.api.http) = { post: "/v1/submit" body: "page" };
+  }
+}

@@ -1,0 +1,32 @@
+edition = "2024";
+
+package t.proto2.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/proto2/v1;proto2v1";
+
+option features.enum_type = CLOSED;
+option features.repeated_field_encoding = EXPANDED;
+option features.utf8_validation = NONE;
+
+message Entry {
+  string name = 1;
+  int64 id = 2 [features.field_presence = LEGACY_REQUIRED];
+  repeated string tags = 3;
+  Entry parent = 4;
+}
+message GetEntryRequest {
+  string name = 1 [features.field_presence = LEGACY_REQUIRED];
+  int64 version = 2;
+  repeated string fields = 3;
+}
+
+service Entries {
+  rpc GetEntry(GetEntryRequest) returns (Entry) {
+    option (google.api.http) = { get: "/v1/{name=entries/*}" };
+  }
+  rpc CreateEntry(Entry) returns (Entry) {
+    option (google.api.http) = { post: "/v1/entries" body: "*" };
+  }
+}
