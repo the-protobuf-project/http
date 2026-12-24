@@ -1,0 +1,27 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "route",
+    srcs = [
+        "decode.go",
+        "doc.go",
+        "method.go",
+        "pattern.go",
+        "resolution.go",
+        "route.go",
+        "segment.go",
+        "split.go",
+        "table.go",
+    ],
+    importpath = "github.com/the-protobuf-project/http/transcode-go/route",
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "route_test",
+    srcs = [
+        "route_test.go",
+        "table_test.go",
+    ],
+    deps = [":route"],
+)

@@ -1,0 +1,24 @@
+load("@gazelle//:def.bzl", "gazelle")
+
+# gazelle:prefix github.com/the-protobuf-project/http
+
+# The kiln helpers come from the Bazel module tpp_kiln.abi, at the version
+# that go.mod requires (github.com/the-protobuf-project/kiln/abi/go).
+# gazelle:resolve go github.com/the-protobuf-project/kiln/abi/go/factsv1 @tpp_kiln.abi//go/factsv1
+# gazelle:resolve go github.com/the-protobuf-project/kiln/abi/go/gonames @tpp_kiln.abi//go/gonames
+# gazelle:resolve go github.com/the-protobuf-project/kiln/abi/go/header @tpp_kiln.abi//go/header
+# gazelle:resolve go github.com/the-protobuf-project/kiln/abi/go/irv1 @tpp_kiln.abi//go/irv1
+# gazelle:resolve go github.com/the-protobuf-project/kiln/abi/go/naming @tpp_kiln.abi//go/naming
+# gazelle:resolve go github.com/the-protobuf-project/kiln/abi/go/plugin @tpp_kiln.abi//go/plugin
+# gazelle:resolve go github.com/the-protobuf-project/kiln/abi/go/plugintest @tpp_kiln.abi//go/plugintest
+
+# Not Bazel's: plugin is the old nested Go module (a later cutover leaves only
+# plugin/cmd, which stays excluded: it is the old install path of the plugin, a
+# shim built with the go tool); the examples are Go and Rust modules of their
+# own (see .bazelignore). transcode-go is a Go module of its own too, with its
+# own BUILD.bazel and prefix; transcode-rs has no BUILD files yet.
+# gazelle:exclude plugin
+# gazelle:exclude examples
+# The test cases are data (protoc-gen-http/BUILD.bazel globs them).
+# gazelle:exclude **/testdata
+gazelle(name = "gazelle")

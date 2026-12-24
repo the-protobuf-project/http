@@ -1,0 +1,36 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "golang",
+    srcs = [
+        "data.go",
+        "golang.go",
+        "idents.go",
+        "render.go",
+        "view.go",
+    ],
+    embedsrcs = [
+        "templates/matches.go.tmpl",
+        "templates/routes.go.tmpl",
+        "templates/tables.go.tmpl",
+    ],
+    importpath = "github.com/the-protobuf-project/http/protoc-gen-http/internal/golang",
+    visibility = ["//protoc-gen-http:__subpackages__"],
+    deps = [
+        "//protoc-gen-http/internal/httprule",
+        "//protoc-gen-http/internal/model",
+        "//protoc-gen-http/internal/table",
+        "@tpp_kiln.abi//go/header",
+        "@tpp_kiln.abi//go/naming",
+    ],
+)
+
+go_test(
+    name = "golang_test",
+    srcs = ["golang_test.go"],
+    embed = [":golang"],
+    deps = [
+        "//protoc-gen-http/internal/httprule",
+        "//protoc-gen-http/internal/model",
+    ],
+)

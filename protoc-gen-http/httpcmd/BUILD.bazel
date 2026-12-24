@@ -38,12 +38,12 @@ go_test(
         "//protoc-gen-http:kiln_tool",
         "//protoc-gen-http:testdata_files",
     ],  # keep
+    embed = [":httpcmd"],
     # keep
     env = {
         "KILN": "../_tools/kiln",
         "KILN_PLUGIN_CACHE": "off",
     },
-    embed = [":httpcmd"],
     deps = [
         "@org_golang_google_protobuf//proto",
         "@org_golang_google_protobuf//types/descriptorpb",

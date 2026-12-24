@@ -1,0 +1,22 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "codec",
+    srcs = [
+        "accept.go",
+        "doc.go",
+        "framing.go",
+        "media.go",
+        "negotiate.go",
+        "registry.go",
+    ],
+    importpath = "github.com/the-protobuf-project/http/transcode-go/codec",
+    visibility = ["//visibility:public"],
+    deps = ["//transcode-go/apierr"],
+)
+
+go_test(
+    name = "codec_test",
+    srcs = ["negotiate_test.go"],
+    deps = [":codec"],
+)

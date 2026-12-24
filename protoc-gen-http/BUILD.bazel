@@ -1,0 +1,51 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+load("//protoc-gen-http/bazel:testdata.bzl", "kiln_tool")
+
+# The test cases are data, not Go packages.
+# gazelle:exclude testdata
+
+# version_test.go runs "go build" of this package with -ldflags, which needs the
+# go tool and the go.mod, neither of which is in a Bazel test's runfiles (it
+# passed on 9.x only because that sandbox's PATH has no go). The go tool's run
+# of it, in "go test ./...", is the check; under Bazel the version comes from
+# the release's stamping, not from -X.
+# gazelle:exclude version_test.go
+
+# The test cases, for the tests of the packages below. Some cases' proto
+# directories are symlinks to another case's (testdata/CASE_go/proto ->
+# ../CASE_rust/proto), inside this package, which Bazel follows.
+filegroup(
+    name = "testdata_files",
+    testonly = True,
+    srcs = glob(["testdata/**"]),
+    visibility = ["//protoc-gen-http:__subpackages__"],
+)
+
+# kiln at protoc-gen-http/_tools/kiln in the tests' runfiles. A test sets KILN
+# to it, relative to its own package (the directory a go_test runs in).
+kiln_tool(
+    name = "kiln_tool",
+    testonly = True,
+    kiln = "//protoc-gen-http/bazel:kiln",
+    visibility = ["//protoc-gen-http:__subpackages__"],
+)
+
+go_library(
+    name = "protoc-gen-http_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/the-protobuf-project/http/protoc-gen-http",
+    visibility = ["//visibility:private"],
+    deps = ["//protoc-gen-http/httpcmd"],
+)
+
+go_binary(
+    name = "protoc-gen-http",
+    embed = [":protoc-gen-http_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "protoc-gen-http_test",
+    srcs = ["runtimes_test.go"],
+    embed = [":protoc-gen-http_lib"],
+)

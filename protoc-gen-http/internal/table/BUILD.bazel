@@ -1,0 +1,18 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "table",
+    srcs = [
+        "dedup.go",
+        "file.go",
+        "ident.go",
+        "method.go",
+        "table.go",
+    ],
+    importpath = "github.com/the-protobuf-project/http/protoc-gen-http/internal/table",
+    visibility = ["//protoc-gen-http:__subpackages__"],
+    deps = [
+        "//protoc-gen-http/internal/httprule",
+        "//protoc-gen-http/internal/model",
+    ],
+)

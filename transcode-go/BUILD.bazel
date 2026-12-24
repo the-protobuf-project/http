@@ -1,0 +1,30 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+# transcode-go is a Go module of its own (its go.mod); its packages are
+# github.com/the-protobuf-project/http/transcode-go/... under Bazel too.
+# gazelle:prefix github.com/the-protobuf-project/http/transcode-go
+
+go_library(
+    name = "transcode-go",
+    srcs = [
+        "bind.go",
+        "call.go",
+        "doc.go",
+        "options.go",
+        "phases.go",
+        "query.go",
+        "render.go",
+        "reply.go",
+        "stream.go",
+        "transcode.go",
+    ],
+    importpath = "github.com/the-protobuf-project/http/transcode-go",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//transcode-go/apierr",
+        "//transcode-go/codec",
+        "//transcode-go/middleware",
+        "//transcode-go/route",
+        "//transcode-go/stream",
+    ],
+)

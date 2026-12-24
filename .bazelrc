@@ -1,0 +1,4 @@
+# The tests of protoc-gen-http need the test cases in their runfiles and kiln at
+# _tools/kiln (protoc-gen-http/bazel/testdata.bzl); a case's proto symlink
+# points to another case's directory.
+common --allow_unresolved_symlinks

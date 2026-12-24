@@ -1,0 +1,36 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "rust",
+    srcs = [
+        "data.go",
+        "idents.go",
+        "render.go",
+        "rust.go",
+        "view.go",
+    ],
+    embedsrcs = [
+        "templates/matches.rs.tmpl",
+        "templates/mod.rs.tmpl",
+        "templates/routes.rs.tmpl",
+    ],
+    importpath = "github.com/the-protobuf-project/http/protoc-gen-http/internal/rust",
+    visibility = ["//protoc-gen-http:__subpackages__"],
+    deps = [
+        "//protoc-gen-http/internal/httprule",
+        "//protoc-gen-http/internal/model",
+        "//protoc-gen-http/internal/table",
+        "@tpp_kiln.abi//go/header",
+        "@tpp_kiln.abi//go/naming",
+    ],
+)
+
+go_test(
+    name = "rust_test",
+    srcs = ["rust_test.go"],
+    embed = [":rust"],
+    deps = [
+        "//protoc-gen-http/internal/httprule",
+        "//protoc-gen-http/internal/model",
+    ],
+)
