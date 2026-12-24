@@ -46,7 +46,7 @@ var Methods = []route.Method{
 		Name:         "GetM",
 		FullName:     "t.dirparam.v1.Dir.GetM",
 		Service:      "t.dirparam.v1.Dir",
-		Pattern:      route.PatternGet,
+		Pattern:      route.PatternCustom,
 		Mutating:     false,
 		ServerStream: false,
 	},

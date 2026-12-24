@@ -121,7 +121,7 @@ pub static METHODS: &[MethodInfo] = &[
         name: "CreateEntry",
         full_name: "t.proto2.v1.Entries.CreateEntry",
         service: "t.proto2.v1.Entries",
-        pattern: MethodPattern::Create,
+        pattern: MethodPattern::Custom,
         mutating: true,
         server_stream: false,
     },

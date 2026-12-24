@@ -116,7 +116,7 @@ impl Method {
             Method::C => true,
             Method::D => true,
             Method::E => true,
-            Method::F => false,
+            Method::F => true,
             Method::G => true,
             Method::H => true,
         }
@@ -196,7 +196,7 @@ pub static METHODS: &[MethodInfo] = &[
         full_name: "t.verbs.v1.Verbs.F",
         service: "t.verbs.v1.Verbs",
         pattern: MethodPattern::Custom,
-        mutating: false,
+        mutating: true,
         server_stream: false,
     },
     MethodInfo {

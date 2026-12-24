@@ -81,7 +81,7 @@ impl Method {
     #[must_use]
     pub const fn is_mutating(self) -> bool {
         match self {
-            Method::GetThing => true,
+            Method::GetThing => false,
             Method::Lookup => true,
         }
     }
@@ -113,8 +113,8 @@ pub static METHODS: &[MethodInfo] = &[
         name: "GetThing",
         full_name: "t.additional.v1.Things.GetThing",
         service: "t.additional.v1.Things",
-        pattern: MethodPattern::Custom,
-        mutating: true,
+        pattern: MethodPattern::Get,
+        mutating: false,
         server_stream: false,
     },
     MethodInfo {

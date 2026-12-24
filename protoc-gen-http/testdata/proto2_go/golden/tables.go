@@ -56,7 +56,7 @@ var Methods = []route.Method{
 		Name:         "CreateEntry",
 		FullName:     "t.proto2.v1.Entries.CreateEntry",
 		Service:      "t.proto2.v1.Entries",
-		Pattern:      route.PatternCreate,
+		Pattern:      route.PatternCustom,
 		Mutating:     true,
 		ServerStream: false,
 	},

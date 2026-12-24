@@ -71,7 +71,7 @@ var Methods = []route.Method{
 		FullName:     "t.customverbs.v1.Ops.Ping",
 		Service:      "t.customverbs.v1.Ops",
 		Pattern:      route.PatternCustom,
-		Mutating:     false,
+		Mutating:     true,
 		ServerStream: false,
 	},
 	{

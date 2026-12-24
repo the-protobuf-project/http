@@ -1,0 +1,80 @@
+ACCEPTED: the differences between the new plugin (protoc-gen-http on kiln 0.4.2) and the old one
+(protokit v1.4.3, baseline in PROVENANCE) that were looked at and accepted
+
+Proof: scripts/diff-baseline.sh with the old binary, on the 37 old cases (SKIP the ten new-plugin-only ones),
+reports DIFF for exactly the cases below that have lines, and nothing else below the header. The edition cases
+are copies of their mirror's golden/, so they carry the mirror's lines. Format of a line:
+CASE FILE:LINE METHOD | before | after | reason   (LINE counts the file with its header)
+
+1. Golden lines changed: the pattern constant of 16 methods and the mutating value of 3 (_baseline/classify.txt, DIFF)
+additional_bindings_go tables.go:51 additional.v1.Things.GetThing | Pattern:      route.PatternCustom, | Pattern:      route.PatternGet, | kiln fact aip.method_class; old: protokit guess from the method name
+additional_bindings_go tables.go:52 additional.v1.Things.GetThing | Mutating:     true, | Mutating:     false, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+additional_bindings_rust mod.rs:84 GetThing | Method::GetThing => true, | Method::GetThing => false, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+additional_bindings_rust mod.rs:116 additional.v1.Things.GetThing | pattern: MethodPattern::Custom, | pattern: MethodPattern::Get, | kiln fact aip.method_class; old: protokit guess from the method name
+additional_bindings_rust mod.rs:117 additional.v1.Things.GetThing | mutating: true, | mutating: false, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+bodies_go tables.go:63 bodies.v1.Items.Create | Pattern:      route.PatternCreate, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+bodies_rust mod.rs:138 bodies.v1.Items.Create | pattern: MethodPattern::Create, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:111 classify.v1.Library.BatchGetBooks | Pattern:      route.PatternBatchGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:119 classify.v1.Library.BatchCreateBooks | Pattern:      route.PatternBatchCreate, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:127 classify.v1.Library.ListBooks | Pattern:      route.PatternList, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:135 classify.v1.Library.GetBookTitle | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:151 classify.v1.Library.Getaway | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:159 classify.v1.Library.Listen | Pattern:      route.PatternList, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:191 classify.v1.Library.UndeleteBook | Pattern:      route.PatternUndelete, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:199 classify.v1.Library.ListBooksOk | Pattern:      route.PatternList, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:246 classify.v1.Library.BatchGetBooks | pattern: MethodPattern::BatchGet, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:254 classify.v1.Library.BatchCreateBooks | pattern: MethodPattern::BatchCreate, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:262 classify.v1.Library.ListBooks | pattern: MethodPattern::List, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:270 classify.v1.Library.GetBookTitle | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:286 classify.v1.Library.Getaway | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:294 classify.v1.Library.Listen | pattern: MethodPattern::List, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:326 classify.v1.Library.UndeleteBook | pattern: MethodPattern::Undelete, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:334 classify.v1.Library.ListBooksOk | pattern: MethodPattern::List, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+custom_verbs_go tables.go:74 customverbs.v1.Ops.Ping | Mutating:     false, | Mutating:     true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+custom_verbs_rust mod.rs:101 Ping | Method::Ping => false, | Method::Ping => true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+custom_verbs_rust mod.rs:154 customverbs.v1.Ops.Ping | mutating: false, | mutating: true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+defaults_go tables.go:51 defaults.v1.Defaults.GetM | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+defaults_rust mod.rs:116 defaults.v1.Defaults.GetM | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+dirparam_go sub/dir/tables.go:49 dirparam.v1.Dir.GetM | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+dirparam_rust sub/dir/mod.rs:109 dirparam.v1.Dir.GetM | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+edition2023_proto2_go tables.go:59 proto2.v1.Entries.CreateEntry | Pattern:      route.PatternCreate, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+edition2023_proto2_rust mod.rs:124 proto2.v1.Entries.CreateEntry | pattern: MethodPattern::Create, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+edition2024_proto2_go tables.go:59 proto2.v1.Entries.CreateEntry | Pattern:      route.PatternCreate, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+edition2024_proto2_rust mod.rs:124 proto2.v1.Entries.CreateEntry | pattern: MethodPattern::Create, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_go tables.go:55 multi.a.v1.AService.GetA | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_go tables.go:63 multi.a.v1.AService.ListAs | Pattern:      route.PatternList, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_go tables.go:79 multi.b.v1.BService.GetB | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_rust mod.rs:130 multi.a.v1.AService.GetA | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_rust mod.rs:138 multi.a.v1.AService.ListAs | pattern: MethodPattern::List, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_rust mod.rs:154 multi.b.v1.BService.GetB | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+proto2_go tables.go:59 proto2.v1.Entries.CreateEntry | Pattern:      route.PatternCreate, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+proto2_rust mod.rs:124 proto2.v1.Entries.CreateEntry | pattern: MethodPattern::Create, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+verbs_go tables.go:104 verbs.v1.Verbs.F | Mutating:     false, | Mutating:     true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+verbs_rust mod.rs:119 F | Method::F => false, | Method::F => true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+verbs_rust mod.rs:199 verbs.v1.Verbs.F | mutating: false, | mutating: true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+
+2. Header of every golden: unchanged. The header the new plugin writes is the old one, byte for byte, in all 135 files
+   of the cases that were changed (the six files of optional_* were not touched, see below). The old golden's
+   header was already that of the Go formatter for Go and unchanged for Rust.
+   Version: a build from a checkout (a VCS pseudo-version or "+dirty") stamps "dev", and no "v" is added to a
+   release version; kiln plugin test builds the binary itself, so a stamped pseudo-version would change every header.
+
+   NOT accepted, golden not touched: optional_go (tables.go) and optional_rust (mod.rs) differ in two lines each,
+   the pattern of Things.Get (Get -> Custom) and Things.Create (Create -> Custom). Those methods are not in
+   _baseline/classify.txt, so they are not among the 16 approved. Their golden is therefore not the plugin's output.
+
+3. Dropped, with the reason
+   - "[aip]" line of stderr (aip_diag_go, aip_diag_rust: "protoc-gen-http: [aip] aipdiag.example.com/Shelf: resource
+     pattern \"shelves/{shelf\" has a malformed variable at position 1"): kiln reports it itself, as a lint finding,
+     before the plugin runs. The stderr test compares without "[aip]" lines.
+   - go_package: _errors/param-no-go-package is no longer an error. The old text came from protogen; the plugin
+     does not read go_package and the generated files do not use it.
+   - paths=: _errors/param-paths-bogus is no longer an error. paths=, module=, annotate_code= and M...= are
+     accepted and ignored. Any other unknown parameter is still refused ("no such flag -NAME").
+   - Nested additional_bindings: _errors/rule-nested-additional is no longer an error ("t.v1.S.M:
+     additional_bindings[0] declares its own additional_bindings, which is not allowed"): kiln's graph does not
+     carry a binding that is nested in another. Lost until kiln reports it (kiln issue pending).
+   - Editions and proto3 optional: the old plugin was refused by protoc for them; the new one declares both.
+     The cases edition20*_* and optional_* are new-plugin only (PROVENANCE 6).
+   - How errors reach the user: the message is the response's error, as the old plugin's was; a parameter error
+     keeps its wording.

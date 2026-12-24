@@ -60,7 +60,7 @@ var Methods = []route.Method{
 		Name:         "Create",
 		FullName:     "t.bodies.v1.Items.Create",
 		Service:      "t.bodies.v1.Items",
-		Pattern:      route.PatternCreate,
+		Pattern:      route.PatternCustom,
 		Mutating:     true,
 		ServerStream: false,
 	},

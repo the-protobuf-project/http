@@ -113,7 +113,7 @@ pub static METHODS: &[MethodInfo] = &[
         name: "GetM",
         full_name: "t.defaults.v1.Defaults.GetM",
         service: "t.defaults.v1.Defaults",
-        pattern: MethodPattern::Get,
+        pattern: MethodPattern::Custom,
         mutating: false,
         server_stream: false,
     },

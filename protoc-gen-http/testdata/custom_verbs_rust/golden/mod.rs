@@ -98,7 +98,7 @@ impl Method {
         match self {
             Method::CancelOp => true,
             Method::ExportOp => false,
-            Method::Ping => false,
+            Method::Ping => true,
             Method::Probe => true,
             Method::Wait => false,
         }
@@ -151,7 +151,7 @@ pub static METHODS: &[MethodInfo] = &[
         full_name: "t.customverbs.v1.Ops.Ping",
         service: "t.customverbs.v1.Ops",
         pattern: MethodPattern::Custom,
-        mutating: false,
+        mutating: true,
         server_stream: false,
     },
     MethodInfo {

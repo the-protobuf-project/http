@@ -106,7 +106,7 @@ pub static METHODS: &[MethodInfo] = &[
         name: "GetM",
         full_name: "t.dirparam.v1.Dir.GetM",
         service: "t.dirparam.v1.Dir",
-        pattern: MethodPattern::Get,
+        pattern: MethodPattern::Custom,
         mutating: false,
         server_stream: false,
     },

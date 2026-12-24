@@ -101,7 +101,7 @@ var Methods = []route.Method{
 		FullName:     "t.verbs.v1.Verbs.F",
 		Service:      "t.verbs.v1.Verbs",
 		Pattern:      route.PatternCustom,
-		Mutating:     false,
+		Mutating:     true,
 		ServerStream: false,
 	},
 	{

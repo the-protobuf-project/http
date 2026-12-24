@@ -135,7 +135,7 @@ pub static METHODS: &[MethodInfo] = &[
         name: "Create",
         full_name: "t.bodies.v1.Items.Create",
         service: "t.bodies.v1.Items",
-        pattern: MethodPattern::Create,
+        pattern: MethodPattern::Custom,
         mutating: true,
         server_stream: false,
     },

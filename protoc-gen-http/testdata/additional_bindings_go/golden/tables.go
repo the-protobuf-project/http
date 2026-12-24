@@ -48,8 +48,8 @@ var Methods = []route.Method{
 		Name:         "GetThing",
 		FullName:     "t.additional.v1.Things.GetThing",
 		Service:      "t.additional.v1.Things",
-		Pattern:      route.PatternCustom,
-		Mutating:     true,
+		Pattern:      route.PatternGet,
+		Mutating:     false,
 		ServerStream: false,
 	},
 	{

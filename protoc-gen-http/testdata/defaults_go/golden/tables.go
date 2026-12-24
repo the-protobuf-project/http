@@ -48,7 +48,7 @@ var Methods = []route.Method{
 		Name:         "GetM",
 		FullName:     "t.defaults.v1.Defaults.GetM",
 		Service:      "t.defaults.v1.Defaults",
-		Pattern:      route.PatternGet,
+		Pattern:      route.PatternCustom,
 		Mutating:     false,
 		ServerStream: false,
 	},
