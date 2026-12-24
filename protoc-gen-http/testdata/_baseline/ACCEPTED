@@ -82,3 +82,21 @@ verbs_rust mod.rs:199 verbs.v1.Verbs.F | mutating: false, | mutating: true, | ki
      The cases edition20*_* and optional_* are new-plugin only (PROVENANCE 6).
    - How errors reach the user: the message is the response's error, as the old plugin's was; a parameter error
      keeps its wording.
+
+4. Added lines: the table contract of README 5.2, 5.5 and 6.4 (P1). Only additions: git diff --numstat of every
+   golden, e2e/golden and the example tables has 0 deleted lines; no existing line changed or moved. No behaviour:
+   every method gets the defaults. Reason: the generated tables carry, from now on, the effective status mapping, so
+   the Go and Rust runtimes read the same numbers and never http.yaml (5.5).
+   Go, tables.go of each of the 23 Go cases, after "ServerStream:" of each method (98 lines in all):
+     ClientStream: false,     Success:      0,     Status:       0,
+   Go, tables.go, once per file, after the Methods table: "var Statuses = []route.StatusTable{ {HTTP: [17]uint16{200,
+   499, ...}, Close: [17]uint16{1000, 4001, ...}} }" with its doc comment, and "const StatusHeaders = true" with its
+   doc comment.
+   Rust, mod.rs of each of the 24 Rust cases, after "server_stream:" of each MethodInfo (108 lines in all):
+     client_stream: false,    success: 0,    status: 0,
+   Rust, mod.rs, once per file, after METHODS: "pub static STATUSES: &[transcode::route::StatusTable]" (one table of
+   http: [200, 499, ...] and close: [1000, 4001, ...]) and "pub const STATUS_HEADERS: bool = true;", each with its
+   doc comment. The import line is not touched (the new lines use the full path).
+   Files: 22 tables.go + 1 sub/dir/tables.go, 23 mod.rs + 1 sub/dir/mod.rs. matches.* and routes.* are unchanged.
+   e2e/golden/rust/mod.rs.golden and examples/music-{go,rs} follow the same lines (music-rs after rustfmt, where the
+   table is wrapped by rustfmt).

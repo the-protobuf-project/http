@@ -165,6 +165,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Custom,
         mutating: true,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "BodyJson",
@@ -173,6 +176,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Custom,
         mutating: true,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "PathPlain",
@@ -181,6 +187,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Custom,
         mutating: false,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "PathPattern",
@@ -189,6 +198,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Custom,
         mutating: false,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "PathNested",
@@ -197,6 +209,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Custom,
         mutating: false,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "PathJson",
@@ -205,6 +220,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Custom,
         mutating: false,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "PathNestedJson",
@@ -213,6 +231,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Custom,
         mutating: false,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "ResponseSnake",
@@ -221,6 +242,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Custom,
         mutating: false,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "ResponseJson",
@@ -229,8 +253,25 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Custom,
         mutating: false,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
 ];
+
+/// The status tables the methods index into (`MethodInfo::status`), by gRPC code
+/// number 0..16 (README 5.2 and 6.4.8). Entry 0 is the mapping of every method
+/// with none of its own.
+pub static STATUSES: &[transcode::route::StatusTable] = &[
+    transcode::route::StatusTable {
+        http: [200, 499, 500, 400, 504, 404, 409, 403, 429, 400, 409, 400, 501, 500, 503, 500, 401],
+        close: [1000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009, 4010, 4011, 4012, 4013, 4014, 4015, 4016],
+    },
+];
+
+/// Whether non-streaming responses carry `Grpc-Status` and `Grpc-Status-Name`
+/// (README 5.2).
+pub const STATUS_HEADERS: bool = true;
 
 /// The API's error domain, stamped into every AIP-193 `ErrorInfo`.
 pub const DOMAIN: &str = "music.example.com";

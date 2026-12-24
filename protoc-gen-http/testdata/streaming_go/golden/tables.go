@@ -53,6 +53,9 @@ var Methods = []route.Method{
 		Pattern:      route.PatternCustom,
 		Mutating:     false,
 		ServerStream: true,
+		ClientStream: false,
+		Success:      0,
+		Status:       0,
 	},
 	{
 		Name:         "Tail",
@@ -61,6 +64,9 @@ var Methods = []route.Method{
 		Pattern:      route.PatternCustom,
 		Mutating:     true,
 		ServerStream: true,
+		ClientStream: false,
+		Success:      0,
+		Status:       0,
 	},
 	{
 		Name:         "Once",
@@ -69,8 +75,25 @@ var Methods = []route.Method{
 		Pattern:      route.PatternCustom,
 		Mutating:     false,
 		ServerStream: false,
+		ClientStream: false,
+		Success:      0,
+		Status:       0,
 	},
 }
+
+// Statuses are the status tables the methods index into (Method.Status), by
+// gRPC code number 0..16 (README 5.2 and 6.4.8). Entry 0 is the mapping of every
+// method with none of its own.
+var Statuses = []route.StatusTable{
+	{
+		HTTP:  [17]uint16{200, 499, 500, 400, 504, 404, 409, 403, 429, 400, 409, 400, 501, 500, 503, 500, 401},
+		Close: [17]uint16{1000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009, 4010, 4011, 4012, 4013, 4014, 4015, 4016},
+	},
+}
+
+// StatusHeaders is whether non-streaming responses carry Grpc-Status and
+// Grpc-Status-Name (README 5.2).
+const StatusHeaders = true
 
 // Codecs is the codec registry this gateway was generated with, default first.
 var Codecs = []codec.Entry{
