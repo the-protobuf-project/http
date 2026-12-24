@@ -1,5 +1,13 @@
 PROOFS: what the old plugin computes (protokit v1.4.3) against what kiln 0.4.2 gives
 
+Cutover note: the tools/ module named below (it required protokit v1.4.3 and ran the old
+plugin's model) was removed in the cutover commit, together with plugin/ir, plugin/target and
+the old plugin module. It lives in the history up to the commit before the cutover. To get it
+back: git show <cutover-commit>^:protoc-gen-http/testdata/_baseline/tools/run.sh, or
+git restore --source=<cutover-commit>^ -- protoc-gen-http/testdata/_baseline/tools
+(git log --diff-filter=D --oneline -- protoc-gen-http/testdata/_baseline/tools finds the commit).
+classify.txt, bindings.txt and naming.json stay as the recorded output.
+
 This measures. It decides nothing, works around nothing and changes no case, golden or
 other file. Written files: classify.txt, bindings.txt, naming.json (in this directory),
 this PROOFS and tools/ (a Go module of its own).

@@ -12,11 +12,9 @@ go 1.27.0
 // pointing outside the tree is what made a clean checkout fail before protokit
 // published its service package.
 //
-// The root module is the kiln plugin, protoc-gen-http/. ./plugin is the old
-// nested module, which stays until the cutover to the kiln plugin.
+// The root module holds the kiln plugin, protoc-gen-http/.
 use (
 	.
 	./examples/music-go
-	./plugin
 	./transcode-go
 )
