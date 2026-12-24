@@ -1,0 +1,4 @@
+WARN	plugin "OLD/protoc-gen-http" does not support required features.
+  Feature "proto3 optional" is required by 1 file(s):
+    t/optional/v1/svc.proto
+buf exit=0

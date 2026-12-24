@@ -59,14 +59,18 @@ verbs_rust mod.rs:199 verbs.v1.Verbs.F | mutating: false, | mutating: true, | ki
    Version: a build from a checkout (a VCS pseudo-version or "+dirty") stamps "dev", and no "v" is added to a
    release version; kiln plugin test builds the binary itself, so a stamped pseudo-version would change every header.
 
-   NOT accepted, golden not touched: optional_go (tables.go) and optional_rust (mod.rs) differ in two lines each,
-   the pattern of Things.Get (Get -> Custom) and Things.Create (Create -> Custom). Those methods are not in
-   _baseline/classify.txt, so they are not among the 16 approved. Their golden is therefore not the plugin's output.
+   Seen and not taken: the first draft of optional_go (tables.go) and optional_rust (mod.rs) named its methods Get
+   and Create and showed two lines each, the pattern of Things.Get (Get -> Custom) and Things.Create (Create ->
+   Custom). Reason: no resource noun, so the old plugin guessed the class from the name prefix and kiln's
+   aip.method_class says custom from the shape; nothing to do with "optional", and the kind is covered by
+   bodies (Items.Create) and defaults (GetM). The case was renamed (Fetch, Add) instead; no golden carries the lines.
 
 3. Dropped, with the reason
    - "[aip]" line of stderr (aip_diag_go, aip_diag_rust: "protoc-gen-http: [aip] aipdiag.example.com/Shelf: resource
-     pattern \"shelves/{shelf\" has a malformed variable at position 1"): kiln reports it itself, as a lint finding,
-     before the plugin runs. The stderr test compares without "[aip]" lines.
+     pattern \"shelves/{shelf\" has a malformed variable at position 1"): kiln does not report it as a finding
+     today: kiln 0.4.2's rule core::0122::resource-collection-identifiers stops on that malformed pattern with "did
+     not finish" (kiln issue drafted), so the user gets no clear message about it until kiln fixes that. The stderr
+     test compares without "[aip]" lines.
    - go_package: _errors/param-no-go-package is no longer an error. The old text came from protogen; the plugin
      does not read go_package and the generated files do not use it.
    - paths=: _errors/param-paths-bogus is no longer an error. paths=, module=, annotate_code= and M...= are

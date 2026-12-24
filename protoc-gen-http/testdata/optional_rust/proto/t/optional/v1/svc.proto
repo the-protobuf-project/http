@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package t.optional.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/optional/v1;optionalv1";
+
+enum Color { COLOR_UNSPECIFIED = 0; RED = 1; BLUE = 2; }
+message Page { int32 size = 1; string token = 2; }
+message Item { optional string title = 1; optional int32 rank = 2; }
+message Found { string name = 1; }
+message FetchRequest {
+  optional string name = 1;
+  optional int32 version = 2;
+  optional Page page = 3;
+  optional Color color = 4;
+  optional bool deep = 5;
+  optional int64 big = 6;
+  optional bytes blob = 7;
+  optional double ratio = 8;
+  repeated string tags = 9;
+}
+message AddRequest {
+  optional string parent = 1;
+  optional Item item = 2;
+  optional string request_id = 3;
+  optional uint32 priority = 4;
+}
+
+service Things {
+  rpc Fetch(FetchRequest) returns (Found) {
+    option (google.api.http) = { get: "/v1/{name=things/*}" };
+  }
+  rpc Add(AddRequest) returns (Found) {
+    option (google.api.http) = { post: "/v1/{parent=things/*}/items" body: "item" };
+  }
+}

@@ -84,7 +84,9 @@ Includes: google/api for protoc comes from
    and diff-baseline.sh with the old binary must skip them:
      SKIP="optional_go optional_rust edition2023_proto3_go edition2023_proto3_rust edition2024_proto3_go edition2024_proto3_rust edition2023_proto2_go edition2023_proto2_rust edition2024_proto2_go edition2024_proto2_rust" scripts/diff-baseline.sh OLD/protoc-gen-http
    (37 old cases ok; the ten are printed as "skip".) With the new plugin, run it without SKIP.
-   optional      proto3 "optional": a path variable (name, parent), a body message (item, an optional
+   optional      only proto3 "optional" (nothing about method classes: the methods are Fetch, GET with FetchRequest,
+                 and Add, POST with AddRequest, names with no standard prefix, so the old plugin and kiln agree on
+                 class and mutating). A path variable (name, parent), a body message (item, an optional
                  message field), the rest as query (optional int32, message, enum, bool, int64, bytes,
                  double, uint32, string; one repeated). golden/ is the raw output of the old binary under
                  buf 1.76.0, since protoc exits 1 with "is a proto3 file that contains optional fields, but code generator protoc-gen-http hasn't been updated to support optional fields in proto3" and buf only warns.
@@ -101,6 +103,6 @@ Includes: google/api for protoc comes from
      (the pattern constant of 16 methods and the mutating value of 3, and the same methods in the
      edition cases); nothing else was edited, the header included. scripts/diff-baseline.sh with the old
      binary reports DIFF for exactly the cases of those lines. optional_go and optional_rust keep the raw
-     output of the old binary: two lines of each differ from the new plugin (see ACCEPTED, "NOT accepted").
+     output of the old binary and equal the new plugin's (no accepted line; see ACCEPTED, "seen and not taken").
    - _baseline/stderr/optional_{rust,go}.txt held the absolute path of the old binary in buf's warning; the
      directory of that path is replaced by "OLD/" (WARN plugin "OLD/protoc-gen-http" ...).
