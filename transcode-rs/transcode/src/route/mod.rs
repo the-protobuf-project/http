@@ -28,7 +28,7 @@ mod table;
 mod tests;
 
 pub use decode::{CaptureError, DecodeError, decode_segment};
-pub use method::MethodInfo;
+pub use method::{CODES, MethodInfo, StatusTable};
 pub use route::Route;
 pub use segment::{Capture, Match, TO_END};
 pub use split::split_path;

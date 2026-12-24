@@ -21,6 +21,15 @@ type Model struct {
 	// Services are the services of the files to generate, in declaration order.
 	Services []Service
 
+	// Statuses are the status tables the methods index into (Method.Status).
+	// Entry 0 is the mapping of every method that has no table of its own. An
+	// empty list means the defaults of README 5.2 and 6.4.8, see [DefaultStatuses].
+	Statuses []StatusTable
+
+	// StatusHeaders is whether non-streaming responses carry Grpc-Status and
+	// Grpc-Status-Name (README 5.2). The builder sets it to true.
+	StatusHeaders bool
+
 	// Diags are the advisory findings of the build, such as a shadowed route.
 	// They are reported on stderr; they do not fail the build.
 	Diags []Diagnostic
@@ -58,6 +67,16 @@ type Method struct {
 
 	// ServerStream is whether the method streams its response.
 	ServerStream bool
+
+	// ClientStream is whether the method streams its request. The builder
+	// still refuses such a method when it has a binding.
+	ClientStream bool
+
+	// Success is the success status override (README 5.2, 5.5); 0 means none.
+	Success uint16
+
+	// Status is the index of the method's table in Model.Statuses.
+	Status uint8
 
 	// Bindings are the HTTP bindings: the primary first, then each
 	// additional_bindings entry.

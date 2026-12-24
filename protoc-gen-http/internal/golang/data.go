@@ -20,6 +20,18 @@ type fileData struct {
 	Routes []routeData
 	// Codecs is the codec registry.
 	Codecs []codecData
+	// Statuses are the status tables, entry 0 first.
+	Statuses []statusData
+	// StatusHeaders is whether the gRPC status headers are on.
+	StatusHeaders bool
+}
+
+// statusData is one status table, its 17 numbers each as a comma list.
+type statusData struct {
+	// HTTP is the 17 HTTP statuses.
+	HTTP string
+	// Close is the 17 close codes.
+	Close string
 }
 
 // methodData is one entry of the generated method table.
@@ -40,6 +52,12 @@ type methodData struct {
 	Mutating bool
 	// ServerStream is whether the method streams its response.
 	ServerStream bool
+	// ClientStream is whether the method streams its request.
+	ClientStream bool
+	// Success is the success status override, 0 for none.
+	Success uint16
+	// Status is the index of the method's status table.
+	Status uint8
 	// Index is the handler index.
 	Index int
 }

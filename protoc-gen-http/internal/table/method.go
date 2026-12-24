@@ -50,6 +50,15 @@ type MethodRef struct {
 	// has no honest mapping for one.
 	ServerStream bool
 
+	// ClientStream is whether the method streams its request.
+	ClientStream bool
+
+	// Success is the success status override; 0 means none.
+	Success uint16
+
+	// Status is the index of the method's table in [Statuses].
+	Status uint8
+
 	// Index is the handler index. Assigned in declaration order, never in route
 	// order: the table reorders by specificity, and a handler index that moved
 	// with it would renumber every handler when a template changed.
@@ -79,6 +88,9 @@ func Methods(m *model.Model) ([]MethodRef, map[string]int) {
 				Pattern:      method.Pattern,
 				Mutating:     method.Mutating,
 				ServerStream: method.ServerStream,
+				ClientStream: method.ClientStream,
+				Success:      method.Success,
+				Status:       method.Status,
 				Index:        len(methods),
 			})
 		}

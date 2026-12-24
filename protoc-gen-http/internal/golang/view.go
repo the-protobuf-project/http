@@ -23,6 +23,13 @@ func newFile(m *model.Model, pkg string) (*fileData, error) {
 		Domain:  m.Domain,
 		Codecs:  defaultCodecs(),
 	}
+	statuses, headers := table.Statuses(m)
+	data.StatusHeaders = headers
+	for _, s := range statuses {
+		data.Statuses = append(data.Statuses, statusData{
+			HTTP: table.Numbers(s.HTTP[:]), Close: table.Numbers(s.Close[:]),
+		})
+	}
 	for _, method := range methods {
 		data.Methods = append(data.Methods, methodData{
 			Const:        methodConst(method.Name),
@@ -33,6 +40,9 @@ func newFile(m *model.Model, pkg string) (*fileData, error) {
 			Pattern:      "Pattern" + method.Pattern,
 			Mutating:     method.Mutating,
 			ServerStream: method.ServerStream,
+			ClientStream: method.ClientStream,
+			Success:      method.Success,
+			Status:       method.Status,
 			Index:        method.Index,
 		})
 	}

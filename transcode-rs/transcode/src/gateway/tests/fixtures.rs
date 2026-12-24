@@ -66,6 +66,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Get,
         mutating: false,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "CreateArtist",
@@ -74,6 +77,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Create,
         mutating: true,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "WatchArtists",
@@ -82,6 +88,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Custom,
         mutating: false,
         server_stream: true,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
 ];
 

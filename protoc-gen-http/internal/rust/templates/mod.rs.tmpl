@@ -113,9 +113,28 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::{{ .Pattern }},
         mutating: {{ .Mutating }},
         server_stream: {{ .ServerStream }},
+        client_stream: {{ .ClientStream }},
+        success: {{ .Success }},
+        status: {{ .Status }},
     },
 {{- end }}
 ];
+
+/// The status tables the methods index into (`MethodInfo::status`), by gRPC code
+/// number 0..16 (README 5.2 and 6.4.8). Entry 0 is the mapping of every method
+/// with none of its own.
+pub static STATUSES: &[transcode::route::StatusTable] = &[
+{{- range .Statuses }}
+    transcode::route::StatusTable {
+        http: [{{ .HTTP }}],
+        close: [{{ .Close }}],
+    },
+{{- end }}
+];
+
+/// Whether non-streaming responses carry `Grpc-Status` and `Grpc-Status-Name`
+/// (README 5.2).
+pub const STATUS_HEADERS: bool = {{ .StatusHeaders }};
 
 /// The API's error domain, stamped into every AIP-193 `ErrorInfo`.
 pub const DOMAIN: &str = {{ printf "%q" .Domain }};

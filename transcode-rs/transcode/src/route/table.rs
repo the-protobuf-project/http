@@ -1,6 +1,6 @@
 //! The route table and its resolution rules.
 
-use super::{CaptureError, MethodInfo, Route, split_path};
+use super::{CaptureError, MethodInfo, Route, StatusTable, split_path};
 use std::borrow::Cow;
 
 /// A compiled route table, emitted by `protoc-gen-http` already sorted
@@ -25,6 +25,14 @@ pub struct RouteTable {
     /// The method table, in handler-index order. Empty for a table built with
     /// [`RouteTable::new`], which predates it.
     methods: &'static [MethodInfo],
+
+    /// The status tables `MethodInfo::status` indexes into (README 5.5). Empty
+    /// means the defaults of README 5.2 and 6.4.8.
+    statuses: &'static [StatusTable],
+
+    /// Whether the gRPC status headers are off (README 5.2); stored negated so
+    /// the default is on.
+    no_status_headers: bool,
 }
 
 /// What one path matched.
@@ -95,7 +103,31 @@ impl RouteTable {
             routes,
             has_verb_routes: routes.iter().any(|r| !r.verb.is_empty()),
             methods,
+            statuses: &[],
+            no_status_headers: false,
         }
+    }
+
+    /// Sets the status tables and whether the gRPC status headers are on
+    /// (README 5.2, 5.5). No behaviour reads them yet.
+    ///
+    /// Zero-value rule: a table without status tables means the defaults of
+    /// README 5.2 and 6.4.8, and the status headers are on.
+    #[must_use]
+    pub fn with_statuses(mut self, statuses: &'static [StatusTable], headers: bool) -> Self {
+        self.statuses = statuses;
+        self.no_status_headers = !headers;
+        self
+    }
+
+    /// The status tables, entry 0 first; empty means the defaults.
+    pub fn statuses(&self) -> &'static [StatusTable] {
+        self.statuses
+    }
+
+    /// Whether the gRPC status headers are on (README 5.2).
+    pub fn status_headers(&self) -> bool {
+        !self.no_status_headers
     }
 
     /// Resolves an HTTP method and path against the table.

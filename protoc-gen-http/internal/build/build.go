@@ -29,7 +29,12 @@ func Model(g *plugin.Gen, domain, version string) (*model.Model, error) {
 		return nil, err
 	}
 
-	m := &model.Model{Domain: domain, Version: version}
+	m := &model.Model{
+		Domain:        domain,
+		Version:       version,
+		Statuses:      model.DefaultStatuses(),
+		StatusHeaders: true,
+	}
 	var routes []*httprule.Route
 	for _, f := range files {
 		for i := range f.Services {

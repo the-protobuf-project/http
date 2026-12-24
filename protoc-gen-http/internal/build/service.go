@@ -34,6 +34,7 @@ func method(gr *graph.Graph, path string, md *irv1.Method) (model.Method, error)
 		Name:         md.Name[strings.LastIndex(md.Name, ".")+1:],
 		FullName:     md.Name,
 		ServerStream: md.ServerStreaming,
+		ClientStream: md.ClientStreaming,
 	}
 	if len(md.HTTP) > 0 {
 		// HTTP has no honest mapping for a client-streaming request: a

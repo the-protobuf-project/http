@@ -35,4 +35,16 @@ type Method struct {
 	// mapping for one, so the generator rejects the binding rather than
 	// emitting a handler that cannot work.
 	ServerStream bool
+
+	// ClientStream reports whether the method streams its request. The
+	// generator still refuses a binding on such a method (README 6.4).
+	ClientStream bool
+
+	// Success is the method's success status override (README 5.2, 5.5); 0
+	// means none, and the default of README section 4 applies.
+	Success uint16
+
+	// Status is the index of the method's table in the route table's status
+	// tables (README 5.5); 0 is the table of every method with none of its own.
+	Status uint8
 }

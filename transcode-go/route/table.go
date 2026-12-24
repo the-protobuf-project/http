@@ -22,6 +22,14 @@ type Table struct {
 	// that decides whether a trailing ":" in a path is worth treating as a verb
 	// at all, and that question is asked on every request.
 	hasVerbRoutes bool
+
+	// statuses are the status tables Method.Status indexes into. Empty means
+	// the defaults of README 5.2 and 6.4.8.
+	statuses []StatusTable
+
+	// noStatusHeaders turns the gRPC status headers off; stored negated so the
+	// zero value is the default, on (README 5.2).
+	noStatusHeaders bool
 }
 
 // NewTable builds a table over a generated route slice and its method table.

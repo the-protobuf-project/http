@@ -29,4 +29,31 @@ pub struct MethodInfo {
     /// `google.api.http` rule on a client-streaming method, because HTTP has no
     /// honest mapping for one.
     pub server_stream: bool,
+    /// Whether the method streams its request. The generator still refuses a
+    /// `google.api.http` rule on such a method (README 6.4).
+    pub client_stream: bool,
+    /// The success status override (README 5.2, 5.5); `0` means none.
+    pub success: u16,
+    /// The index of the method's table in the route table's status tables
+    /// (README 5.5); `0` is the table of every method with none of its own.
+    pub status: u8,
+}
+
+/// The number of gRPC status codes: `OK` (0) and the 16 error codes.
+pub const CODES: usize = 17;
+
+/// The effective mapping of one set of methods, indexed by gRPC code number
+/// `0..=16` (README 5.2, 5.5 and 6.4.8). The runtime reads these numbers and
+/// never `http.yaml`.
+///
+/// Zero-value rule: a route table without status tables means the defaults of
+/// README 5.2 and 6.4.8, and the status headers are on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StatusTable {
+    /// The HTTP status of each code (README 5.2). `http[0]` is the default
+    /// success status.
+    pub http: [u16; CODES],
+    /// The WebSocket close code of each code (README 6.4.8). `close[0]` is
+    /// `1000`.
+    pub close: [u16; CODES],
 }
