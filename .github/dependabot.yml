@@ -48,17 +48,18 @@ updates:
         patterns: ["*"]
         update-types: ["minor", "patch"]
 
-  # The generator. Its dependency set is the load-bearing one: protokit is the
-  # service IR, and google.golang.org/protobuf is what protoc-gen-go emits
-  # against, so a bump to either can move generated output without a line of
-  # this repository changing.
+  # The generator: the root module (protoc-gen-http, a kiln plugin on
+  # kiln/abi/go). Its dependency set is the load-bearing one: kiln/abi/go is the
+  # plugin's whole input, so a bump can move generated output without a line of
+  # this repository changing. The kiln release itself is pinned in
+  # .github/actions/setup-kiln and moves by hand, with kiln/abi/go in go.mod.
   #
-  # Both are still bumped weekly, because the check that decides whether one is
-  # safe already runs: `just check-gen` regenerates and fails on any diff, and
-  # the conformance run puts the same questions to both runtimes afterwards. A
-  # bump that changes generated code turns CI red, and nobody merges it.
+  # Bumped weekly all the same, because the checks that decide whether a bump is
+  # safe already run: `kiln plugin test`, same-output and `just check-gen`
+  # (regenerate, fail on any diff). A bump that changes generated code turns CI
+  # red, and nobody merges it.
   - package-ecosystem: "gomod"
-    directory: "/plugin"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
