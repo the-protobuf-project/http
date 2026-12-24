@@ -9,8 +9,7 @@ go 1.27.0
 // discover that the example only runs from its own directory has been given a
 // puzzle instead of a repository. It carries no replace directives: a workspace
 // applies the union of its members' replaces to every module in it, and one
-// pointing outside the tree is what made a clean checkout fail before protokit
-// published its service package.
+// pointing outside the tree would make a clean checkout fail.
 //
 // The root module holds the kiln plugin, protoc-gen-http/.
 use (

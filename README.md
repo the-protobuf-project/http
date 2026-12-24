@@ -12,12 +12,15 @@ never reporting a failed RPC as a `200`.
 **Status: in development.** The Rust and Go runtimes and both codegen targets
 work end to end, against the same route table generated from the same protos.
 The OpenAPI target is not built yet, and the Python runtime is deferred.
+`protoc-gen-http` is a [kiln](https://github.com/the-protobuf-project/kiln)
+plugin and needs kiln 0.4.2 or newer installed when it runs.
 
 ## Contents
 
 - [Why not grpc-gateway](#why-not-grpc-gateway)
 - [Install](#install)
 - [Quick start](#quick-start)
+- [Changes from v0.2.2](#changes-from-v022)
 - [Repository layout](#repository-layout)
 - [Building from a clean checkout](#building-from-a-clean-checkout)
 - [Architecture](#architecture)
@@ -69,14 +72,32 @@ brew install --cask the-protobuf-project/tap/protoc-gen-http
 # Or a prebuilt binary (linux / darwin / windows) from the Releases page,
 # unpacked onto your PATH
 
-# Or build it with Go
-go install github.com/the-protobuf-project/http/plugin/cmd/protoc-gen-http@latest
+# Or build it with Go (the old path, .../plugin/cmd/protoc-gen-http, works too)
+go install github.com/the-protobuf-project/http/protoc-gen-http@latest
 ```
+
+`protoc-gen-http` is a kiln plugin. It reads the API graph and the facts from
+kiln, so **kiln 0.4.2 or newer must be installed when it runs**, under kiln,
+under protoc and under buf:
+
+```sh
+brew install --cask the-protobuf-project/tap/kiln
+```
+
+kiln is found through `KILN`, then `PATH`. Without it protoc says:
+
+```text
+--http_out: this plugin reads the API graph and facts from kiln, which is not installed: install it ("brew install --cask the-protobuf-project/tap/kiln", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
+```
+
+The parameters (`domain` is required; `lang` is `rust` or `go`) are in
+[plugin/README.md](plugin/README.md). The runtimes, `transcode-go` and
+`transcode-rs`, depend on neither kiln nor the plugin.
 
 ## Quick start
 
 ```sh
-just gen              # build the plugin, generate both examples' tables
+just gen              # build the plugin, generate both examples' tables (needs kiln)
 just ci               # protos, Rust, Go, the generator, and a staleness check
 
 just run-go           # the Go example on http://127.0.0.1:8080
@@ -103,25 +124,59 @@ curl -i  http://127.0.0.1:8080/v1/artists/nobody                # 404 with an AI
 curl -i 'http://127.0.0.1:8080/v1/artists/nobody/tracks:watch'  # 404, not a 200 with an error chunk
 ```
 
+## Changes from v0.2.2
+
+The next release moves the generator onto kiln. What a user sees:
+
+- **kiln is required** where the plugin runs (0.4.2 or newer), also under protoc
+  and buf; see [Install](#install). The plugin is the package
+  `./protoc-gen-http` of the root Go module, and both `go install` paths work.
+- **Editions 2023 and 2024 and proto3 `optional`** are supported. v0.2.2 was
+  refused by protoc for them.
+- **Method class and `mutating` come from kiln's facts** (`aip.method_class`,
+  `aip.read_only`), not from a guess at the method name. In the baseline cases
+  16 methods that the old plugin classed by their name prefix (`Get`, `List`,
+  `Create`, `BatchGet` and so on) are now `Custom` where kiln's facts say so,
+  and `mutating` changes for 3. The Rust and Go tables change in those lines
+  and nowhere else; the list, line by line, is
+  [`ACCEPTED`](protoc-gen-http/testdata/_baseline/ACCEPTED).
+- **Parameters are the same**: `domain` (required), `lang` (default `rust`),
+  `dir`, `package`; `strict` is accepted and has no effect, as before.
+  `go_package` is no longer needed, and `paths`, `module`, `annotate_code`
+  and `M...` are accepted and ignored.
+- **Not reported any more**: the `[aip]` stderr line for a malformed resource
+  pattern, and a nested `additional_bindings`, because kiln's graph does not
+  carry them. `ACCEPTED` has the reasons.
+- **Bazel**: the module `tpp_http` offers the plugin, `http_compile` and the Go
+  runtime, on Bazel 8.x and 9.x.
+
+The runtimes `transcode-go` and `transcode-rs` are unchanged.
+
 ## Repository layout
 
 ```
 http/
   Cargo.toml            Rust workspace root
   Justfile              every task; `just` lists them
-  go.work               the four Go modules, so root-level commands resolve
+  go.work               the Go modules of the workspace, so root-level commands resolve
+  go.mod                the root module: the plugin, protoc-gen-http/
+  MODULE.bazel          the Bazel module tpp_http
 
   .github/workflows/    CI and release
+  docs/developing.md    building, testing and releasing the plugin
   scripts/
     conformance.sh      asks both runtimes the same questions
     lib/compare.sh      how two answers are compared
+    diff-baseline.sh, same-output.sh, check-lines.sh, runtime-deps.sh,
+    set-version.sh      the checks of the plugin and the release
 
-  plugin/               protoc-gen-http, the Go generator (its own module)
-    ir/                 the service IR as a protokit factory model
-    target/table/       the language-neutral route-table view, shared by targets
-    target/rust/        the Rust emitter
-    target/golang/      the Go emitter
-    cmd/protoc-gen-http/
+  protoc-gen-http/      the generator, a kiln plugin (package of the root module)
+    httpcmd/            parameters, the request, the version
+    internal/           graph, build, model, bind, httprule, table, golang, rust
+    testdata/           golden cases, and _baseline/ (what the old plugin wrote)
+  plugin/               plugin/cmd/protoc-gen-http: the old go install path
+
+  e2e/                  a Bazel module that uses tpp_http as a user would
 
   transcode-rs/
     transcode/          the Rust runtime, a tower::Service
@@ -143,23 +198,24 @@ Neither example hand-writes its message types. `protoc-gen-go` emits them and
 `protojson` marshals them, so the JSON mapping in [§4.1](#41-json-mapping) comes
 from the protobuf runtime rather than from struct tags that only resemble it.
 
-The IR the generator builds lives in
-[protokit](https://github.com/the-protobuf-project/protokit), not here, so a
-second generator can consume it without depending on this repository.
+The IR the generator builds is the model in `protoc-gen-http/internal/model`,
+made from kiln's API graph and facts.
 
 ## Building from a clean checkout
 
 Everything builds from a clean checkout. The generator depends on
-[protokit](https://github.com/the-protobuf-project/protokit) `v1.3.0`, which is
-the release that carries the `service` package this project contributed.
+`github.com/the-protobuf-project/kiln/abi/go` (the version in `go.mod`) and,
+when it runs, on kiln itself; see [Install](#install). The tests need kiln
+too. [docs/developing.md](docs/developing.md) has the rest.
 
 ```sh
 cargo build --workspace --all-features   # the Rust runtime and example
 go build ./...                           # the generator, the Go runtime, the Go example
 ```
 
-`go.work` is committed. There are four Go modules here — the generator, the Go
-runtime, the Go example, and the plugin — and the workspace is what lets a
+`go.work` is committed. There are three Go modules in it — the root module (the
+generator), the Go runtime and the Go example (`e2e/` is a module of its own,
+outside it) — and the workspace is what lets a
 command from the repository root resolve all of them, so `just run-go` and
 `go test ./...` work without a per-module `cd`. Every member is inside this
 repository: a workspace applies the union of its members' `replace` directives
@@ -175,12 +231,13 @@ make a clean checkout fail.
 ```
 .proto  ─┐                                   ┌─► rust target    ──► transcode-rs
          ├─► protoc-gen-http ──► Service IR ──┼─► go target      ──► transcode-go
-buf.yaml ┘      (Go, on protokit)             └─► openapi target ──► openapi.yaml
+buf.yaml ┘      (Go, a kiln plugin)            └─► openapi target ──► openapi.yaml
 ```
 
-One frontend, several targets, one IR. The frontend is Go because that is where the
-protobuf ecosystem lives — `protogen`, the `google.api.*` extension types, buf,
-and api-linter. The runtimes serve requests and do no schema work at all.
+One frontend, several targets, one IR. The frontend is a Go plugin of kiln: kiln
+compiles the protos and sends the plugin the API graph and the facts, and the
+plugin turns them into one model that every target renders. The runtimes serve
+requests and do no schema work at all.
 
 The dividing line: **everything that requires understanding protobuf happens at
 build time; everything at runtime is table-driven.** A runtime never parses a
@@ -189,36 +246,25 @@ executes a route table and calls typed setters the generator emitted. That is
 what keeps several runtimes in different languages from disagreeing about what a
 request means — none of them decides.
 
-## Why protokit, and which parts
+## Why a kiln plugin
 
-protokit is the org's proto-frontend library. Worth being precise: **its
-original IR is a database IR** — `Database`, `Table`, `Column`, foreign keys,
-indexes. There was no service IR to inherit, so this project contributed one,
-and it shipped in protokit `v1.3.0` as `protokit/service`. What this repository
-reuses beyond it is the generic half: `factory` (`Source`/`Target`/`Registry`),
-`header`, `naming`, `templates`, `golden`, `manifest`, and
-`types.ClassifyField`.
-
-The IR lives there rather than here so a second generator — an MCP adapter over
-the same protos, say — can consume it without depending on this repository.
+kiln already compiles the protos, reports their errors and knows the AIP
+vocabulary, so the plugin does not read descriptors or guess what a method is.
+The class of a method (`aip.method_class`) and whether it mutates
+(`aip.read_only`) are kiln's facts. The plugin keeps what is its own: checking
+each `google.api.http` rule against the messages it binds, compiling the
+templates, rejecting an ambiguous route table, and rendering. The cost is that
+kiln must be installed where the plugin runs; see [Install](#install).
 
 ## The IR
 
-Codec-neutral, transport-neutral, language-neutral. Two properties are
-load-bearing:
-
-**`QueryParams` is computed, not discovered.** grpc-gateway walks fields
-reflectively at request time with a filter marking what the path and body
-already bound. `prost` has no reflection at all, and reaching for Go's would
-mean the runtime carrying a descriptor set it otherwise never needs, so the
-subtraction happens once, at build time, and every runtime receives an explicit
-list.
+The model in `protoc-gen-http/internal/model`: the services of the requested
+files, their methods (class, whether they mutate, whether they stream) and each
+method's bindings. It is codec-neutral, transport-neutral and language-neutral,
+and the Rust and Go renderers both read the one model, so they cannot describe
+different APIs.
 
 **`Route` is compiled, not a string.** See below.
-
-The IR also carries more than routing needs — validation rules, resource
-patterns, singular and plural names, per-binding response sets — because the
-OpenAPI target needs them and it reads the same IR.
 
 ## Routing
 
@@ -256,7 +302,8 @@ dominating, naming both and an example path that matches each.
 parameter into named ones.
 
 The cost, stated plainly: `transcode-build` is not a pure-cargo `build.rs`; it
-wraps the plugin binary. A future `prost-reflect` dynamic proxy would need a
+wraps the plugin binary, which needs kiln installed (see
+[Install](#install)). A future `prost-reflect` dynamic proxy would need a
 runtime parser, and that is a separate mode.
 
 ## Codecs
@@ -430,9 +477,9 @@ AIP-131 says `GetArtist` returns `Artist`, buf wants `GetArtistResponse`.
 
 | Decision | Choice | Why |
 | --- | --- | --- |
-| Codegen home | Go plugin on protokit | one frontend for four targets; the protobuf ecosystem is Go |
+| Codegen home | Go plugin of kiln | one frontend for several targets; kiln supplies the compiled protos and the AIP facts |
 | Template parsing | build time only; runtimes execute a compiled table | one grammar, and conflicts become compile errors |
-| IR home | `protokit/service` (v1.3.0) | a second generator — an MCP adapter, say — consumes it without depending on this repo |
+| IR home | `protoc-gen-http/internal/model` | built once from kiln's graph and facts, read by every renderer |
 | Go runtime name | `transcode`, not `gateway` | it names the job `google.api.http` and AIP-127 name, so the import path says what the code does; "gateway" names a topology, and is the project this one disagrees with |
 | JSON semantics | protojson, no deviations | a generated client and the gateway must agree exactly |
 | Error envelope | AIP-193 always | the convention the rest of the ecosystem reads |
@@ -872,7 +919,7 @@ both, but clients will observe these differences.
 
 | Layer | Method |
 | --- | --- |
-| IR | built from the real example protos via `buf build`, so the fixture cannot drift |
+| Plugin | the golden cases of `protoc-gen-http/testdata`, run by `kiln plugin test`; the same files under kiln, protoc and buf; the old plugin's output as the baseline ([docs/developing.md](docs/developing.md)) |
 | Route compilation | the four template shapes, matched and captured |
 | Conflict detection | ambiguous route sets asserted to fail the build |
 | Determinism | every target generated twice and byte-compared |
@@ -903,12 +950,24 @@ requires and `scripts/conformance.sh` for what is asserted.
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | `ci.yaml` | push, pull request | protos (buf + api-linter), Rust (fmt/clippy/test), Go (3 modules), generated-code staleness, and the conformance run |
-| `release.yaml` | a `v*` tag | re-verifies against the tag, cross-compiles `protoc-gen-http` for five platforms, publishes a release with checksums and generated notes |
+| `plugin.yaml` | push, pull request | the golden cases under `kiln plugin test`, the same output under kiln, protoc and buf, the baseline, and the repository checks |
+| `bazel.yaml` | push, pull request | `bazel test //...` and the `e2e` module on Bazel 8.x and 9.x, and that the BUILD files are gazelle's |
+| `release.yaml` | a `v*` tag | re-verifies against the tag, cross-compiles `protoc-gen-http` for five platforms, publishes a release with checksums and generated notes, sends the Bazel module to the Bazel Central Registry when its token is set, and writes the Homebrew cask |
 
-Pushing a semver tag is the whole release procedure:
+CI installs one pinned kiln with `.github/actions/setup-kiln`; it is the same
+version as `go.mod` and `MODULE.bazel` ([docs/developing.md](docs/developing.md)).
+
+The Bazel module is `tpp_http` (`MODULE.bazel`, `e2e/`, `.bcr/`). The Rust
+runtime has no BUILD files yet. `MODULE.bazel` holds a TEMPORARY
+`archive_override` for `tpp_kiln.abi` until it is in the Bazel Central
+Registry; until then the registry's presubmit cannot pass.
+
+Releasing is: stamp the version with `scripts/set-version.sh X.Y.Z`, then push
+the tag:
 
 ```sh
-git tag v0.2.0 && git push origin v0.2.0
+scripts/set-version.sh X.Y.Z    # then commit MODULE.bazel
+git tag vX.Y.Z && git push origin vX.Y.Z
 ```
 
 That fires `release.yaml`, which re-runs the tests and the conformance check

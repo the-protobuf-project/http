@@ -20,13 +20,12 @@
 /.claude/
 .DS_Store
 
-# protokit is a separate repository. It was cloned here while its `service`
-# package was unreleased; the plugin now depends on the published v1.3.0, so a
-# local checkout is only ever for working on protokit itself.
+# Bazel's symlinks to its output (bazel-bin, bazel-out, bazel-testlogs and
+# bazel-<workspace>), at the repository root and in e2e/.
 #
-# Anchored: only a clone at the repository root is meant, and "protokit" is a
-# plausible name for a package directory.
-/protokit/
+# Anchored for the same reason as the rules above.
+/bazel-*
+/e2e/bazel-*
 
 # go.work is committed: every member is inside this repository, so it describes
 # the tree rather than one machine, and it is what lets the examples run from the
