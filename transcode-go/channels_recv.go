@@ -82,13 +82,18 @@ func (ch *channel) take() ([]byte, error) {
 			grant := ch.method.ClientStream && ch.noteTaken()
 			ch.mu.Unlock()
 			if grant {
-				ch.grant()
+				ch.tell(grantOfCredit)
 			}
 			return body, nil
 		}
 		eof := ch.gotEnd
+		say := eof && !ch.halfSaid && ch.method.ClientStream
+		ch.halfSaid = ch.halfSaid || say
 		ch.mu.Unlock()
 		if eof {
+			if say {
+				ch.tell(stateHalfClosed)
+			}
 			return nil, io.EOF
 		}
 		select {
@@ -111,17 +116,23 @@ func (ch *channel) noteTaken() bool {
 	return true
 }
 
-// grant sends the client more credit, unless the call has ended: the status is
-// the last frame of a channel. The end of the call ends a wait for the queue.
-func (ch *channel) grant() {
-	ch.grantMu.Lock()
-	defer ch.grantMu.Unlock()
-	if ch.grantsOff {
+// The frames that tell the client of the channel itself, after its number.
+const (
+	grantOfCredit   = `"credit":8}`
+	stateOpen       = `"state":"open"}`
+	stateHalfClosed = `"state":"half_closed"}`
+)
+
+// tell sends one of them, unless the call has ended: the status is the last
+// frame of a channel. The end of the call ends a wait for the queue.
+func (ch *channel) tell(what string) {
+	ch.tellMu.Lock()
+	defer ch.tellMu.Unlock()
+	if ch.toldAll {
 		return
 	}
-	var buf [48]byte
-	frame := append(appendChannelHead(buf[:0], ch.n), `"credit":8}`...)
-	_ = ch.c.conn.Send(ch.s.ctx, ws.OpText, frame)
+	var buf [56]byte
+	_ = ch.c.conn.Send(ch.s.ctx, ws.OpText, append(appendChannelHead(buf[:0], ch.n), what...))
 }
 
 // dropQueue gives back what the channel holds of the connection's buffer. The

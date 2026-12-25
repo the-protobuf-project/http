@@ -29,6 +29,7 @@ type channelStatus struct {
 	Trailers map[string]string
 	Message  json.RawMessage
 	Credit   int
+	State    string
 }
 
 // next decodes the next frame.
@@ -67,8 +68,17 @@ func (c *conn) ok(n int) {
 // nothing requires that no frame arrives for d.
 func (c *conn) nothing(d time.Duration) {
 	c.t.Helper()
-	_ = c.nc.SetReadDeadline(time.Now().Add(d))
-	_, err := c.br.Peek(1)
+	var err error
+	for until := time.Now().Add(d); ; {
+		_ = c.nc.SetReadDeadline(until)
+		if _, err = c.br.Peek(1); err != nil {
+			break
+		}
+		op, p := c.read()
+		if op != 1 || !c.passes(p) {
+			c.t.Fatalf("opcode %d %q arrived within %v", op, p, d)
+		}
+	}
 	var timeout net.Error
 	if err == nil || !errors.As(err, &timeout) || !timeout.Timeout() {
 		c.t.Fatalf("a frame arrived, or the connection ended, within %v: %v", d, err)

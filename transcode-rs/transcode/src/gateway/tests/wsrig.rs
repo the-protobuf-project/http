@@ -94,6 +94,9 @@ pub const PONG: u8 = 10;
 pub struct Rig {
     pub io: DuplexStream,
     buf: Vec<u8>,
+    /// Whether the `state` frames of channels are returned: every call has
+    /// them, and most tests are about something else.
+    pub states: bool,
 }
 
 /// Serves `gateway` on one in-memory connection with `capacity` bytes of
@@ -114,6 +117,7 @@ pub fn connect_with<D: Dispatcher>(gateway: &Gateway<D>, capacity: usize) -> Rig
     Rig {
         io: client,
         buf: Vec::new(),
+        states: false,
     }
 }
 
@@ -273,6 +277,10 @@ impl Rig {
                 if head != usize::MAX && self.buf.len() >= head + len {
                     let payload = self.buf[head..head + len].to_vec();
                     self.buf.drain(..head + len);
+                    let state = br#","state":""#;
+                    if !self.states && payload.windows(state.len()).any(|w| w == state) {
+                        continue;
+                    }
                     return Some(Frame {
                         op: first & 0x0f,
                         payload,

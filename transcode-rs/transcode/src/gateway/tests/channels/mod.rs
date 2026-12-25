@@ -7,6 +7,7 @@ mod frames;
 mod lifecycle;
 mod opening;
 mod opens;
+mod states;
 
 use super::wsfix::CHANNELS;
 use super::wsrig::{Req, Rig, connect, upgrade};

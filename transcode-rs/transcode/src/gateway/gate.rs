@@ -8,6 +8,7 @@
 #![cfg_attr(not(feature = "websocket"), allow(dead_code))]
 
 use super::duplex::Outgoing;
+use bytes::Bytes;
 use futures_channel::mpsc;
 use futures_util::future::BoxFuture;
 use std::fmt::Debug;
@@ -39,6 +40,13 @@ pub(crate) trait Flow: Send + Sync + Debug {
     /// ended. A frame is never queued after the status, however late a handle
     /// that outlived the call is used; `false` says it was not queued.
     fn commit(&self, queue: &mut mpsc::Sender<Outgoing>, frame: Outgoing) -> bool;
+
+    /// The frame that tells the client what has become of the channel: `open`
+    /// or `half_closed` (README 6.5.5). It needs no credit.
+    fn state(&self, name: &str) -> Outgoing {
+        let text = format!(r#"{{"channel":{},"state":"{name}"}}"#, self.channel());
+        Outgoing::Text(Bytes::from(text))
+    }
 
     /// A handler took a request message of `bytes`. Frees them, and returns the
     /// `credit` frame to write when enough were taken to grant more.

@@ -34,6 +34,7 @@ type channel struct {
 	head     int
 	queued   int64
 	gotEnd   bool
+	halfSaid bool  // The client was told that its "end" was reached.
 	dropped  bool  // The queue was given back: nothing more is taken in.
 	inCredit int64 // How many more messages the client may send.
 	taken    int   // Taken since the last grant.
@@ -50,11 +51,12 @@ type channel struct {
 	cancelled bool
 	stopLast  func()
 
-	// grantMu orders a grant and the status, and grantsOff is set once the
-	// status is due: nothing of the channel may follow it. It is not the lock of
-	// the session's sends, which a send that waits for credit holds.
-	grantMu   sync.Mutex
-	grantsOff bool
+	// tellMu orders the frames that tell of the channel itself, a grant or a
+	// state, and the status; toldAll is set once the status is due, because
+	// nothing of the channel may follow it. It is not the lock of the session's
+	// sends, which a send that waits for credit holds.
+	tellMu  sync.Mutex
+	toldAll bool
 
 	// done is closed when the handler has returned; nil if it never started.
 	done chan struct{}
@@ -132,6 +134,7 @@ func (ch *channel) start(p *opening) *admission {
 	}
 	s.adopt()
 	s.startDeadline()
+	ch.tell(stateOpen) // Before the handler starts, so before anything it sends.
 	ch.done = make(chan struct{})
 	go func() {
 		defer close(ch.done)
@@ -144,9 +147,9 @@ func (ch *channel) start(p *opening) *admission {
 func (ch *channel) finish(a *admission) {
 	defer ch.c.statuses.Done()
 	ch.dropQueue()
-	ch.grantMu.Lock()
-	ch.grantsOff = true
-	ch.grantMu.Unlock()
+	ch.tellMu.Lock()
+	ch.toldAll = true
+	ch.tellMu.Unlock()
 	end := ch.s.conclude()
 	if end.frame != nil {
 		ch.c.writeStatus(ch.c.ctx, ch.n, end.frame)

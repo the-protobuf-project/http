@@ -4,6 +4,7 @@ package transcode_test
 // its connection of channels that shares no code with the runtime.
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"fmt"
@@ -37,12 +38,23 @@ func newChannelServer(t *testing.T, d transcode.Dispatcher, o transcode.WebSocke
 }
 
 // conn is a client of a connection of channels.
-type conn struct{ *client }
+type conn struct {
+	*client
+
+	// states makes frame return the state frames of a channel, which every call
+	// has and which most tests are not about.
+	states bool
+}
+
+// passes reports whether a text frame is one the test does not want to see.
+func (c *conn) passes(p []byte) bool {
+	return !c.states && bytes.Contains(p, []byte(`,"state":"`))
+}
 
 // channels opens a connection with the subprotocol of README 6.5.1.
 func (s *server) channels(t *testing.T, hs ...header) *conn {
 	t.Helper()
-	return &conn{s.open(t, channelPath, append([]header{{"Sec-WebSocket-Protocol", channelProtocol}}, hs...)...)}
+	return &conn{client: s.open(t, channelPath, append([]header{{"Sec-WebSocket-Protocol", channelProtocol}}, hs...)...)}
 }
 
 // send writes a frame as one text message.
@@ -65,6 +77,9 @@ func (c *conn) frame() string {
 		op, p := c.read()
 		switch op {
 		case 1:
+			if c.passes(p) {
+				continue
+			}
 			return string(p)
 		case 9:
 			c.writeRaw(frameBytes(true, 10, true, p))
@@ -100,7 +115,7 @@ func (c *conn) closeCode(skip bool) (int, string) {
 			c.writeRaw(frameBytes(true, 10, true, p))
 		case 10:
 		case 1:
-			if !skip {
+			if !skip && !c.passes(p) {
 				c.t.Fatalf("frame %s before the Close", p)
 			}
 		default:

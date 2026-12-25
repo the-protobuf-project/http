@@ -1304,11 +1304,13 @@ and exactly one other key.
 | `end` | client | no more requests |
 | `cancel` | client | give the call up |
 | `credit` | both | the other side may send this many more messages |
+| `state` | server | `"open"` or `"half_closed"`: how far the call has come (6.5.5) |
 | `status` | server | the last frame of the channel, with `error` and `trailers` beside it as in 6.4.5 |
 
 ```json
 {"channel": 1, "open": {"path": "/v1/artists/miles/tracks:watch", "credit": 32,
                         "metadata": {"grpc-timeout": "30S"}}}
+{"channel": 1, "state": "open"}
 {"channel": 1, "message": {"track": {"title": "So What"}}}
 {"channel": 1, "status": {"code": 0, "name": "OK"}}
 ```
@@ -1349,14 +1351,40 @@ therefore sends `message` frames on a channel only while it has credit.
   `INVALID_ARGUMENT`, reason `CREDIT_EXCEEDED`.
 - The gateway starts with the `credit` of `open`, 16 by default. At zero the
   handler's send waits, as it does for a full queue in 6.4.10.
-- Only `message` counts, so a status is never held back.
+- Only `message` counts, so a state or a status is never held back.
 - Messages received and not yet taken by handlers are limited to 16 MiB for the
   connection. The channel whose message would pass it ends with
   `RESOURCE_EXHAUSTED`, reason `BUFFER_FULL`.
 - The gateway writes waiting channels in turn, one message each. A message is
   never interleaved with another (RFC 6455 5.4), so a large one delays the rest.
 
-**6.5.5 Ending.** A channel gets exactly one `status`, after which the gateway
+**6.5.5 State and ending.** The gateway says how far a call has come:
+
+- `{"channel": N, "state": "open"}` once middleware has let the call through and
+  before its handler starts, so it precedes every other frame of the channel but
+  the `status` of a refusal. A refused `open` gets no state.
+- `{"channel": N, "state": "half_closed"}` for a client-streaming or bidirectional
+  call, once its handler has taken every message before the client's `end`: none
+  of them was lost. A handler that returns without reading that far, or a call
+  that is cancelled first, gets none.
+
+A client can then keep these states for a channel, as a browser keeps a
+`readyState` for a socket:
+
+| State | From | Until |
+| --- | --- | --- |
+| connecting | `open` sent | `state: open`, or `status` |
+| open | `state: open` | `end` or `cancel` sent, or `status` |
+| ending | `end` sent | `state: half_closed`, or `status` |
+| half closed | `state: half_closed` | `status`; messages may still arrive |
+| cancelling | `cancel` sent | `status` |
+| closed | `status`, or the end of the connection | |
+
+A `status` ends a channel from any state, so a client MUST NOT wait for a `state`
+alone. A client MUST ignore a `state` it does not know. The client need not wait
+for `open` before it sends messages.
+
+A channel gets exactly one `status`, after which the gateway
 sends nothing on it. `cancel` cancels the call and is answered with `CANCELLED`,
 unless another status was already decided. An undecodable `message` or a frame
 after `end` ends the channel as in 6.4.9.

@@ -276,6 +276,10 @@ async fn serve<D: Dispatcher>(
         if !inner.dispatch.supports_websocket(method) {
             fail!(phases::unsupported(domain, method));
         }
+        // Before the handler starts, so before anything it sends.
+        if poll_fn(|cx| queue.poll_ready(cx)).await.is_ok() {
+            flow.commit(queue, flow.state("open"));
+        }
     }
     if method.client_stream {
         flow.grant_credit();

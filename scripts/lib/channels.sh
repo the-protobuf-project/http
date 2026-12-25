@@ -7,6 +7,9 @@
 # check_channels LABEL STATUSES EXPECT [wsprobe step...] holds both servers to
 # one conversation on a connection of channels. The probe waits for that many
 # statuses and then closes, because the connection outlives its calls.
+#
+# A call that ends in the moment it is opened may or may not have said that it was
+# open, so a case that ends one from the client's side sleeps after its open.
 check_channels() {
   local label="$1" statuses="$2" expect="$3"; shift 3
   check_ws "$label" /v1/channels "$expect" -subprotocol transcode.v1.channels.json \
@@ -30,15 +33,18 @@ channels_conformance() {
   # shellcheck disable=SC2059 # The format is ours.
   song() { on "$1" "$(printf "$nardis" "$2")"; }
 
-  check_channels "one call" 1 "$(ends 1 OK) and .close.code == 1000" -send "$(open 1 "$WATCH")"
+  check_channels "one call" 1 "$(ends 1 OK) and .close.code == 1000 and .frames[0].json == {channel: 1, state: \"open\"}" -send "$(open 1 "$WATCH")"
   check_channels "three calls at once" 3 \
     "$(ends 1 OK) and $(ends 2 OK) and $(ends 3 OK) and ([.frames[].json | select(.channel == 2 and .message)] | .[0].message.trackCount == 2)" \
     -send "$(open 1 "$WATCH")" -send "$(open 2 "/v1/artists/coltrane/tracks:import")" -send "$(song 2 one)" \
     -send "$(open 3 "$WATCH")" -send "$(song 2 two)" -send "$(on 2 '"end":{}')"
+  check_channels "end is answered with half_closed" 1 \
+    "$(ends 1 OK) and ([.frames[].json | (.state // keys[1])] == [\"open\", \"half_closed\", \"message\", \"status\"])" \
+    -send "$(open 1 "/v1/artists/coltrane/tracks:import")" -send "$(song 1 state)" -send "$(on 1 '"end":{}')"
   check_channels "one fails, the other goes on" 2 \
     "$(ends 1 UNAVAILABLE 503) and $(ends 2 OK)" \
     -send "$(open 1 "$WATCH?failAfter=1")" -send "$(open 2 "/v1/artists/coltrane/tracks:import")" -send "$(on 2 '"end":{}')"
-  check_channels "cancel" 1 "$(ends 1 CANCELLED 499)" -send "$(open 1 "$IMPORT")" -send "$(on 1 '"cancel":{}')"
+  check_channels "cancel" 1 "$(ends 1 CANCELLED 499)" -send "$(open 1 "$IMPORT")" -sleep 200ms -send "$(on 1 '"cancel":{}')"
   check_channels "no credit until it is granted" 1 "$(ends 1 OK)" \
     -send "$(open 1 "$WATCH" ',"credit":0')" -send "$(on 1 '"credit":100')"
   check_channels "a deadline of its own" 2 "$(ends 1 DEADLINE_EXCEEDED 504) and $(ends 2 OK)" \
@@ -54,8 +60,8 @@ channels_conformance() {
   check_channels "a malformed open" 1 "$(ends 1 INVALID_ARGUMENT 400 MALFORMED_FRAME)" -send "$(on 1 '"open":{"path":7}')"
   check_channels "a key open does not have" 1 "$(ends 1 INVALID_ARGUMENT 400 MALFORMED_FRAME)" -send "$(open 1 "$WATCH" ',"x":1')"
   check_channels "metadata of the connection" 1 "$(ends 1 INVALID_ARGUMENT 400 METADATA_NOT_ALLOWED)" -send "$(open 1 "$WATCH" ',"metadata":{"Cookie":"a=b"}')"
-  check_channels "a message after end" 1 "$(ends 1 INVALID_ARGUMENT 400)" -send "$(open 1 "$WATCH" ',"credit":0')" -send "$(on 1 '"end":{}')" -send "$(on 1 '"message":{}')"
-  check_channels "a bad credit" 1 "$(ends 1 INVALID_ARGUMENT 400 MALFORMED_FRAME)" -send "$(open 1 "$IMPORT")" -send "$(on 1 '"credit":0')"
+  check_channels "a message after end" 1 "$(ends 1 INVALID_ARGUMENT 400)" -send "$(open 1 "$WATCH" ',"credit":0')" -sleep 200ms -send "$(on 1 '"end":{}')" -send "$(on 1 '"message":{}')"
+  check_channels "a bad credit" 1 "$(ends 1 INVALID_ARGUMENT 400 MALFORMED_FRAME)" -send "$(open 1 "$IMPORT")" -sleep 200ms -send "$(on 1 '"credit":0')"
 
   echo
   echo "websocket channels — the connection"

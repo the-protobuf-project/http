@@ -251,6 +251,11 @@ impl Receiver {
             }
             Some(Inbound::End) => {
                 self.ended = true;
+                // Every message before the `end` was taken (README 6.5.5).
+                if let Some((flow, _)) = &self.flow {
+                    let state = flow.state("half_closed");
+                    self.tell(state).await;
+                }
                 Ok(None)
             }
             None => Err(Box::new(Error::client_went_away(self.domain, self.method))),
@@ -276,13 +281,21 @@ impl Receiver {
     /// room in the queue like any frame, so a client that does not read slows
     /// this handler, and never the connection.
     async fn taken(&mut self, bytes: usize) {
-        let Some((flow, queue)) = &mut self.flow else {
-            return;
+        let grant = match &self.flow {
+            Some((flow, _)) => flow.taken(bytes),
+            None => None,
         };
-        if let Some(grant) = flow.taken(bytes)
+        if let Some(grant) = grant {
+            self.tell(grant).await;
+        }
+    }
+
+    /// Queues a frame about the channel itself, unless the channel has ended.
+    async fn tell(&mut self, frame: Outgoing) {
+        if let Some((flow, queue)) = &mut self.flow
             && poll_fn(|cx| queue.poll_ready(cx)).await.is_ok()
         {
-            flow.commit(queue, grant);
+            flow.commit(queue, frame);
         }
     }
 }
