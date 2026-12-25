@@ -21,7 +21,7 @@ const wsGUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 // reported are the only response headers the probe prints.
 var reported = []string{"sec-websocket-protocol", "sec-websocket-extensions",
-	"sec-websocket-version", "upgrade", "grpc-status", "grpc-status-name",
+	"sec-websocket-version", "connection", "upgrade", "grpc-status", "grpc-status-name",
 	"content-type", "www-authenticate", "allow"}
 
 // wsConn is a connection after a successful handshake.
