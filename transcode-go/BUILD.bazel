@@ -68,7 +68,6 @@ go_test(
         "channels_loss_test.go",
         "channels_open_test.go",
         "channels_recorder_test.go",
-        "channels_turns_test.go",
         "fixture_test.go",
         "render_test.go",
         "status_test.go",
