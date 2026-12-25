@@ -30,20 +30,20 @@ if ! grep -q "^    version = \"$VERSION\",$" MODULE.bazel; then
 fi
 
 # What the module needs, as it is at the tag, and nothing else: go.mod and
-# go.sum (go_deps reads them), the plugin, the Go runtime and e2e. Not the
-# examples, not the Rust runtime. git archive leaves out what is not committed.
+# go.sum (go_deps reads them), the plugin and e2e. Not the examples. git archive leaves out what is not committed.
 git archive --format=tar --prefix="$PREFIX/" HEAD -- \
   MODULE.bazel BUILD.bazel .bazelignore .bazelrc .bazelversion \
-  go.mod go.sum LICENSE NOTICE protoc-gen-transcode transcode-go e2e \
+  go.mod go.sum LICENSE NOTICE protoc-gen-transcode e2e \
   | gzip -n > "$ARCHIVE"
 sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
 
 cat <<EOF
-## http $TAG
+## transcode $TAG
 
 \`protoc-gen-transcode\` is a kiln plugin that turns \`google.api.http\` rules into
-HTTP/JSON route tables for Go and Rust. transcode-go and transcode-rs are the
-runtimes those tables call. Under protoc and buf the plugin runs kiln, so kiln
+REST and WebSocket route tables for Go and Rust. The runtimes those tables call are
+[runtime-go/transcode](https://github.com/the-protobuf-project/runtime-go/tree/main/transcode)
+and [runtime-rs/transcode](https://github.com/the-protobuf-project/runtime-rs/tree/main/transcode). Under protoc and buf the plugin runs kiln, so kiln
 must be installed or \`KILN\` must name it.
 
 ### Install
@@ -75,7 +75,6 @@ bazel_dep(name = "tpp_transcode", version = "$VERSION")
 | \`@tpp_transcode//protoc-gen-transcode\` | the plugin |
 | \`@tpp_transcode//protoc-gen-transcode/bazel:kiln\` | the kiln the plugin runs |
 | \`@tpp_transcode//protoc-gen-transcode/bazel:defs.bzl\` | \`http_compile\` |
-| \`@tpp_transcode//transcode-go/route\` | the Go runtime the routes call |
 
 The archive carries SLSA build provenance (\`$ARCHIVE.intoto.jsonl\`):
 

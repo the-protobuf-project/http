@@ -10,8 +10,8 @@ package music
 // protos.
 
 import (
-	"github.com/the-protobuf-project/transcode/transcode-go"
-	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/runtime-go/transcode"
+	"github.com/the-protobuf-project/runtime-go/transcode/apierr"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 )

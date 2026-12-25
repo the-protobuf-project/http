@@ -12,7 +12,7 @@
 // transcode — https://github.com/the-protobuf-project/transcode
 package routes
 
-import "github.com/the-protobuf-project/transcode/transcode-go/route"
+import "github.com/the-protobuf-project/runtime-go/transcode/route"
 
 // CloseCodes are the WebSocket close codes of the methods, by gRPC code number
 // 0..16 (README 6.4.8). A method has the entry its status table has in Statuses.

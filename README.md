@@ -91,8 +91,10 @@ kiln is found through `KILN`, then `PATH`. Without it protoc says:
 ```
 
 The parameters (`domain` is required; `lang` is `rust` or `go`) are in
-[its README](protoc-gen-transcode/README.md). The runtimes, `transcode-go` and
-`transcode-rs`, depend on neither kiln nor the plugin.
+[its README](protoc-gen-transcode/README.md). The runtimes,
+[`runtime-go/transcode`](https://github.com/the-protobuf-project/runtime-go/tree/main/transcode) and
+[`runtime-rs/transcode`](https://github.com/the-protobuf-project/runtime-rs/tree/main/transcode),
+depend on neither kiln nor the plugin.
 
 ## Quick start
 
@@ -126,7 +128,7 @@ curl -i 'http://127.0.0.1:8080/v1/artists/nobody/tracks:watch'  # 404, not a 200
 
 ## Changes from v0.2.2
 
-The next release renames the project and moves the generator onto kiln. What a
+v0.3.0 renames the project and moves the generator onto kiln. What a
 user sees:
 
 - **New names.** Until v0.2.2 this repository was `the-protobuf-project/http`, its
@@ -136,11 +138,12 @@ user sees:
   | --- | --- |
   | `protoc-gen-http`, in `buf.gen.yaml` too | `protoc-gen-transcode` |
   | `--http_out`, `--http_opt` | `--transcode_out`, `--transcode_opt` |
-  | `github.com/the-protobuf-project/http/transcode-go` | `github.com/the-protobuf-project/transcode/transcode-go` |
+  | `github.com/the-protobuf-project/http/transcode-go` | `github.com/the-protobuf-project/runtime-go/transcode` |
+  | the crate `transcode` of this repository | `transcode = { git = "https://github.com/the-protobuf-project/runtime-rs", tag = "transcode/v0.1.0", package = "tpp-transcode" }` |
   | `go install …/http/plugin/cmd/protoc-gen-http` | `go install github.com/the-protobuf-project/transcode/protoc-gen-transcode` |
 
-  The Rust crates are still `transcode` and `transcode-build`; only the address of
-  the repository changes. Regenerate after moving: the generated files import the
+  The runtimes moved to the repositories of the other runtimes. Rust code still
+  says `transcode::`. Regenerate after moving: the generated files import the
   runtime by its new path. `http.yaml` and the generated `http` and `websocket`
   files keep their names.
 
@@ -163,10 +166,10 @@ user sees:
 - **Not reported any more**: the `[aip]` stderr line for a malformed resource
   pattern, and a nested `additional_bindings`, because kiln's graph does not
   carry them. `ACCEPTED` has the reasons.
-- **Bazel**: the module `tpp_transcode` offers the plugin, `http_compile` and the Go
-  runtime, on Bazel 8.x and 9.x.
-
-The runtimes `transcode-go` and `transcode-rs` are unchanged.
+- **Bazel**: the module `tpp_transcode` offers the plugin and `http_compile`, on
+  Bazel 8.x and 9.x.
+- **WebSocket, channels and statuses** are new: [6.4](#64-websocket),
+  [6.5](#65-websocket-channels) and [5.5](#55-httpyaml).
 
 ## Repository layout
 
@@ -194,10 +197,8 @@ transcode/
   e2e/                  a Bazel module that uses tpp_transcode as a user would
 
   transcode-rs/
-    transcode/          the Rust runtime, a tower::Service
     transcode-build/    build.rs integration
 
-  transcode-go/         the Go runtime, an http.Handler (its own module)
   http-py/              deferred
 
   examples/
@@ -224,14 +225,14 @@ when it runs, on kiln itself; see [Install](#install). The tests need kiln
 too. [docs/developing.md](docs/developing.md) has the rest.
 
 ```sh
-cargo build --workspace --all-features   # the Rust runtime and example
-go build ./...                           # the generator, the Go runtime, the Go example
+cargo build --workspace --all-features   # the Rust example
+go build ./...                           # the generator and, with ./examples/music-go/..., the Go example
 ```
 
-`go.work` is committed. There are three Go modules in it — the root module (the
-generator), the Go runtime and the Go example (`e2e/` is a module of its own,
+`go.work` is committed. There are two Go modules in it — the root module (the
+generator) and the Go example (`e2e/` is a module of its own,
 outside it) — and the workspace is what lets a
-command from the repository root resolve all of them, so `just run-go` and
+command from the repository root resolve both, so `just run-go` and
 `go test ./...` work without a per-module `cd`. Every member is inside this
 repository: a workspace applies the union of its members' `replace` directives
 to every module in it, and one pointing at a gitignored sibling is what used to
@@ -244,8 +245,8 @@ make a clean checkout fail.
 ## Shape
 
 ```
-.proto  ─┐                                   ┌─► rust target    ──► transcode-rs
-         ├─► protoc-gen-transcode ──► Service IR ──┼─► go target      ──► transcode-go
+.proto  ─┐                                   ┌─► rust target    ──► runtime-rs/transcode
+         ├─► protoc-gen-transcode ──► Service IR ──┼─► go target      ──► runtime-go/transcode
 buf.yaml ┘      (Go, a kiln plugin)            └─► openapi target ──► openapi.yaml
 ```
 
@@ -1525,6 +1526,7 @@ both, but clients will observe these differences.
 | Determinism | every target generated twice and byte-compared |
 | Cross-target agreement | the Rust and Go tables compared to *each other* — same routes, same scan order, same handler indices, same AIP mutability |
 | Protocol | the no-false-2xx rule from both ends, all four framings |
+| Runtimes | their own tests are in runtime-go and runtime-rs; here `just conformance` compares the two |
 | Transport | a real `h3` client over QUIC, asserted byte-identical to HTTP/1.1 |
 
 The agreement check is the one a per-target golden file cannot make: two golden
@@ -1549,7 +1551,7 @@ requires and `scripts/conformance.sh` for what is asserted.
 
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
-| `ci.yaml` | push, pull request | protos (buf + api-linter), Rust (fmt/clippy/test), Go (3 modules), generated-code staleness, and the conformance run |
+| `ci.yaml` | push, pull request | protos (buf + api-linter), Rust (fmt/clippy/test), Go (2 modules), generated-code staleness, and the conformance run |
 | `plugin.yaml` | push, pull request | the golden cases under `kiln plugin test`, the same output under kiln, protoc and buf, the baseline, and the repository checks |
 | `bazel.yaml` | push, pull request | `bazel test //...` and the `e2e` module on Bazel 8.x and 9.x, and that the BUILD files are gazelle's |
 | `release.yaml` | a `v*` tag | re-verifies against the tag, cross-compiles `protoc-gen-transcode` for five platforms, publishes a release with checksums and generated notes, sends the Bazel module to the Bazel Central Registry when its token is set, and writes the Homebrew cask |
@@ -1557,10 +1559,8 @@ requires and `scripts/conformance.sh` for what is asserted.
 CI installs one pinned kiln with `.github/actions/setup-kiln`; it is the same
 version as `go.mod` and `MODULE.bazel` ([docs/developing.md](docs/developing.md)).
 
-The Bazel module is `tpp_transcode` (`MODULE.bazel`, `e2e/`, `.bcr/`). The Rust
-runtime has no BUILD files yet. `MODULE.bazel` holds a TEMPORARY
-`archive_override` for `tpp_kiln.abi` until it is in the Bazel Central
-Registry; until then the registry's presubmit cannot pass.
+The Bazel module is `tpp_transcode` (`MODULE.bazel`, `e2e/`, `.bcr/`). The Go
+runtime a generated table calls comes from the consumer's `go.mod`.
 
 Releasing is: stamp the version with `scripts/set-version.sh X.Y.Z`, then push
 the tag:

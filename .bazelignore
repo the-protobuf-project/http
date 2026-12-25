@@ -4,7 +4,7 @@ examples
 e2e
 # Tools downloaded for development, and the scratch directories of the workers.
 .tools
-# Cargo's build output (transcode-rs, the Rust runtime).
+# Cargo's build output.
 target
 # The benchmarks, Go and Rust modules of their own.
 bench

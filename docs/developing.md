@@ -7,9 +7,11 @@ small `main` of [`protoc-gen-transcode/`](../protoc-gen-transcode) calls. The pl
 kiln when it runs and the tests run it, so install kiln first
 (`brew install --cask the-protobuf-project/tap/kiln`) at the version below.
 
-The runtimes [`transcode-go`](../transcode-go) and
-[`transcode-rs`](../transcode-rs) are not part of the plugin and depend on
-neither kiln nor the plugin; `just runtime-deps` checks that.
+The runtimes live in their own repositories,
+[`runtime-go/transcode`](https://github.com/the-protobuf-project/runtime-go/tree/main/transcode) and
+[`runtime-rs/transcode`](https://github.com/the-protobuf-project/runtime-rs/tree/main/transcode).
+They depend on neither kiln nor the plugin; `just runtime-deps` checks that of
+the versions used here.
 
 ## Layout
 
@@ -17,7 +19,7 @@ neither kiln nor the plugin; `just runtime-deps` checks that.
 | --- | --- |
 | `protoc-gen-transcode/` | The plugin (root Go module `github.com/the-protobuf-project/transcode`); see [its README](../protoc-gen-transcode/README.md) for its packages |
 | `protoc-gen-transcode/testdata/` | The golden cases and `_baseline/` |
-| `transcode-go/`, `transcode-rs/` | The runtimes (Go module of their own; Cargo workspace members) |
+| `transcode-rs/transcode-build/` | The `build.rs` integration |
 | `examples/` | The music example in Go and Rust, with the generated code committed |
 | `e2e/` | A Bazel module of its own that depends on `tpp_transcode` as a user would |
 | `scripts/` | The checks below |
@@ -40,10 +42,15 @@ checksums of the action and of `MODULE.bazel`, then the `tpp_kiln.abi` entries,
 and run the tests below. The plugin runs the kiln it finds through `KILN`, then
 `PATH`; to try another one, set `KILN`.
 
-**Before releasing.** `MODULE.bazel` and `e2e/MODULE.bazel` each hold a
-TEMPORARY `archive_override` for `tpp_kiln.abi` until
-bazelbuild/bazel-central-registry#12593 merges; remove both then. Until then the
-BCR presubmit ([`.bcr/presubmit.yml`](../.bcr/presubmit.yml)) cannot pass.
+## The runtimes
+
+The example, the benchmarks and `e2e/` use a released version of each runtime. To
+move them, change `runtime-go/transcode` in `examples/music-go/go.mod`,
+`bench/go/go.mod` and `e2e/go.mod`, and the tag of `tpp-transcode` in `Cargo.toml`
+and `bench/rust/Cargo.toml`, then run `just conformance`.
+
+A change that needs both a runtime and the plugin starts in the runtimes: release
+them, then move the versions here in the pull request that changes the plugin.
 
 ## Tests
 
@@ -55,7 +62,7 @@ plugin:
 | `go test -race ./...` (`just test-plugin`) | the plugin's tests, in the root module; they run kiln |
 | `kiln plugin test protoc-gen-transcode` (`just plugin-test`) | the golden cases, run by kiln |
 | `just lint-go` | gofmt and `go vet` of every Go module |
-| `just test-go`, `just test-example-go`, `just test` | the Go runtime, the Go example, the Rust workspace |
+| `just test-example-go`, `just test` | the Go example, the Rust workspace |
 | `just gen` and `just check-gen` | regenerate the examples; fail when the committed output is stale |
 | `just conformance` | the Rust and Go runtimes answer the same questions alike |
 | `just ci` | what CI runs |
@@ -124,8 +131,8 @@ a line in `ACCEPTED`, and nothing else. `PROTO_INCLUDE` is a directory with
 ## The 200-line rule
 
 No hand-written Go, Starlark, shell or workflow file passes 200 lines;
-`scripts/check-lines.sh` checks it. Generated and golden files, templates, the
-runtimes and the examples are exempt. Split a file by purpose and keep its doc
+`scripts/check-lines.sh` checks it. Generated and golden files, templates,
+`transcode-rs` and the examples are exempt. Split a file by purpose and keep its doc
 comments.
 
 ## Bazel and gazelle

@@ -9,8 +9,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/the-protobuf-project/runtime-go/transcode"
 	"github.com/the-protobuf-project/transcode/examples/music-go/gen/music/v1"
-	"github.com/the-protobuf-project/transcode/transcode-go"
 )
 
 // getArtist serves GET /v1/{name=artists/*}.

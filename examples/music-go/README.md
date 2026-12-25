@@ -1,7 +1,7 @@
 # music-go
 
 The Go proof of concept: the same catalog `music-rs` serves, over the route
-table `protoc-gen-transcode` emitted for the [`transcode`](../../transcode-go) runtime
+table `protoc-gen-transcode` emitted for the [`transcode`](https://github.com/the-protobuf-project/runtime-go/tree/main/transcode) runtime
 from the same protos.
 
 ```sh

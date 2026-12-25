@@ -1,6 +1,6 @@
 # transcode-build
 
-Build-time integration for [`transcode`](../transcode).
+Build-time integration for [`transcode`](https://github.com/the-protobuf-project/runtime-rs/tree/main/transcode).
 
 A `build.rs` shim that invokes `protoc-gen-transcode` beside `tonic-build` and wires
 the generated route tables into your crate.

@@ -13,8 +13,7 @@ load("@gazelle//:def.bzl", "gazelle")
 # gazelle:resolve go github.com/the-protobuf-project/kiln/abi/go/plugintest @tpp_kiln.abi//go/plugintest
 
 # Not Bazel's: the examples are Go and Rust modules of their own (see
-# .bazelignore). transcode-go is a Go module of its own too, with its own
-# BUILD.bazel and prefix; transcode-rs has no BUILD files yet.
+# .bazelignore), and transcode-rs has no BUILD files.
 # gazelle:exclude examples
 # The benchmarks are modules of their own, and no part of a build.
 # gazelle:exclude bench

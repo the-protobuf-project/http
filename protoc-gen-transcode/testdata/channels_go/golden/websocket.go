@@ -12,7 +12,7 @@
 // transcode — https://github.com/the-protobuf-project/transcode
 package routes
 
-import "github.com/the-protobuf-project/transcode/transcode-go/route"
+import "github.com/the-protobuf-project/runtime-go/transcode/route"
 
 // ChannelPath is the path of the channel endpoint: many calls over one socket
 // (README 6.5).

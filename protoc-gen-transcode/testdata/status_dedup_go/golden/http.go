@@ -21,8 +21,8 @@
 package routes
 
 import (
-	"github.com/the-protobuf-project/transcode/transcode-go/codec"
-	"github.com/the-protobuf-project/transcode/transcode-go/route"
+	"github.com/the-protobuf-project/runtime-go/transcode/codec"
+	"github.com/the-protobuf-project/runtime-go/transcode/route"
 )
 
 // Domain is the API's error domain, stamped into every AIP-193 ErrorInfo.

@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/the-protobuf-project/runtime-go/transcode/apierr"
 	"github.com/the-protobuf-project/transcode/examples/music-go/gen/music/v1"
 	"github.com/the-protobuf-project/transcode/examples/music-go/routes"
-	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // GetArtist returns one artist. (AIP-131)

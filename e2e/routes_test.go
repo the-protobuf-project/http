@@ -3,7 +3,7 @@ package e2e_test
 import (
 	"testing"
 
-	"github.com/the-protobuf-project/transcode/transcode-go/route"
+	"github.com/the-protobuf-project/runtime-go/transcode/route"
 
 	shoproutes "example.com/shop/routes"
 )

@@ -5,7 +5,7 @@
 //	kiln/abi/go  the ABI of a kiln plugin: the entry point, kiln's graph and
 //	             facts, and the header of generated files.
 //
-// The runtimes (transcode-go, transcode-rs) are separate modules: this plugin
+// The runtimes (runtime-go/transcode, runtime-rs/transcode) are elsewhere: this plugin
 // emits code that imports them and does not link against them.
 module github.com/the-protobuf-project/transcode
 

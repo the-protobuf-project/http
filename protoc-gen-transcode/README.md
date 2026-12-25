@@ -95,7 +95,7 @@ to spot.
 | Language | Status |
 | --- | --- |
 | `rust` | built: emits the `transcode` route table |
-| `go` | built: emits the route table of `transcode-go` |
+| `go` | built: emits the route table of `runtime-go/transcode` |
 | `python`, `openapi` | not built |
 
 Editions 2023 and 2024, proto2 and proto3 (with `optional`) are supported.

@@ -14,8 +14,8 @@
 # Docs: https://docs.github.com/code-security/dependabot/dependabot-version-updates
 version: 2
 updates:
-  # The Rust workspace. One manifest covers the runtime, the build integration
-  # and the example, because Cargo resolves the whole workspace together.
+  # The Rust workspace. One manifest covers the build integration and
+  # the example, because Cargo resolves the whole workspace together.
   - package-ecosystem: "cargo"
     directory: "/"
     schedule:
@@ -31,21 +31,6 @@ updates:
         # A major bump is a different question from a patch: hyper, tonic and
         # rustls majors have moved public types before, and the answer is a
         # migration rather than a merge.
-        update-types: ["minor", "patch"]
-
-  # The Go runtime.
-  - package-ecosystem: "gomod"
-    directory: "/transcode-go"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    open-pull-requests-limit: 5
-    labels: ["dependencies", "go"]
-    commit-message:
-      prefix: "deps"
-    groups:
-      gomod-minor-and-patch:
-        patterns: ["*"]
         update-types: ["minor", "patch"]
 
   # The generator: the root module (protoc-gen-transcode, a kiln plugin on
