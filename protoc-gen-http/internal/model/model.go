@@ -30,6 +30,10 @@ type Model struct {
 	// Grpc-Status-Name (README 5.2). The builder sets it to true.
 	StatusHeaders bool
 
+	// ChannelPath is the path of the WebSocket channel endpoint (README 6.5),
+	// empty when the API has none.
+	ChannelPath string
+
 	// Diags are the advisory findings of the build, such as a shadowed route.
 	// They are reported on stderr; they do not fail the build.
 	Diags []Diagnostic

@@ -36,9 +36,9 @@ func wantStderr(t *testing.T, name string) string {
 }
 
 // newCase is whether the case is the new plugin's own and has no stderr file of
-// the old one: the editions, http.yaml (status_) and streaming input (stream_).
+// the old one: the editions, http.yaml (status_, channels_) and streaming input (stream_).
 func newCase(name string) bool {
-	for _, p := range []string{"edition", "status_", "stream_"} {
+	for _, p := range []string{"edition", "status_", "stream_", "channels_"} {
 		if strings.HasPrefix(name, p) {
 			return true
 		}

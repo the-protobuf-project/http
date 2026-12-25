@@ -73,6 +73,8 @@ var guardRails = []struct{ rule, dir, key, value string }{
 	{"an unknown key, method", "config-unknown-key-method", "status.methods.t.status.v1.Shop.GetOrder.succes", "200"},
 	{"a close code outside 4000-4999", "config-close-range", "status.websocket.UNAVAILABLE", "5000"},
 	{"a websocket map on a unary method", "config-websocket-unary", "status.methods.t.status.v1.Shop.GetOrder.websocket", "a mapping"},
+	{"a binding under the channel path", "config-channels-shadowed", "websocket.channels", "/v1/chat"},
+	{"a channel path that is not literal", "config-channels-not-literal", "websocket.channels", "/v1/{name=channels}"},
 	{"a version other than 1", "config-version", "version", "2"},
 	{"no version", "config-no-version", "version", "(missing)"},
 }

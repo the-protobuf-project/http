@@ -158,3 +158,8 @@ verbs_rust mod.rs:199 verbs.v1.Verbs.F | mutating: false, | mutating: true, | ki
    reproduced all 65 cases. Items 1 to 8 name the files as they were called before this.
    - _errors/target-go-*: the message of the four cases quotes the refused file, http.go now. Their stored errors are
      unchanged; the test asks for the same refusal and for every line the stored matches.go has after its import.
+
+10. New key websocket.channels in http.yaml (README 6.5.1), asked for by the owner. No golden of an API without the key
+   changes. The one stored error that lists the known top-level keys, config-unknown-key-top (a case of the new plugin,
+   the old one has no config), names the new key: "(have: version, status)" became "(have: version, status, websocket)".
+   The goldens of channels_go and channels_rust are those of status_websocket_* with the new lines written by hand.

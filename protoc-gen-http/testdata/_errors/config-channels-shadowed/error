@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-channels-shadowed/http.yaml: key websocket.channels: value /v1/chat: POST "/v1/chat" (t.status.v1.Shop.Chat binding 0) matches this path; the channel endpoint would hide it
+protoc exit=1

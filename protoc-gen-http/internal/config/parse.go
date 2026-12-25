@@ -96,9 +96,9 @@ func (c *Config) number(key string, n *yaml.Node, lo, hi int, what string) (uint
 	return uint16(v), nil
 }
 
-// root reads the top level: version and status.
+// root reads the top level: version, status and websocket.
 func (c *Config) root(n *yaml.Node) error {
-	list, err := c.entries("", n, "version", "status")
+	list, err := c.entries("", n, "version", "status", "websocket")
 	if err != nil {
 		return err
 	}
@@ -112,6 +112,10 @@ func (c *Config) root(n *yaml.Node) error {
 			versioned = true
 		case "status":
 			if err := c.status(p.val); err != nil {
+				return err
+			}
+		case "websocket":
+			if err := c.websocket(p.val); err != nil {
 				return err
 			}
 		}

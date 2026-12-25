@@ -42,6 +42,9 @@ status:
 	case m == nil, m.Success != 201, m.HTTP[6] != 422, m.WebSocket[6] != 4409:
 		t.Errorf("method: %+v", m)
 	}
+	if c, err := load(t, "version: 1\nwebsocket: { channels: /v1/channels }\n"); err != nil || c.Channels != "/v1/channels" {
+		t.Errorf("channels: %+v, %v", c, err)
+	}
 	if c, err := load(t, "version: 1\n"); err != nil || !c.Headers || len(c.Methods) != 0 {
 		t.Errorf("version only: %+v, %v", c, err)
 	}
@@ -55,6 +58,12 @@ func TestRefusals(t *testing.T) {
 		{"version 2", "version: 2\n", "version", "2"},
 		{"version text", "version: one\n", "version", "one"},
 		{"unknown top", "version: 1\nx: 1\n", "x", "1"},
+		{"unknown websocket key", "version: 1\nwebsocket: {channel: /v1/c}\n", "websocket.channel", "/v1/c"},
+		{"channel path without a slash", "version: 1\nwebsocket: {channels: v1/c}\n", "websocket.channels", "v1/c"},
+		{"channel path with a trailing slash", "version: 1\nwebsocket: {channels: /v1/c/}\n", "websocket.channels", "/v1/c/"},
+		{"channel path with a verb", "version: 1\nwebsocket: {channels: \"/v1/c:open\"}\n", "websocket.channels", "/v1/c:open"},
+		{"channel path that is the root", "version: 1\nwebsocket: {channels: /}\n", "websocket.channels", "/"},
+		{"channel path that is a number", "version: 1\nwebsocket: {channels: 5}\n", "websocket.channels", "5"},
 		{"unknown status", "version: 1\nstatus: {hedaers: true}\n", "status.hedaers", "true"},
 		{"unknown method key", "version: 1\nstatus: {methods: {a.B.C: {succes: 200}}}\n", "status.methods.a.B.C.succes", "200"},
 		{"unknown code", "version: 1\nstatus: {http: {ALREADY_EXIST: 409}}\n", "status.http.ALREADY_EXIST", "409"},

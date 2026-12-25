@@ -37,6 +37,10 @@ type Config struct {
 	// File is the path the file was read from, as the parameter gave it.
 	File string
 
+	// Channels is websocket.channels, the path of the channel endpoint (README
+	// 6.5); empty when absent.
+	Channels string
+
 	// Headers is status.headers, true when absent.
 	Headers bool
 

@@ -71,6 +71,9 @@ func Model(g *plugin.Gen, domain, version, configPath string) (*model.Model, err
 	if err := applyConfig(m, cfg); err != nil {
 		return nil, err
 	}
+	if err := applyChannels(m, cfg, routes); err != nil {
+		return nil, err
+	}
 	return m, nil
 }
 

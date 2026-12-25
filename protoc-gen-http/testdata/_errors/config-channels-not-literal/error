@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-channels-not-literal/http.yaml: key websocket.channels: value /v1/{name=channels}: must be a literal path such as /v1/channels: segments of letters, digits, "-", ".", "_" and "~", with no trailing slash
+protoc exit=1

@@ -4,6 +4,7 @@ go_library(
     name = "build",
     srcs = [
         "build.go",
+        "channels.go",
         "classify.go",
         "service.go",
         "status.go",

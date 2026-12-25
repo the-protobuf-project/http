@@ -22,6 +22,9 @@ type fileData struct {
 	Codecs []codecData
 	// Statuses are the status tables, entry 0 first.
 	Statuses []statusData
+	// ChannelPath is the path of the WebSocket channel endpoint, "" for none.
+	ChannelPath string
+
 	// StatusHeaders is whether the gRPC status headers are on.
 	StatusHeaders bool
 }

@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package t.status.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+
+option go_package = "example.com/gen/t/status/v1;statusv1";
+
+message Order { string name = 1; }
+message CreateOrderRequest { Order order = 1; }
+message GetOrderRequest { string name = 1; }
+message CancelOrderRequest { string name = 1; }
+message WatchOrdersRequest { string filter = 1; }
+message UploadRequest { string parent = 1; Order order = 2; }
+message UploadSummary { int32 count = 1; }
+message ChatMessage { string room = 1; string text = 2; }
+
+service Shop {
+  rpc CreateOrder(CreateOrderRequest) returns (Order) {
+    option (google.api.http) = { post: "/v1/orders" body: "order" };
+  }
+  rpc GetOrder(GetOrderRequest) returns (Order) {
+    option (google.api.http) = { get: "/v1/{name=orders/*}" };
+  }
+  rpc CancelOrder(CancelOrderRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = { post: "/v1/{name=orders/*}:cancel" body: "*" };
+  }
+  rpc WatchOrders(WatchOrdersRequest) returns (stream Order) {
+    option (google.api.http) = { get: "/v1/orders:watch" };
+  }
+  rpc Upload(stream UploadRequest) returns (UploadSummary) {
+    option (google.api.http) = { post: "/v1/{parent=shops/*}/orders:upload" body: "*" };
+  }
+  rpc Chat(stream ChatMessage) returns (stream ChatMessage) {
+    option (google.api.http) = { post: "/v1/chat" body: "*" };
+  }
+}

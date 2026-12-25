@@ -25,6 +25,7 @@ func newFile(m *model.Model, pkg string) (*fileData, error) {
 	}
 	statuses, headers := table.Statuses(m)
 	data.StatusHeaders = headers
+	data.ChannelPath = m.ChannelPath
 	for _, s := range statuses {
 		data.Statuses = append(data.Statuses, statusData{
 			HTTP: table.Numbers(s.HTTP[:]), Close: table.Numbers(s.Close[:]),
