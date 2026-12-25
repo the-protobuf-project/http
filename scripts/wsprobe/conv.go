@@ -124,6 +124,29 @@ func readLoop(c *wsConn, res *result) {
 	}
 }
 
+// waitStatuses waits until n frames with a "status" have arrived, which is how
+// a conversation on channels knows its calls are over: the connection stays.
+func (r *result) waitStatuses(n int, done <-chan struct{}) {
+	for {
+		seen := 0
+		r.mu.Lock()
+		for _, f := range r.frames {
+			if o, ok := f["json"].(map[string]any); ok && o["status"] != nil {
+				seen++
+			}
+		}
+		r.mu.Unlock()
+		if seen >= n {
+			return
+		}
+		select {
+		case <-done:
+			return
+		case <-time.After(5 * time.Millisecond):
+		}
+	}
+}
+
 func runStep(c *wsConn, s step) error {
 	switch s.kind {
 	case "send":
@@ -164,6 +187,10 @@ loop:
 		case <-done:
 			break loop
 		default:
+		}
+		if s.kind == "wait-statuses" {
+			res.waitStatuses(s.n, done)
+			continue
 		}
 		if runStep(c, s) != nil {
 			break // the connection is gone; the reader tells how

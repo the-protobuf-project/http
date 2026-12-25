@@ -237,7 +237,8 @@ var Codecs = []codec.Entry{
 func NewTable() *route.Table {
 	return route.NewTable(Routes, Methods).
 		WithStatus(Statuses, StatusHeaders).
-		WithCloseCodes(CloseCodes)
+		WithCloseCodes(CloseCodes).
+		WithChannels(ChannelPath)
 }
 
 // NewRegistry returns the codec registry.

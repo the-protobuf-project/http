@@ -13,6 +13,9 @@
 # and the reason of a Close below 4000 that is not 1000 is dropped, because
 # §6.4.9 fixes only its code and the text is each runtime's own diagnostic.
 #
+# The frames of channels are put in the order of their numbers, each channel's
+# own order kept: calls that run at once may interleave in any way (README 6.5).
+#
 # With SERVICE=1 the details of an error are dropped too, for a failure the
 # service chose, as check_service does over HTTP.
 ws_probe() {
@@ -21,6 +24,7 @@ ws_probe() {
     | jq -S --arg service "${SERVICE:-}" '
         if .handshake.headers.connection then .handshake.headers.connection |= ascii_downcase else . end
         | if (.close.code // 1000) as $c | $c != 1000 and $c < 4000 then del(.close.reason) else . end
+        | .frames |= sort_by(.json.channel? // 0)
         | if $service != "" then del(.frames[].json.error.details, .frames[].json.error.message) else . end' \
     || echo "no document"
 }

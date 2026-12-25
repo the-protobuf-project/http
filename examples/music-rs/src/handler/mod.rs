@@ -16,7 +16,7 @@
 //! ```
 
 use crate::generated::{
-    CLOSE_CODES, CODECS, DOMAIN, METHODS, Method, ROUTES, STATUS_HEADERS, STATUSES,
+    CHANNEL_PATH, CLOSE_CODES, CODECS, DOMAIN, METHODS, Method, ROUTES, STATUS_HEADERS, STATUSES,
 };
 use crate::store::Catalog;
 use http::{Request, Response};
@@ -128,7 +128,8 @@ impl Handler {
         Gateway::builder(
             RouteTable::with_methods(ROUTES, METHODS)
                 .with_statuses(STATUSES, STATUS_HEADERS)
-                .with_close_codes(CLOSE_CODES),
+                .with_close_codes(CLOSE_CODES)
+                .with_channels(CHANNEL_PATH),
             CodecRegistry::new(CODECS),
             Service::new(catalog),
             DOMAIN,

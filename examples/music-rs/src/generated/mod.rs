@@ -21,4 +21,4 @@ mod http;
 mod websocket;
 
 pub use self::http::{CODECS, DOMAIN, METHODS, Method, ROUTES, STATUS_HEADERS, STATUSES};
-pub use self::websocket::CLOSE_CODES;
+pub use self::websocket::{CHANNEL_PATH, CLOSE_CODES};

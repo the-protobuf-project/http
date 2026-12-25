@@ -51,6 +51,8 @@ func (f stepFlag) Set(v string) error {
 		s.data = []byte(v)
 	case "send-binary":
 		s.data, err = base64.StdEncoding.DecodeString(v)
+	case "wait-statuses":
+		s.n, err = strconv.Atoi(v)
 	case "send-oversize":
 		s.n, err = strconv.Atoi(v)
 		if err == nil && (s.n < 1 || s.n > 1<<28) {
@@ -113,7 +115,7 @@ func parseArgs(args []string, stderr io.Writer) (*options, int) {
 	fs.BoolVar(&o.noKey, "no-key", false, "send no Sec-WebSocket-Key")
 	fs.BoolVar(&o.plain, "plain", false, "send the GET without any upgrade header")
 	fs.DurationVar(&o.timeout, "timeout", 5*time.Second, "bound for the whole run")
-	for _, k := range []string{"send", "send-binary", "send-oversize", "send-fragmented", "close", "sleep"} {
+	for _, k := range []string{"send", "send-binary", "send-oversize", "send-fragmented", "close", "sleep", "wait-statuses"} {
 		fs.Var(stepFlag{kind: k, o: o}, k, "step: "+k+" (in the order given)")
 	}
 	for _, k := range []string{"end", "send-invalid-utf8"} {

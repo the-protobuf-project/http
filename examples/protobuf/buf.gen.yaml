@@ -39,9 +39,11 @@ plugins:
       # derivable from the protos, which declare no such thing.
       - domain=music.example.com
       - lang=rust
+      - config=http.yaml
   - local: ../../target/protoc-gen-http
     out: ../music-go/routes
     opt:
       - domain=music.example.com
       - lang=go
+      - config=http.yaml
       - package=routes

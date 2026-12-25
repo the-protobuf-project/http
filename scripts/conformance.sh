@@ -60,6 +60,8 @@ rs_pid=""
 source "${root}/scripts/lib/compare.sh"
 # shellcheck source=scripts/lib/websocket.sh
 source "${root}/scripts/lib/websocket.sh"
+# shellcheck source=scripts/lib/channels.sh
+source "${root}/scripts/lib/channels.sh"
 
 echo "building both runtimes"
 go build -o target/music-go ./examples/music-go/cmd/music-server
@@ -150,6 +152,10 @@ check_ws "the json subprotocol"        "$WATCH" '.handshake.headers["sec-websock
 check_ws "a malformed bearer"          "$WATCH" "$(refused 400 MALFORMED_BEARER)" -subprotocol 'transcode.v1.json, transcode.v1.bearer.a+b'
 check_ws "an unknown query parameter"  "$WATCH?nope=1" '.handshake.status == 400'
 check_same "a client stream over HTTP" -X POST -H 'Content-Type: application/json' -d '{}' "__URL__${IMPORT}"
+
+echo
+echo "websocket channels — README §6.5"
+channels_conformance
 
 # Every code, both ways: the HTTP status and the gRPC status headers of a failure
 # before the first message, and the close code of the same failure over WebSocket.

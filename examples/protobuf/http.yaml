@@ -1,0 +1,8 @@
+# Copyright 2026 The Protobuf Project authors.
+# SPDX-License-Identifier: Apache-2.0
+
+# What the plugin reads beside the protos (README 5.5): here, only the endpoint of
+# WebSocket channels, many calls over one socket (README 6.5).
+version: 1
+websocket:
+  channels: /v1/channels

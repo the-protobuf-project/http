@@ -12,6 +12,10 @@
 
 use transcode::route::CodeTable;
 
+/// The path of the channel endpoint: many calls over one socket (README 6.5).
+/// Pass it to `RouteTable::with_channels`.
+pub const CHANNEL_PATH: &str = "/v1/channels";
+
 /// The WebSocket close codes of the methods, by gRPC code number 0..16. A method
 /// has the entry its status table has in `STATUSES`.
 pub static CLOSE_CODES: &[CodeTable] = &[[
