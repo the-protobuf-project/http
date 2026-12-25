@@ -52,7 +52,7 @@ func (h *Handler) runConnection(w http.ResponseWriter, call *Call, cx *middlewar
 	nc, br, err := ws.Upgrade(w, up.key, up.protocol, config.WriteTimeout)
 	if err != nil {
 		if errors.Is(err, ws.ErrNotHijackable) {
-			return end, false, call.Errorf(apierr.Unimplemented, "This connection cannot be upgraded to a WebSocket.")
+			return end, false, apierr.UpgradeUnavailable(h.domain, call.Method.FullName)
 		}
 		h.options.Logger.Debug("websocket handshake not written", "error", err)
 		return end, true, nil

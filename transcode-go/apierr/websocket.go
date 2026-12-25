@@ -36,6 +36,13 @@ func upgradeHeaders(e *Error) *Error {
 	return e.WithHeader("Upgrade", "websocket").WithHeader("Connection", "Upgrade")
 }
 
+// UpgradeUnavailable reports a connection that cannot be switched, because the
+// server or something wrapping its response writer does not allow it.
+func UpgradeUnavailable(domain, method string) *Error {
+	return socketFailure(Unimplemented, "This connection cannot be upgraded to WebSocket.",
+		"WEBSOCKET_UNAVAILABLE", domain, method).WithHTTP(http.StatusNotImplemented)
+}
+
 // MalformedHandshake reports an upgrade request that breaks RFC 6455 4.2.1.
 func MalformedHandshake(domain, method string) *Error {
 	return socketFailure(InvalidArgument, "The WebSocket handshake is malformed.",

@@ -490,7 +490,7 @@ AIP-131 says `GetArtist` returns `Artist`, buf wants `GetArtistResponse`.
 | Validation | on by default, four sources, gateway-side | no reason to forward a request known to be invalid |
 | Client/bidi streaming | WebSocket only (HTTP/1.1 Upgrade); a plain HTTP request is refused at run time | HTTP has no honest mapping for a stream of requests, and a WebSocket carries both directions and ends with a status the gateway chooses |
 | Status overrides | per code, global or per method, from `http.yaml`, resolved at build time into both tables | the default table is AIP-193's and a deployment's may differ; one file keeps Go and Rust equal by construction |
-| gRPC status headers (proposed) | `Grpc-Status` and `Grpc-Status-Name` on every unary response | once statuses are overridable, an HTTP status no longer says which code the service returned |
+| gRPC status headers | `Grpc-Status` and `Grpc-Status-Name` on every unary response | once statuses are overridable, an HTTP status no longer says which code the service returned |
 | WebSocket close codes | `4000` plus the gRPC number | unlike HTTP statuses, no two codes collapse |
 
 ---
@@ -714,10 +714,6 @@ service returning none gets one synthesised.
 
 ### 5.2 Status mapping
 
-*Overrides, success overrides, the guard rails and the status headers are
-specified on this branch; the runtimes and the generator do not implement them
-yet. The default table is implemented.*
-
 | Code | HTTP | | Code | HTTP |
 | --- | --- | --- | --- | --- |
 | `OK` | 200 | | `ABORTED` | 409 |
@@ -790,7 +786,7 @@ and the next status in the order above used; the gateway SHOULD log it. This
 closes the no-false-2xx rule against a handler that writes `WithHTTP(200)`. A
 status above `599` SHOULD be ignored the same way.
 
-**The gRPC status headers (proposed).** Every non-streaming response, success or
+**The gRPC status headers.** Every non-streaming response, success or
 failure, carries `Grpc-Status: <number>` and `Grpc-Status-Name: <NAME>` — `0`
 and `OK` on success. They are on by default; `status.headers: false` in
 `http.yaml` (5.5) turns them off. Gateway-originated errors and a streaming
@@ -851,9 +847,6 @@ explicitly exposed, which SHOULD be refused on a non-loopback listener.
 
 ### 5.4 Gateway-originated errors
 
-*The WebSocket reasons are specified on this branch and not implemented yet; the
-others are.*
-
 Routing, negotiation, binding and validation failures never reach the service.
 Same envelope, with `reason` from: `ROUTE_NOT_FOUND`, `METHOD_NOT_ALLOWED`,
 `UNSUPPORTED_MEDIA_TYPE`, `NOT_ACCEPTABLE`, `MALFORMED_BODY`, `MALFORMED_PATH`,
@@ -861,16 +854,16 @@ Same envelope, with `reason` from: `ROUTE_NOT_FOUND`, `METHOD_NOT_ALLOWED`,
 `GATEWAY_PANIC`, and, for WebSocket (6.4): `UPGRADE_REQUIRED`,
 `WEBSOCKET_NOT_SUPPORTED`, `MALFORMED_HANDSHAKE`,
 `UNSUPPORTED_WEBSOCKET_VERSION`, `ORIGIN_NOT_ALLOWED`,
-`SUBPROTOCOL_NOT_SUPPORTED`, `MALFORMED_BEARER`.
+`SUBPROTOCOL_NOT_SUPPORTED`, `MALFORMED_BEARER`, `WEBSOCKET_UNAVAILABLE` (the
+server cannot switch this connection), and, in a `status` frame:
+`MALFORMED_FRAME`, `MESSAGE_AFTER_END`, `UNEXPECTED_MESSAGE`,
+`MISSING_MESSAGE`, `MISSING_RESPONSE`, `UNEXPECTED_RESPONSE`, `SHUTTING_DOWN`.
 
 A panic MUST be caught and rendered as `500` / `GATEWAY_PANIC`. It MUST NOT drop
 the connection — on HTTP/2 and HTTP/3 that connection carries other requests —
 and the payload MUST NOT reach the client.
 
 ### 5.5 http.yaml
-
-*Specified on this branch; the runtimes and the generator do not implement it
-yet.*
 
 The generator reads one optional file, named by the plugin parameter
 `config=PATH` (a relative PATH is resolved against the working directory of the
@@ -884,7 +877,7 @@ construction, and the cross-target agreement check compares the tables.
 ```yaml
 version: 1
 status:
-  headers: true                              # Grpc-Status and Grpc-Status-Name (5.2, proposed)
+  headers: true                              # Grpc-Status and Grpc-Status-Name (5.2)
   http: { FAILED_PRECONDITION: 412 }         # every method
   websocket: { UNAVAILABLE: 4503 }           # every method
   methods:
@@ -913,10 +906,6 @@ global map, and either beats the default. The file never outranks a handler,
 because the handler knows what happened (5.2).
 
 ## 6. Streaming
-
-*WebSocket (6.4) is specified on this branch and not implemented yet: until it
-is, the generator still rejects a google.api.http rule on a client-streaming or
-bidirectional method. 6.1 to 6.3 are implemented.*
 
 Server streaming is transcoded over HTTP (6.1 to 6.3) and, beside that, over
 WebSocket (6.4). Client and bidirectional streaming are transcoded over
@@ -993,9 +982,6 @@ at debug and produces no output — there is nobody left to report it to.
 
 ### 6.4 WebSocket
 
-*Specified on this branch; the runtimes and the generator do not implement it
-yet.*
-
 A client-streaming or bidirectional call needs a stream of requests, which a
 browser cannot send over HTTP and most proxies do not carry. A WebSocket (RFC
 6455) carries messages both ways and can end with a status the gateway chooses.
@@ -1028,8 +1014,9 @@ the path does not exist). Anything else is the failure of 1.5.
 
 A request that is not an upgrade request and that matches a client-streaming or
 bidirectional method is refused. On HTTP/1.1 the answer is
-`426 Upgrade Required` with `Upgrade: websocket`, status `UNIMPLEMENTED`, reason
-`UPGRADE_REQUIRED`; RFC 9110 (15.5.22) says a `426` MUST carry `Upgrade`. On
+`426 Upgrade Required` with `Upgrade: websocket` and `Connection: Upgrade`,
+status `UNIMPLEMENTED`, reason `UPGRADE_REQUIRED`; RFC 9110 (15.5.22) says a
+`426` MUST carry `Upgrade`, and (7.8) that `Connection` then lists it. On
 HTTP/2 and HTTP/3 a message MUST NOT carry `Upgrade` (RFC 9113 8.2.2), so a
 well-formed `426` cannot be written; the answer is `501`, with the same status
 and reason. A server-streaming method is served as 6.1 says.
@@ -1236,7 +1223,7 @@ to the runtime.
 headers as in section 7. `Sec-WebSocket-*` and the hop-by-hop headers of section
 7 MUST NOT be forwarded as metadata.
 
-*Proposed.* A browser cannot set headers on a WebSocket. A client MAY offer one
+A browser cannot set headers on a WebSocket. A client MAY offer one
 more subprotocol, `transcode.v1.bearer.<token>`, where `<token>` is the
 base64url of the bearer token with no padding. When the request has no
 `Authorization` header the gateway treats it as `Authorization: Bearer <token>`.
@@ -1275,7 +1262,7 @@ is not from a browser and is not refused for it.
 | 6.4.9 shutdown | U |
 | 6.4.10 maximum message size | C |
 | 6.4.10 Ping interval, idle timeout, write timeout, backpressure | U |
-| 6.4.11 bearer subprotocol (proposed), Origin | C |
+| 6.4.11 bearer subprotocol, Origin | C |
 
 ## 7. Metadata and deadlines
 

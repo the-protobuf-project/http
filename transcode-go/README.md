@@ -69,6 +69,35 @@ interceptor, and retrying here would be wrong: the transcoder cannot know whethe
 a method is idempotent, and replaying a non-idempotent one turns a timeout into a
 duplicate write.
 
+## WebSocket
+
+A streaming method is also served over WebSocket, and a client-streaming or
+bidirectional one only there (README 6.4). `Handler` does it on the same port;
+what a deployment adds is the dispatcher and the shutdown:
+
+```go
+// Optional interfaces of the dispatcher.
+func (s *Service) DispatchDuplex(call *transcode.Call, conn *transcode.Duplex) error {
+    for {
+        next, err := conn.Next() // The call, with Body set to one message.
+        if errors.Is(err, io.EOF) {
+            return conn.Send(response) // The client sent "end".
+        }
+        if err != nil {
+            return err
+        }
+        // decode next.Body
+    }
+}
+
+// net/http does not own an upgraded connection, so its Shutdown skips them.
+handler.Shutdown(ctx)
+server.Shutdown(ctx)
+```
+
+`transcode.WithWebSocket` sets the limits, the timers and the allowed origins.
+Only the request's own origin is allowed by default.
+
 ## Known divergence from the Rust runtime
 
 **A syntactically malformed percent-escape never reaches this runtime.**

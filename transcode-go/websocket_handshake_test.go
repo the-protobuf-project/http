@@ -338,7 +338,7 @@ func TestResponseWriterThatCannotBeHijackedIs501(t *testing.T) {
 	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
-	if rec.Code != 501 || rec.Header().Get("Sec-WebSocket-Accept") != "" {
+	if rec.Code != 501 || rec.Header().Get("Sec-WebSocket-Accept") != "" || !strings.Contains(rec.Body.String(), "WEBSOCKET_UNAVAILABLE") {
 		t.Fatalf("%d %v", rec.Code, rec.Header())
 	}
 }
