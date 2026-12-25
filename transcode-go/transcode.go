@@ -157,6 +157,10 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// genuine three-segment one.
 	path := r.URL.EscapedPath()
 
+	if h.isChannelPath(path) {
+		h.serveChannelPath(w, r)
+		return
+	}
 	if ws.IsUpgrade(r.Header) {
 		h.serveUpgrade(w, r, path)
 		return

@@ -44,15 +44,26 @@ type CallStatus struct {
 // A status the handler named explicitly on a successful reply is not known
 // here; the success status is the method's override or the table default.
 func (h *Handler) Status(method route.Method, err error) CallStatus {
-	closing := tableOf(h.table.CloseCodes(), method, defaultClose)
+	return h.statusOf(&method, err)
+}
+
+// statusOf is [Handler.Status] for a call that may have no method yet: a channel
+// whose open was refused before its path was routed. Such a failure follows no
+// override (README 5.2).
+func (h *Handler) statusOf(method *route.Method, err error) CallStatus {
+	var chosen route.Method
+	if method != nil {
+		chosen = *method
+	}
+	closing := tableOf(h.table.CloseCodes(), chosen, defaultClose)
 	if err == nil {
 		return CallStatus{
 			Code:  apierr.OK,
-			HTTP:  h.successStatus(method, 0),
+			HTTP:  h.successStatus(chosen, 0),
 			Close: int(pick(closing[0], defaultClose[0])),
 		}
 	}
-	failure := h.failure(err, &method)
+	failure := h.failure(err, method)
 	index := codeIndex(failure.Code)
 	return CallStatus{
 		Code:  failure.Code,

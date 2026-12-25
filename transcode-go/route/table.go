@@ -34,6 +34,10 @@ type Table struct {
 	// noStatusHeaders turns the gRPC status headers off; stored negated so the
 	// zero value is the default, on (README 5.2).
 	noStatusHeaders bool
+
+	// channels is the path of the channel endpoint (README 6.5.1); empty means
+	// the endpoint is off.
+	channels string
 }
 
 // NewTable builds a table over a generated route slice and its method table.

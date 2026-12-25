@@ -15,15 +15,6 @@ import (
 	"github.com/the-protobuf-project/http/transcode-go/ws"
 )
 
-// frames is what a session may do with its connection: read and write messages,
-// and learn that the reading side has ended.
-type frames interface {
-	Recv(ctx context.Context) (ws.Message, error)
-	Send(ctx context.Context, op ws.Opcode, payload []byte) error
-	Dead() <-chan struct{}
-	Err() error
-}
-
 // sessionEnd is how a session ended, for the connection to act on.
 type sessionEnd struct {
 	// frame is the status frame to send, nil when none is (README 6.4.7: a
@@ -59,13 +50,15 @@ func (h *Handler) runConnection(w http.ResponseWriter, call *Call, cx *middlewar
 	}
 
 	conn := ws.New(nc, br, config)
-	s := h.newSession(conn, call, cx, up)
-	if !h.sockets.add(s, conn.Drop) {
+	x := h.newSocket(conn, call, cx, up)
+	s := x.s
+	entry := &socketEntry{s: s, conn: conn.Drop}
+	if !h.sockets.add(entry) {
 		s.fail(apierr.ShuttingDown(h.domain, call.Method.FullName))
 	}
-	defer h.sockets.remove(s)
+	defer h.sockets.remove(entry)
 
-	end = s.run(func() error { return invoke(s) })
+	end = x.run(func() error { return invoke(s) })
 	if end.frame != nil {
 		_ = conn.Send(context.Background(), ws.OpText, end.frame)
 	}

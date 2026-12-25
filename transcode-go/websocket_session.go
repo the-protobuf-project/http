@@ -1,19 +1,20 @@
 package transcode
 
 // websocket_session.go is one call over a WebSocket: URL binding done, the
-// state machine that ends in exactly one status. It reads and writes frames
-// through [frames] and never closes the connection.
+// state machine that ends in exactly one status. It does not know whether it
+// has a socket of its own (README 6.4) or is a channel of a shared one (6.5):
+// the requests come from a [requests], the responses go to an [outbound], and
+// it never closes the connection.
 
 import (
 	"context"
 	"errors"
-	"io"
 	"sync"
 	"time"
 
 	"github.com/the-protobuf-project/http/transcode-go/apierr"
 	"github.com/the-protobuf-project/http/transcode-go/middleware"
-	"github.com/the-protobuf-project/http/transcode-go/ws"
+	"github.com/the-protobuf-project/http/transcode-go/route"
 )
 
 // mode is the shape of the method being served.
@@ -43,15 +44,40 @@ type finish struct {
 	reason string
 }
 
-// session is one call: its method, its codec, its inbound frame state, its
-// outbound queue and its single ending.
+// requests is where a call's request messages come from.
+type requests interface {
+	// take returns the next message, io.EOF once the client has ended its side
+	// and every message before it was taken, and the failure the call ended with
+	// if it ended first.
+	take() ([]byte, error)
+}
+
+// outbound is where a call's response messages go.
+type outbound interface {
+	// send writes one response message and waits as the transport's flow
+	// control says. It gives up when ctx ends.
+	send(ctx context.Context, encoded []byte) error
+
+	// last writes the one response of a client-streaming call, once the call is
+	// over. A non-nil err says the message could not be delivered, and abort
+	// whether the call then ends with no status at all: otherwise err is the
+	// failure the status reports in place of OK.
+	last(encoded []byte) (err error, abort bool)
+}
+
+// session is one call: its method, its codec, its request source, its response
+// sink and its single ending.
 type session struct {
-	h      *Handler
-	call   *Call
-	cx     *middleware.CallCx
-	io     frames
-	binary bool
-	mode   mode
+	h    *Handler
+	call *Call
+	cx   *middleware.CallCx
+	mode mode
+	in   requests
+	out  outbound
+
+	// routed is the method of a call that was routed before it was bound, so
+	// that a call that ends in between has its method's status.
+	routed *route.Method
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -62,39 +88,59 @@ type session struct {
 	trailers map[string]string
 	timer    *time.Timer
 
+	// onEnd, when set before the call can end, runs on the goroutine that
+	// decided the ending, once. A channel uses it to send its status as soon as
+	// the call is decided, whoever decided it.
+	onEnd func()
+
 	sendMu     sync.Mutex
 	sealed     bool
 	pending    []byte
 	hasPending bool
-
-	// requests holds the messages read and not yet taken; endCh is closed when
-	// "end" is read.
-	requests chan []byte
-	endCh    chan struct{}
-
-	// ended is whether the client's "end" was read, for the pump alone.
-	ended bool
 }
 
-// newSession builds the session of a call on a connection.
-func (h *Handler) newSession(io frames, call *Call, cx *middleware.CallCx, up upgrade) *session {
-	s := &session{h: h, call: call, cx: cx, io: io, binary: up.binary, endedCh: make(chan struct{}),
-		endCh: make(chan struct{}), requests: make(chan []byte, max(h.socketConfig().RecvBuffer, 1))}
+// newSession builds the session of a call that is not ready yet. Its context
+// ends with the call, however the call ends; [session.bind] attaches the call
+// and [session.adopt] the context the middleware left.
+//
+// Detached from the parent's own cancellation: once the connection is hijacked,
+// net/http still cancels the request's context on any read error of the socket,
+// an idle timeout included, which would end the call as a failure of the
+// handler instead of a disconnect. The connection reports its own end.
+func (h *Handler) newSession(parent context.Context) *session {
+	s := &session{h: h, endedCh: make(chan struct{})}
+	s.ctx, s.cancel = context.WithCancel(context.WithoutCancel(parent))
+	return s
+}
+
+// bind attaches the call, as soon as there is one, so that a call that ends
+// before it starts still has its method for the status.
+func (s *session) bind(call *Call, cx *middleware.CallCx) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.call, s.cx = call, cx
 	switch {
 	case call.Method.ClientStream && call.Method.ServerStream:
 		s.mode = bidirectional
 	case call.Method.ClientStream:
 		s.mode = clientStream
 	}
-	// Detached from the request's own cancellation: once the connection is
-	// hijacked, net/http still cancels that context on any read error of the
-	// socket, an idle timeout included, which would end the call as a failure of
-	// the handler instead of a disconnect. The connection reports its own end.
-	s.ctx, s.cancel = context.WithCancel(context.WithoutCancel(cx.Ctx))
-	// The context the handler and the hooks see is the call's own: it ends with
-	// the call, however the call ends.
-	cx.Ctx = s.ctx
-	return s
+}
+
+// adopt makes the context the handler and the hooks see the call's own, with
+// the values the middleware put in it: it ends with the call, also when the
+// call ended before the middleware was done.
+func (s *session) adopt() {
+	ctx, cancel := context.WithCancel(context.WithoutCancel(s.cx.Ctx))
+	s.mu.Lock()
+	before := s.cancel
+	s.ctx, s.cancel = ctx, func() { before(); cancel() }
+	ended := s.fin != nil
+	s.mu.Unlock()
+	if ended {
+		cancel()
+	}
+	s.cx.Ctx = ctx
 }
 
 // hasBody is whether the matched rule declares a body.
@@ -103,67 +149,37 @@ func (s *session) hasBody() bool { return s.call.Route != nil && s.call.Route.Bo
 // end records how the call ends, and reports whether this was the first.
 func (s *session) end(f finish) bool {
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	if s.fin != nil {
+		s.mu.Unlock()
 		return false
 	}
 	s.fin = &f
 	close(s.endedCh)
 	s.cancel()
+	hook := s.onEnd
+	s.mu.Unlock()
+	if hook != nil {
+		hook()
+	}
 	return true
+}
+
+// decided reports whether the call has its ending.
+func (s *session) decided() bool {
+	select {
+	case <-s.endedCh:
+		return true
+	default:
+		return false
+	}
 }
 
 // fail ends the call with a failure, sent as a status frame.
 func (s *session) fail(err error) { s.end(finish{err: err}) }
 
-// run serves the call until it ends and returns how, for the connection to act
-// on.
-func (s *session) run(invoke func() error) sessionEnd {
-	go s.watch()
-	go s.pump()
-	s.startDeadline()
-	go s.drive(invoke)
-	<-s.endedCh
-	return s.conclude()
-}
-
-// watch ends the call when the connection's reading side does: a client
-// disconnect, a protocol error, idleness.
-func (s *session) watch() {
-	select {
-	case <-s.io.Dead():
-		s.disconnected(s.io.Err())
-	case <-s.endedCh:
-	}
-}
-
-// disconnected ends the call with no status. The Close it names is the one the
-// connection has already queued for the reason, if it has.
-func (s *session) disconnected(err error) {
-	code, reason := abortFor(err)
-	s.h.options.Logger.Debug("websocket call ended without a status", "method", s.call.Method.FullName, "error", err)
-	s.end(finish{abort: true, code: code, reason: reason})
-}
-
-// abortFor is the Close that answers how the reading side ended.
-func abortFor(err error) (int, string) {
-	var closeErr *ws.CloseError
-	var protocolErr *ws.ProtocolError
-	switch {
-	case errors.As(err, &closeErr):
-		if closeErr.Code != 0 {
-			return closeErr.Code, ""
-		}
-		return ws.CloseNormal, ""
-	case errors.As(err, &protocolErr):
-		return protocolErr.Code, protocolErr.Reason
-	}
-	return ws.CloseGoingAway, "idle timeout"
-}
-
 // startDeadline arms the deadline of section 7, which covers the whole call
-// from the upgrade request. None is armed when the call has none: this
-// runtime adds no default of its own.
+// from the upgrade request, or from the open of a channel. None is armed when
+// the call has none: this runtime adds no default of its own.
 func (s *session) startDeadline() {
 	if s.cx.Deadline <= 0 {
 		return
@@ -174,33 +190,4 @@ func (s *session) startDeadline() {
 		s.fail(apierr.DeadlineExpired(s.h.domain, s.call.Method.FullName))
 	})
 	s.mu.Unlock()
-}
-
-// drive starts the handler: a server-streaming call after its one message, when
-// the rule has a body, and a call that receives a stream at once.
-func (s *session) drive(invoke func() error) {
-	if s.mode == serverStream && s.hasBody() {
-		body, err := s.nextRequest()
-		if errors.Is(err, io.EOF) {
-			s.fail(apierr.MissingMessage(s.h.domain, s.call.Method.FullName))
-		}
-		if err != nil {
-			return
-		}
-		s.call.Body = body
-	}
-	err, panicked := s.protect(invoke)
-	s.end(finish{err: err, panicked: panicked})
-}
-
-// protect runs the handler and turns a panic into the gateway's INTERNAL, as
-// over HTTP.
-func (s *session) protect(invoke func() error) (err error, panicked bool) {
-	defer func() {
-		if recovered := recover(); recovered != nil {
-			s.h.options.Logger.Error("handler panicked", "panic", recovered)
-			err, panicked = apierr.Panicked(s.h.domain, ""), true
-		}
-	}()
-	return invoke(), false
 }

@@ -20,6 +20,10 @@ const (
 	protocolJSON   = "transcode.v1.json"
 	protocolProto  = "transcode.v1.proto"
 	protocolBearer = "transcode.v1.bearer."
+
+	// protocolChannels is the subprotocol of a connection of channels (README
+	// 6.5.1). Its messages are text, in the JSON mapping.
+	protocolChannels = "transcode.v1.channels.json"
 )
 
 // upgrade is what the pre-101 checks decided.
@@ -111,18 +115,28 @@ func (h *Handler) chooseProtocol(r *http.Request, method string) (upgrade, error
 		return up, apierr.SubprotocolNotSupported(h.domain, method)
 	}
 
-	for _, token := range offered {
-		encoded, isBearer := strings.CutPrefix(token, protocolBearer)
+	var err error
+	up.bearer, err = h.bearerOf(offered, method)
+	return up, err
+}
+
+// bearerOf is the token of a bearer subprotocol among the offered ones, "" for
+// none. A second one, or one that is not base64url of something that can be a
+// header value, is malformed.
+func (h *Handler) bearerOf(offered []string, method string) (string, error) {
+	token := ""
+	for _, offer := range offered {
+		encoded, isBearer := strings.CutPrefix(offer, protocolBearer)
 		if !isBearer {
 			continue
 		}
 		decoded, err := base64.RawURLEncoding.DecodeString(encoded)
-		if up.bearer != "" || err != nil || len(decoded) == 0 || !headerValue(decoded) {
-			return up, apierr.MalformedBearer(h.domain, method)
+		if token != "" || err != nil || len(decoded) == 0 || !headerValue(decoded) {
+			return "", apierr.MalformedBearer(h.domain, method)
 		}
-		up.bearer = string(decoded)
+		token = string(decoded)
 	}
-	return up, nil
+	return token, nil
 }
 
 // headerValue reports whether bytes may stand in a header value (RFC 9110 5.5).

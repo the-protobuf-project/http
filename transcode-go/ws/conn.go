@@ -32,6 +32,14 @@ type Config struct {
 
 	// RecvBuffer is the number of incoming messages that may wait (default 8).
 	RecvBuffer int
+
+	// Shared says that many calls send on this connection, as channels do. The
+	// writer then gathers what several of them send into one write.
+	Shared bool
+
+	// OnIdle, when set, chooses the Close that answers an idle timeout instead
+	// of 1001. It runs on the reader's goroutine and must not block.
+	OnIdle func() (code int, reason string)
 }
 
 // out is one frame queued for the writer.
@@ -114,33 +122,6 @@ func (c *Conn) Recv(ctx context.Context) (Message, error) {
 	}
 }
 
-// Send queues one data frame. It waits while the queue is full, which is how a
-// slow client slows the handler, and gives up when ctx ends or the connection
-// goes.
-func (c *Conn) Send(ctx context.Context, op Opcode, payload []byte) error {
-	if c.closing.Load() {
-		return ErrClosed
-	}
-	// A queue with room must not win against a connection that is gone.
-	select {
-	case <-c.quit:
-		return ErrClosed
-	case <-c.wdone:
-		return ErrClosed
-	default:
-	}
-	select {
-	case c.data <- out{b: AppendFrame(nil, op, payload)}:
-		return nil
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-c.wdone:
-		return ErrClosed
-	case <-c.quit:
-		return ErrClosed
-	}
-}
-
 // Dead is closed when the reading side has ended, for any reason.
 func (c *Conn) Dead() <-chan struct{} { return c.dead }
 
@@ -193,7 +174,11 @@ func (c *Conn) answer(err error) {
 		c.queueClose(e.Code, e.Reason)
 	default:
 		if err == ErrIdle {
-			c.queueClose(CloseGoingAway, "idle timeout")
+			code, reason := CloseGoingAway, "idle timeout"
+			if c.cfg.OnIdle != nil {
+				code, reason = c.cfg.OnIdle()
+			}
+			c.queueClose(code, reason)
 		}
 	}
 }
@@ -202,7 +187,7 @@ func (c *Conn) answer(err error) {
 // window, so the Close we sent is read before the connection is closed on it.
 func (c *Conn) discard() {
 	for {
-		c.armRead()
+		c.armRead(maxHeader)
 		h, err := readHeader(c.br)
 		if err != nil || h.op == OpClose || h.length > uint64(c.cfg.MaxMessage) {
 			return

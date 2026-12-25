@@ -10,10 +10,32 @@ import (
 	"github.com/the-protobuf-project/http/transcode-go/apierr"
 )
 
-// socketSet is the open sessions. The zero value is ready.
+// openSocket is a connection that Shutdown must end: a socket with one call, or
+// a connection of channels.
+type openSocket interface {
+	// shutdown ends every call on it with UNAVAILABLE and, for a connection of
+	// channels, closes it. It must not block.
+	shutdown()
+
+	// drop closes the connection at once.
+	drop()
+}
+
+// socketEntry is the openSocket of one call on a socket of its own.
+type socketEntry struct {
+	s    *session
+	conn func()
+}
+
+func (e *socketEntry) shutdown() {
+	e.s.fail(apierr.ShuttingDown(e.s.h.domain, e.s.call.Method.FullName))
+}
+func (e *socketEntry) drop() { e.conn() }
+
+// socketSet is the open connections. The zero value is ready.
 type socketSet struct {
 	mu      sync.Mutex
-	open    map[*session]func()
+	open    map[openSocket]struct{}
 	closing bool
 	empty   chan struct{}
 }
@@ -25,32 +47,31 @@ func (s *socketSet) closed() bool {
 	return s.closing
 }
 
-// add registers a session and how to drop its connection. It is false once
-// shutdown has begun.
-func (s *socketSet) add(sess *session, drop func()) bool {
+// add registers a connection. It is false once shutdown has begun.
+func (s *socketSet) add(sock openSocket) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.open == nil {
-		s.open = map[*session]func(){}
+		s.open = map[openSocket]struct{}{}
 	}
-	s.open[sess] = drop
+	s.open[sock] = struct{}{}
 	return !s.closing
 }
 
-// remove forgets a session, and wakes a shutdown waiting for the last one.
-func (s *socketSet) remove(sess *session) {
+// remove forgets a connection, and wakes a shutdown waiting for the last one.
+func (s *socketSet) remove(sock openSocket) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	delete(s.open, sess)
+	delete(s.open, sock)
 	if s.closing && len(s.open) == 0 && s.empty != nil {
 		close(s.empty)
 		s.empty = nil
 	}
 }
 
-// Shutdown ends every open WebSocket call with UNAVAILABLE (reason
-// SHUTTING_DOWN), refuses new upgrades, and waits for the calls to finish
-// their closing handshakes. It returns ctx's error, after dropping what is
+// Shutdown ends every open WebSocket call, and every channel, with UNAVAILABLE
+// (reason SHUTTING_DOWN), refuses new upgrades and new channels, and waits for
+// the connections to finish their closing handshakes. It returns ctx's error, after dropping what is
 // left, if they do not finish in time.
 //
 // [net/http.Server.Shutdown] does not cover hijacked connections, so a
@@ -59,9 +80,9 @@ func (h *Handler) Shutdown(ctx context.Context) error {
 	set := &h.sockets
 	set.mu.Lock()
 	set.closing = true
-	sessions := make([]*session, 0, len(set.open))
+	socks := make([]openSocket, 0, len(set.open))
 	for s := range set.open {
-		sessions = append(sessions, s)
+		socks = append(socks, s)
 	}
 	var wait chan struct{}
 	if len(set.open) > 0 {
@@ -70,8 +91,8 @@ func (h *Handler) Shutdown(ctx context.Context) error {
 	}
 	set.mu.Unlock()
 
-	for _, s := range sessions {
-		s.fail(apierr.ShuttingDown(h.domain, s.call.Method.FullName))
+	for _, s := range socks {
+		s.shutdown()
 	}
 	if wait == nil {
 		return nil
@@ -81,8 +102,8 @@ func (h *Handler) Shutdown(ctx context.Context) error {
 		return nil
 	case <-ctx.Done():
 		set.mu.Lock()
-		for _, drop := range set.open {
-			drop()
+		for sock := range set.open {
+			sock.drop()
 		}
 		set.mu.Unlock()
 		return ctx.Err()

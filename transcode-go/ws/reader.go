@@ -27,7 +27,13 @@ const chunk = 64 << 10
 
 // armRead sets the deadline of the next read: the idle timeout, or once a close
 // has begun, the end of the window for the peer's Close.
-func (c *Conn) armRead() {
+//
+// need is how many bytes the read takes at most. When they are already buffered
+// the read cannot wait, and the timer, which costs more than the read, is left.
+func (c *Conn) armRead(need int) {
+	if c.br.Buffered() >= need {
+		return
+	}
 	var deadline time.Time
 	if c.cfg.IdleTimeout > 0 {
 		deadline = time.Now().Add(c.cfg.IdleTimeout)
@@ -63,7 +69,7 @@ func (c *Conn) readMessage() (Message, error) {
 		active  bool
 	)
 	for {
-		c.armRead()
+		c.armRead(maxHeader)
 		h, err := readHeader(c.br)
 		if err != nil {
 			return Message{}, c.readError(err)
@@ -90,7 +96,7 @@ func (c *Conn) readMessage() (Message, error) {
 		pos := 0
 		for left := int(h.length); left > 0; {
 			n := min(left, chunk)
-			c.armRead()
+			c.armRead(n)
 			start := len(buf)
 			buf = slices.Grow(buf, n)[:start+n]
 			if _, err := io.ReadFull(c.br, buf[start:]); err != nil {

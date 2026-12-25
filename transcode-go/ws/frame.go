@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"encoding/binary"
 	"io"
+	"slices"
 )
 
 // Opcode is the opcode of a frame.
@@ -24,6 +25,10 @@ const (
 
 // control reports whether the opcode is a control frame.
 func (o Opcode) control() bool { return o&0x8 != 0 }
+
+// maxHeader is the longest header of a client frame: two bytes, a 64-bit length
+// and the mask.
+const maxHeader = 14
 
 // header is a parsed frame header.
 type header struct {
@@ -89,16 +94,34 @@ func readHeader(br *bufio.Reader) (header, error) {
 // unmask applies the mask to b, which starts pos bytes into the payload, and
 // returns the position after it.
 func unmask(key [4]byte, pos int, b []byte) int {
-	for i := range b {
-		b[i] ^= key[(pos+i)&3]
+	end := pos + len(b)
+	// The key as it falls on the first byte, repeated to a word of eight.
+	word := uint64(key[pos&3]) | uint64(key[(pos+1)&3])<<8 | uint64(key[(pos+2)&3])<<16 | uint64(key[(pos+3)&3])<<24
+	word |= word << 32
+	for len(b) >= 8 {
+		binary.LittleEndian.PutUint64(b, binary.LittleEndian.Uint64(b)^word)
+		b = b[8:]
 	}
-	return pos + len(b)
+	for i := range b {
+		b[i] ^= byte(word >> (8 * i))
+	}
+	return end
 }
 
 // AppendFrame appends one unmasked, unfragmented server frame to dst.
 func AppendFrame(dst []byte, op Opcode, payload []byte) []byte {
+	return AppendFrameParts(dst, op, payload)
+}
+
+// AppendFrameParts is [AppendFrame] for a payload in pieces.
+func AppendFrameParts(dst []byte, op Opcode, parts ...[]byte) []byte {
+	n := 0
+	for _, p := range parts {
+		n += len(p)
+	}
+	dst = slices.Grow(dst, n+10)
 	dst = append(dst, 0x80|byte(op))
-	switch n := len(payload); {
+	switch {
 	case n < 126:
 		dst = append(dst, byte(n))
 	case n < 1<<16:
@@ -106,7 +129,10 @@ func AppendFrame(dst []byte, op Opcode, payload []byte) []byte {
 	default:
 		dst = binary.BigEndian.AppendUint64(append(dst, 127), uint64(n))
 	}
-	return append(dst, payload...)
+	for _, p := range parts {
+		dst = append(dst, p...)
+	}
+	return dst
 }
 
 // closePayload is the body of a Close frame: the code, then the reason cut to

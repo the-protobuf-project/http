@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "route",
     srcs = [
+        "channels.go",
         "decode.go",
         "doc.go",
         "method.go",
@@ -22,9 +23,10 @@ go_library(
 go_test(
     name = "route_test",
     srcs = [
+        "channels_test.go",
         "route_test.go",
         "table_test.go",
         "upgrade_test.go",
     ],
-    deps = [":route"],
+    embed = [":route"],
 )

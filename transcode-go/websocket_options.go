@@ -16,6 +16,12 @@ const (
 	defaultWriteTimeout = 30 * time.Second
 )
 
+// Defaults of README 6.5.4 and 6.5.6.
+const (
+	defaultMaxChannels   = 100
+	defaultChannelBuffer = 16 << 20
+)
+
 // WebSocketOptions are the tunables of a call served over WebSocket. A zero
 // field takes its default; a negative duration turns that timer off.
 type WebSocketOptions struct {
@@ -40,6 +46,15 @@ type WebSocketOptions struct {
 	// RecvBuffer is how many incoming messages may wait before the gateway
 	// stops reading. Zero is 8.
 	RecvBuffer int
+
+	// MaxChannels is how many channels one connection may have open at once
+	// (README 6.5.6). Zero is 100.
+	MaxChannels int
+
+	// ChannelBuffer is how many bytes of messages a connection of channels may
+	// hold that were received and that no handler has taken yet (README 6.5.4).
+	// Zero is 16 MiB.
+	ChannelBuffer int64
 
 	// AllowedOrigins are the origins, besides the request's own host and port,
 	// that may open a socket, as "https://app.example.com". Empty by default.

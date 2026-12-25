@@ -3,6 +3,7 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 go_library(
     name = "apierr",
     srcs = [
+        "channel.go",
         "code.go",
         "detail.go",
         "detail_policy.go",
@@ -20,6 +21,9 @@ go_library(
 
 go_test(
     name = "apierr_test",
-    srcs = ["error_test.go"],
-    deps = [":apierr"],
+    srcs = [
+        "channel_test.go",
+        "error_test.go",
+    ],
+    embed = [":apierr"],
 )

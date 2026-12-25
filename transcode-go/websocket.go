@@ -18,23 +18,16 @@ import (
 // one session and turns its final status into the Close (websocket_conn.go).
 func (h *Handler) serveUpgrade(w http.ResponseWriter, r *http.Request, path string) {
 	// 1. Routing: by path, over streaming methods, the HTTP method ignored.
-	resolved := h.table.ResolveStreaming(path)
-	if resolved.Outcome != route.Matched {
-		resolved = h.table.Resolve(http.MethodGet, path)
-		if h.routeFailed(w, r, &resolved, path) {
-			return
+	resolved, chosen, err := h.routeStreaming(r.Method, path)
+	if err != nil {
+		if chosen != nil {
+			h.reportFailure(w, err, resolved.Route.Handler)
+		} else {
+			h.renderError(w, err)
 		}
-	}
-	method, ok := h.table.Method(resolved.Route.Handler)
-	if !ok {
-		h.renderError(w, apierr.BindingMismatch(resolved.Route.Template, h.domain, ""))
 		return
 	}
-	handler := resolved.Route.Handler
-	if !method.ServerStream && !method.ClientStream {
-		h.reportFailure(w, apierr.WebSocketNotSupported(h.domain, method.FullName), handler)
-		return
-	}
+	method, handler := *chosen, resolved.Route.Handler
 
 	// 2 to 4. The handshake, the Origin, the subprotocol.
 	key, err := h.checkHandshake(r, method.FullName)
@@ -66,40 +59,84 @@ func (h *Handler) serveUpgrade(w http.ResponseWriter, r *http.Request, path stri
 	h.serveSocketCall(w, call, up)
 }
 
+// admission is a call on its way into the handler: the middleware selected for
+// it, its context, and the dispatcher call that serves it.
+type admission struct {
+	selected middleware.Selected
+	cx       *middleware.CallCx
+	invoke   func(*session) error
+}
+
+// newAdmission starts the admission of a bound call. The completion phase runs
+// against it once, whatever happens.
+func (h *Handler) newAdmission(call *Call) *admission {
+	return &admission{selected: h.interceptors(call.Handler), cx: newCallCx(call.cx, call.started)}
+}
+
+// admit runs steps 6 and 7: the middleware, once, and the dispatcher. It is the
+// same for a socket of its own and for a channel, so that a method behaves the
+// same on both (README 6.5.3).
+func (h *Handler) admit(call *Call, a *admission) error {
+	// 6. Middleware, once, before the 101. The deadline is read after the route
+	// phase, so one a hook set or capped is the one the call gets.
+	if err := h.runRoute(call.cx, a.selected); err != nil {
+		return err
+	}
+	a.cx.Deadline, _ = middleware.ParseGrpcTimeout(a.cx.Metadata.Text("grpc-timeout"))
+	if err := runRequest(a.cx, a.selected); err != nil {
+		return err
+	}
+
+	// 7. The dispatcher.
+	invoke, err := h.socketInvoker(call)
+	a.invoke = invoke
+	return err
+}
+
+// routeStreaming is step 1 of README 6.4.3, for an upgrade request and for the
+// open of a channel alike: the path is matched against the streaming methods
+// with the HTTP method ignored, and otherwise as an ordinary GET. The method is
+// nil when the failure arose before one was chosen, so that no override applies
+// to it. httpMethod is only what a 405 names.
+func (h *Handler) routeStreaming(httpMethod, path string) (route.Resolution, *route.Method, error) {
+	resolved := h.table.ResolveStreaming(path)
+	if resolved.Outcome != route.Matched {
+		resolved = h.table.Resolve(http.MethodGet, path)
+		switch resolved.Outcome {
+		case route.NotFound:
+			return resolved, nil, apierr.RouteNotFound(path, h.domain)
+		case route.MethodNotAllowed:
+			return resolved, nil, apierr.MethodNotAllowed(httpMethod, resolved.Allow, h.domain)
+		}
+	}
+	method, ok := h.table.Method(resolved.Route.Handler)
+	if !ok {
+		return resolved, nil, apierr.BindingMismatch(resolved.Route.Template, h.domain, "")
+	}
+	if !method.ServerStream && !method.ClientStream {
+		return resolved, &method, apierr.WebSocketNotSupported(h.domain, method.FullName)
+	}
+	return resolved, &method, nil
+}
+
 // serveSocketCall runs steps 6 and 7 and opens the connection.
 //
 // The completion phase runs once, with the call's final outcome, whatever
 // happened: a refusal before the 101 or the status of a call that was open.
 func (h *Handler) serveSocketCall(w http.ResponseWriter, call *Call, up upgrade) {
-	selected := h.interceptors(call.Handler)
-	cx := newCallCx(call.cx, call.started)
+	a := h.newAdmission(call)
 	outcome := middleware.Outcome{Status: http.StatusSwitchingProtocols}
-	defer func() { h.runComplete(cx, selected, outcome) }()
+	defer func() { h.runComplete(a.cx, a.selected, outcome) }()
 	refuse := func(err error) {
 		failure := h.reportFailure(w, err, call.Handler)
 		outcome = middleware.Outcome{Status: failure.HTTP, Err: failure}
 	}
 
-	// 6. Middleware, once, before the 101. The deadline is read after the route
-	// phase, so one a hook set or capped is the one the call gets.
-	if err := h.runRoute(call.cx, selected); err != nil {
+	if err := h.admit(call, a); err != nil {
 		refuse(err)
 		return
 	}
-	cx.Deadline, _ = middleware.ParseGrpcTimeout(cx.Metadata.Text("grpc-timeout"))
-	if err := runRequest(cx, selected); err != nil {
-		refuse(err)
-		return
-	}
-
-	// 7. The dispatcher.
-	invoke, err := h.socketInvoker(call)
-	if err != nil {
-		refuse(err)
-		return
-	}
-
-	end, opened, err := h.runConnection(w, call, cx, up, invoke)
+	end, opened, err := h.runConnection(w, call, a.cx, up, a.invoke)
 	switch {
 	case err != nil:
 		refuse(err)

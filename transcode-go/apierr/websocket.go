@@ -8,7 +8,12 @@ import "net/http"
 
 // socketFailure builds one WebSocket failure with its reason and the method in
 // the ErrorInfo.
+//
+// A failure that arose before a method was chosen, on a channel, names none.
 func socketFailure(code Code, message, reason, domain, method string) *Error {
+	if method == "" {
+		return New(code, message).WithErrorInfo(reason, domain, nil)
+	}
 	return New(code, message).WithErrorInfo(reason, domain, map[string]string{"method": method})
 }
 

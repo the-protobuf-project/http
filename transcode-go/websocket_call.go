@@ -23,6 +23,14 @@ var hopByHop = map[string]bool{
 // as README 2 has them. There is no body yet and no negotiation: the
 // subprotocol chose the codec, and ?alt=, Accept and Content-Type are ignored.
 func (h *Handler) newSocketCall(r *http.Request, resolved *route.Resolution, method route.Method, up upgrade) (*Call, error) {
+	return h.bindSocketCall(socketRequest(r, up.bearer), resolved, method, up)
+}
+
+// bindSocketCall is [Handler.newSocketCall] for a request that has been made
+// ready as socketRequest does: a channel makes its own from the upgrade request
+// and what its open says.
+func (h *Handler) bindSocketCall(request *http.Request, resolved *route.Resolution, method route.Method, up upgrade) (*Call, error) {
+	r := request
 	captures, err := resolved.Captures()
 	if err != nil {
 		return nil, malformedPath(err, h.domain, method.FullName)
@@ -32,7 +40,6 @@ func (h *Handler) newSocketCall(r *http.Request, resolved *route.Resolution, met
 		return nil, apierr.ReservedQueryParameter(reserved, h.domain, method.FullName)
 	}
 
-	request := socketRequest(r, up.bearer)
 	match := h.headers.Incoming
 	cx := &middleware.RouteCx{
 		Ctx:      request.Context(),
