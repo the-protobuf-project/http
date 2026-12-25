@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-success-streaming/http.yaml: key status.methods.t.status.v1.Shop.WatchOrders.success: value 200: a streaming method has no success status: its status line is written with the first message, before the outcome is known (README 6.2)
+protoc exit=1

@@ -106,3 +106,26 @@ Includes: google/api for protoc comes from
      output of the old binary and equal the new plugin's (no accepted line; see ACCEPTED, "seen and not taken").
    - _baseline/stderr/optional_{rust,go}.txt held the absolute path of the old binary in buf's warning; the
      directory of that path is replaced by "OLD/" (WARN plugin "OLD/protoc-gen-http" ...).
+
+8. Cases of WP2b (README 5.2, 5.5, 6.4.2, 6.4.6): written for the new plugin, 9 pairs, 18 case directories
+   (65 in all). The golden/ of each is the plugin's own output (kiln plugin test --update), read line by line against
+   the README before it was accepted: the Methods table (ClientStream, Success, Status of each method), each row of
+   Statuses/STATUSES (17 HTTP statuses and 17 close codes, by gRPC code number), StatusHeaders/STATUS_HEADERS, and, for
+   the streaming cases, the routes (method, verb, template) and their handler. Nothing was edited by hand.
+   Each case has the proto in NAME_rust/proto and NAME_go/proto as a symlink to it, as the old cases; the five
+   status cases with a config also hold NAME_rust/http.yaml, which both params name
+   (config=testdata/NAME_rust/http.yaml, relative to protoc-gen-http/, the directory kiln, protoc and buf run the plugin in).
+   stream_client    client streaming with a body "*" and a second binding (PUT, body "book"); a unary method beside it
+   stream_bidi      bidirectional, POST with body "*" and a GET binding with a body (the HTTP method need not be GET)
+   stream_post      server streaming over a POST with body "*" and a second POST binding with a body field
+   status_http_global   status.http: FAILED_PRECONDITION 412, ALREADY_EXISTS 422 for every method: one table
+   status_http_method   a global map and a method map: the method's wins (CreateOrder ALREADY_EXISTS 409, INVALID_ARGUMENT
+                        422), another method moves NOT_FOUND: tables 0 (global), 1, 2
+   status_websocket     a global close code and two method maps (the method's beats the global); an empty websocket map
+                        on a client-streaming method that also moves RESOURCE_EXHAUSTED over HTTP
+   status_success       success 201, 200 (restated) and 204 (google.protobuf.Empty); no table is added
+   status_headers_off   status.headers: false, StatusHeaders false
+   status_dedup         two methods with one mapping share table 1, a third has table 2, a method that restates the default
+                        has table 0
+   The proto of the status cases is testdata/_baseline/status/proto (Shop: unary, google.protobuf.Empty, server
+   streaming, client streaming, bidirectional), copied into each NAME_rust/proto/t/status/v1/shop.proto.

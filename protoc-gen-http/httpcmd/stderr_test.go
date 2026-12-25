@@ -20,8 +20,8 @@ import (
 func wantStderr(t *testing.T, name string) string {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join(testdata, "_baseline", "stderr", name+".txt"))
-	if os.IsNotExist(err) && strings.HasPrefix(name, "edition") {
-		return "" // the edition cases are the new plugin's; their mirrors write nothing either
+	if os.IsNotExist(err) && newCase(name) {
+		return "" // the new plugin's own cases write nothing on stderr
 	}
 	if err != nil {
 		t.Fatal(err)
@@ -33,6 +33,17 @@ func wantStderr(t *testing.T, name string) string {
 		}
 	}
 	return out.String()
+}
+
+// newCase is whether the case is the new plugin's own and has no stderr file of
+// the old one: the editions, http.yaml (status_) and streaming input (stream_).
+func newCase(name string) bool {
+	for _, p := range []string{"edition", "status_", "stream_"} {
+		if strings.HasPrefix(name, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // TestStderr: each case writes the diagnostics of its _baseline/stderr file on

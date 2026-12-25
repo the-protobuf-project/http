@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-unknown-method/http.yaml: key status.methods.t.status.v1.Shop.CreateOrders: value a mapping: no such method among the files to generate; a renamed rpc would lose its overrides without notice
+protoc exit=1

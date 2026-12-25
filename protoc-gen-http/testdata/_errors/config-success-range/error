@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-success-range/http.yaml: key status.methods.t.status.v1.Shop.CreateOrder.success: value 302: outside 200-299, a 1xx or a 3xx is not a completed call
+protoc exit=1

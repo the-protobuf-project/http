@@ -10,10 +10,11 @@ import (
 )
 
 // notModel are the _errors cases whose message is not the model's business:
-// parameters, the Go target, and a nesting kiln's graph does not show.
+// parameters, http.yaml (httpcmd's TestErrors runs it from the plugin's
+// directory), the Go target, and a nesting kiln's graph does not show.
 func notModel(name string) bool {
 	return strings.HasPrefix(name, "param-") || strings.HasPrefix(name, "target-go-") ||
-		name == "rule-nested-additional"
+		strings.HasPrefix(name, "config-") || name == "rule-nested-additional"
 }
 
 // TestErrors: each _errors case fails with the message the old plugin printed

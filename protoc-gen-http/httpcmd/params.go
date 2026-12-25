@@ -14,6 +14,7 @@ type params struct {
 	Domain  string // API error domain for AIP-193 ErrorInfo; required
 	Dir     string // output subdirectory for the generated files
 	Strict  string // per-rule severity, e.g. "route:error,aip:warn"
+	Config  string // path of http.yaml (README 5.5), relative to the working directory; empty means none
 	Package string // Go package name for lang=go; empty means "routes" (the old help text said "gateway"; the code wrote "routes")
 }
 
@@ -39,6 +40,8 @@ func parseParams(kv map[string]string) (params, error) {
 			p.Strict = v
 		case "package":
 			p.Package = v
+		case "config":
+			p.Config = v
 		case "paths", "module", "annotate_code":
 			// protoc-gen-go's parameters: accepted and ignored. This plugin
 			// writes no Go package of the protos' own, so it never needs them.

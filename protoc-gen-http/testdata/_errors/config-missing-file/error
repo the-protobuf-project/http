@@ -1,0 +1,2 @@
+--http_out: config testdata/_errors/config-missing-file/http.yaml: open testdata/_errors/config-missing-file/http.yaml: no such file or directory
+protoc exit=1

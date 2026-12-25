@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package t.sclient.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/sclient/v1;sclientv1";
+
+message Book { string title = 1; }
+message UploadRequest { string parent = 1; Book book = 2; }
+message UploadSummary { int32 count = 1; }
+
+service Library {
+  // Client streaming: served over WebSocket only (README 6.4); each message is the body.
+  rpc UploadBooks(stream UploadRequest) returns (UploadSummary) {
+    option (google.api.http) = {
+      post: "/v1/{parent=shelves/*}/books:upload"
+      body: "*"
+      additional_bindings { put: "/v1/{parent=shelves/*}/books" body: "book" }
+    };
+  }
+  rpc CountBooks(UploadRequest) returns (UploadSummary) {
+    option (google.api.http) = { get: "/v1/{parent=shelves/*}/books:count" };
+  }
+}

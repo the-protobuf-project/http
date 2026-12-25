@@ -13,6 +13,7 @@ package build
 import (
 	"fmt"
 
+	"github.com/the-protobuf-project/http/protoc-gen-http/internal/config"
 	"github.com/the-protobuf-project/http/protoc-gen-http/internal/graph"
 	"github.com/the-protobuf-project/http/protoc-gen-http/internal/httprule"
 	"github.com/the-protobuf-project/http/protoc-gen-http/internal/model"
@@ -21,8 +22,9 @@ import (
 
 // Model builds the model of the files g generates. The first problem that
 // makes a binding unusable is the error; a shadowed route is a Diagnostic of
-// the model, which does not fail the build.
-func Model(g *plugin.Gen, domain, version string) (*model.Model, error) {
+// the model, which does not fail the build. configPath is the http.yaml of
+// README 5.5, relative to the working directory; empty means none.
+func Model(g *plugin.Gen, domain, version, configPath string) (*model.Model, error) {
 	gr := graph.New(g)
 	files, err := gr.Generate()
 	if err != nil {
@@ -55,7 +57,20 @@ func Model(g *plugin.Gen, domain, version string) (*model.Model, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := streamConflicts(m); err != nil {
+		return nil, err
+	}
 	m.Diags = diags
+	if configPath == "" {
+		return m, nil
+	}
+	cfg, err := config.Load(configPath)
+	if err != nil {
+		return nil, err
+	}
+	if err := applyConfig(m, cfg); err != nil {
+		return nil, err
+	}
 	return m, nil
 }
 

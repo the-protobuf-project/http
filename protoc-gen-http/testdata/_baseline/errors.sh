@@ -41,7 +41,10 @@ run_protoc() { # casedir params outdir: merged output, then "protoc exit=N"
 }
 
 # 1. _errors/NAME/error
-for d in "$TESTDATA"/_errors/*/; do
+# A case with a file NEW is the new plugin's own (http.yaml, streaming input): the old
+# plugin has no answer for it. refused/ keeps the cases the new plugin no longer refuses.
+for d in "$TESTDATA"/_errors/*/ "$HERE"/refused/*/; do
+	[ -f "$d/NEW" ] && continue
 	n=$(basename "$d")
 	mkdir -p "$GEN/_errors/$n"
 	run_protoc "${d%/}" "$(head -n1 "$d/params")" "$TMP/out" >"$GEN/_errors/$n/error"
@@ -94,7 +97,7 @@ cmp_file() { # generated stored
 }
 for d in "$GEN"/_errors/*/; do
 	n=$(basename "$d")
-	cmp_file "$d/error" "$TESTDATA/_errors/$n/error"
+	if [ -d "$HERE/refused/$n" ]; then cmp_file "$d/error" "$HERE/refused/$n/error"; else cmp_file "$d/error" "$TESTDATA/_errors/$n/error"; fi
 done
 cmp_file "$GEN/strict.txt" "$HERE/strict.txt"
 cmp_file "$GEN/refusals.txt" "$HERE/refusals.txt"

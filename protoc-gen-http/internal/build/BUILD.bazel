@@ -6,11 +6,14 @@ go_library(
         "build.go",
         "classify.go",
         "service.go",
+        "status.go",
+        "stream.go",
     ],
     importpath = "github.com/the-protobuf-project/http/protoc-gen-http/internal/build",
     visibility = ["//protoc-gen-http:__subpackages__"],
     deps = [
         "//protoc-gen-http/internal/bind",
+        "//protoc-gen-http/internal/config",
         "//protoc-gen-http/internal/graph",
         "//protoc-gen-http/internal/httprule",
         "//protoc-gen-http/internal/model",
@@ -26,6 +29,7 @@ go_test(
         "errors_test.go",
         "golden_test.go",
         "helpers_test.go",
+        "status_test.go",
     ],
     # The cases, and kiln at _tools/kiln (see kiln_tool), relative to this
     # package's directory.

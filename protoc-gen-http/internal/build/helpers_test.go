@@ -45,9 +45,17 @@ func run(t testing.TB, dir string) built {
 		imports = filepath.Join(dir, "imports")
 	}
 	req := plugintest.Request(t, filepath.Join(dir, "proto"), strings.TrimSpace(string(param)), imports)
+	// config= is relative to the generator's working directory, which is the
+	// plugin's directory; the tests run two levels below it.
+	var cfg string
+	for _, kv := range strings.Split(string(param), ",") {
+		if v, ok := strings.CutPrefix(strings.TrimSpace(kv), "config="); ok {
+			cfg = filepath.Join("..", "..", v)
+		}
+	}
 	var b built
 	plugintest.Generate(t, plugin.Options{}, req, func(g *plugin.Gen) error {
-		b.model, b.err = build.Model(g, "d", "test")
+		b.model, b.err = build.Model(g, "d", "test", cfg)
 		return nil
 	})
 	cache[dir] = b

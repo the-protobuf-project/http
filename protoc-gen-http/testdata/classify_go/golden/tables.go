@@ -275,7 +275,9 @@ var Codecs = []codec.Entry{
 }
 
 // NewTable returns the route table, ready to resolve requests against.
-func NewTable() *route.Table { return route.NewTable(Routes, Methods) }
+func NewTable() *route.Table {
+	return route.NewTable(Routes, Methods).WithStatus(Statuses, StatusHeaders)
+}
 
 // NewRegistry returns the codec registry.
 func NewRegistry() *codec.Registry { return codec.NewRegistry(Codecs) }

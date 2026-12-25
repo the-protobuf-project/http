@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-ok-in-websocket/http.yaml: key status.websocket.OK: value 4000: OK is not overridable: 1000 is how every client recognises a normal close
+protoc exit=1

@@ -324,11 +324,23 @@
   },
   "facts": {
     "@@gazelle+//:extensions.bzl%go_deps": {
+      "module_sums_v1": [
+        {
+          "importpath": "gopkg.in/check.v1",
+          "sum": "h1:Hei/4ADfdWqJk1ZMxUNpqntNwaWcugrBjAiHlqqRiVk=",
+          "version": "v1.0.0-20201130134442-10cb98267c6c"
+        }
+      ],
       "required_mod_files_v1": [
         {
           "importpath": "github.com/the-protobuf-project/kiln/abi/go",
           "sha256": "f7160f67a578da228179667fdb5dfd1ecb756ba25a398b4160d0a4247507a75c",
           "version": "v0.4.2"
+        },
+        {
+          "importpath": "go.yaml.in/yaml/v3",
+          "sha256": "2989f8b800605890ad40cf49109b0b6a972bda79d92df236d40ddb798093127e",
+          "version": "v3.0.4"
         },
         {
           "importpath": "google.golang.org/protobuf",

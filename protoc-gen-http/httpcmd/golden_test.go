@@ -5,6 +5,7 @@ package httpcmd
 
 import (
 	"bytes"
+	"os"
 	"sort"
 	"testing"
 
@@ -22,6 +23,13 @@ const testdata = "../testdata"
 func run(t *testing.T, req []byte) (*pluginpb.CodeGeneratorResponse, string) {
 	t.Helper()
 	t.Setenv("KILN_PLUGIN_CACHE", "off")
+	// config= is relative to the generator's working directory (README 5.5),
+	// which for kiln, protoc and buf is the plugin's directory.
+	wd, err := os.Getwd()
+	if err != nil || os.Chdir("..") != nil {
+		t.Fatalf("cannot enter the plugin's directory: %v", err)
+	}
+	defer os.Chdir(wd)
 	var out, errs bytes.Buffer
 	old := stderr
 	stderr = &errs

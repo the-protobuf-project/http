@@ -40,3 +40,15 @@ _baseline/strict/proto, strict.txt: one shadowed route, seven strict settings. T
 _baseline/refusals/{edition2023,edition2024,proto3-optional}/proto, refusals.txt: protoc refuses before the plugin
   runs (the plugin does not declare editions or proto3 optional). buf generate only warns for proto3 optional and
   still writes files; their sha256 are recorded. refusals/NOTES.txt lists messages not reachable or not an error.
+
+New cases of WP2b (marked by a file NEW, which errors.sh skips: the old plugin cannot run them). Their error file is the
+new plugin's own message under protoc, read against README 5.2, 5.5, 6.4.2 and 6.4.6. params is domain=example.com,lang=go
+plus config=testdata/_errors/NAME/http.yaml, relative to protoc-gen-http/. The proto of config-* is a symlink to
+testdata/_baseline/status/proto. Each message is "FILE: key KEY: value VALUE: reason".
+  config-unknown-code, config-ok-in-http, config-ok-in-websocket, config-http-range, config-success-range,
+  config-success-204, config-success-streaming, config-unknown-method, config-unknown-key-top, -status, -method,
+  config-close-range, config-websocket-unary    the ten rules of the README 5.2 guard-rail list
+  config-version, config-no-version, config-duplicate-key, config-missing-file    5.5: version, repeated key, no file
+  stream-no-body-client, stream-no-body-bidi    README 6.4.6: a rule on a stream of requests with no body
+  stream-overlap    README 6.4.2: two streaming bindings that overlap by path, the HTTP method ignored
+refused/rule-client-stream moved to _baseline/refused (see ACCEPTED 6): the old binary's message, still checked by errors.sh.

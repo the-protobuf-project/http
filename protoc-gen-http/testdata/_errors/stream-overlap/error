@@ -1,0 +1,2 @@
+--http_out: ambiguous streaming routes: GET "/v1/events" (t.v1.S.Watch binding 0) and POST "/v1/events" (t.v1.S.Push binding 0) both match "/v1/events" by path, and an upgrade request does not say which HTTP method it means (README 6.4.2)
+protoc exit=1

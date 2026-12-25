@@ -1,0 +1,20 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "config",
+    srcs = [
+        "codes.go",
+        "config.go",
+        "methods.go",
+        "parse.go",
+    ],
+    importpath = "github.com/the-protobuf-project/http/protoc-gen-http/internal/config",
+    visibility = ["//protoc-gen-http:__subpackages__"],
+    deps = ["@in_yaml_go_yaml_v3//:yaml"],
+)
+
+go_test(
+    name = "config_test",
+    srcs = ["config_test.go"],
+    embed = [":config"],
+)

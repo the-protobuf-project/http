@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-version/http.yaml: key version: value 2: only version 1 is read, so a newer file is not read as an older one
+protoc exit=1

@@ -1,0 +1,5 @@
+version: 1
+status:
+  methods:
+    t.status.v1.Shop.CreateOrder:
+      success: 302

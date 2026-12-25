@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package t.spost.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/spost/v1;spostv1";
+
+message Filter { string kind = 1; }
+message TailRequest { string name = 1; Filter filter = 2; }
+message Event { string name = 1; }
+
+service Feed {
+  // Server streaming over a POST with a body: one message after the upgrade (README 6.4.6).
+  rpc Tail(TailRequest) returns (stream Event) {
+    option (google.api.http) = {
+      post: "/v1/{name=feeds/*}:tail"
+      body: "*"
+      additional_bindings { post: "/v1/tail" body: "filter" }
+    };
+  }
+}

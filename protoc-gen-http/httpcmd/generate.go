@@ -27,7 +27,7 @@ func generate(g *plugin.Gen) error {
 	if err != nil {
 		return err
 	}
-	m, err := build.Model(g, p.Domain, resolveVersion())
+	m, err := build.Model(g, p.Domain, resolveVersion(), p.Config)
 	if err != nil {
 		return err
 	}

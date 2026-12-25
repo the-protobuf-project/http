@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-http-range/http.yaml: key status.methods.t.status.v1.Shop.GetOrder.http.NOT_FOUND: value 302: outside 400-599, an error code takes an HTTP status of 400-599 (no-false-2xx rule)
+protoc exit=1

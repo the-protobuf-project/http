@@ -1,0 +1,8 @@
+version: 1
+status:
+  http: { ALREADY_EXISTS: 422 }
+  methods:
+    t.status.v1.Shop.CreateOrder:
+      http: { ALREADY_EXISTS: 409, INVALID_ARGUMENT: 422 }   # beats the global map
+    t.status.v1.Shop.GetOrder:
+      http: { NOT_FOUND: 410 }

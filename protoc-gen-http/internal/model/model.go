@@ -68,9 +68,13 @@ type Method struct {
 	// ServerStream is whether the method streams its response.
 	ServerStream bool
 
-	// ClientStream is whether the method streams its request. The builder
-	// still refuses such a method when it has a binding.
+	// ClientStream is whether the method streams its request. Such a method is
+	// served over WebSocket only (README 6.4), and every binding of it has a body.
 	ClientStream bool
+
+	// Response is the full name of the response message, which the guard rail
+	// of a 204 success reads (README 5.2).
+	Response string
 
 	// Success is the success status override (README 5.2, 5.5); 0 means none.
 	Success uint16

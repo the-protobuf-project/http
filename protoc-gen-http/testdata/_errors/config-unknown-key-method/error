@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-unknown-key-method/http.yaml: key status.methods.t.status.v1.Shop.GetOrder.succes: value 200: unknown key (have: success, http, websocket)
+protoc exit=1

@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-success-204/http.yaml: key status.methods.t.status.v1.Shop.CreateOrder.success: value 204: a 204 has no body, so the response message t.status.v1.Order would be dropped; only google.protobuf.Empty may be given a 204
+protoc exit=1

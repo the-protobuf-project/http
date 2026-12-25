@@ -1,0 +1,9 @@
+version: 1
+status:
+  methods:
+    t.status.v1.Shop.CreateOrder:
+      success: 201
+    t.status.v1.Shop.GetOrder:
+      success: 200
+    t.status.v1.Shop.CancelOrder:
+      success: 204

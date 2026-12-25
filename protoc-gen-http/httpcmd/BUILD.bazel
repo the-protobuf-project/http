@@ -30,6 +30,7 @@ go_test(
         "pairs_test.go",
         "params_test.go",
         "response_test.go",
+        "status_test.go",
         "stderr_test.go",
     ],
     # The cases, and kiln at _tools/kiln (see kiln_tool), relative to this

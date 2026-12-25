@@ -1,0 +1,11 @@
+version: 1
+status:
+  methods:
+    t.status.v1.Shop.CreateOrder:
+      http: { ALREADY_EXISTS: 422 }
+    t.status.v1.Shop.CancelOrder:
+      http: { ALREADY_EXISTS: 422 }   # the same mapping as CreateOrder: one table
+    t.status.v1.Shop.GetOrder:
+      http: { NOT_FOUND: 410 }
+    t.status.v1.Shop.Chat:
+      http: { ALREADY_EXISTS: 409 }   # restates the default: table 0

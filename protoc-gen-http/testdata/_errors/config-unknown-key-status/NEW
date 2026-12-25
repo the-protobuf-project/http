@@ -1,0 +1,1 @@
+New-plugin case: the old plugin has no config parameter. error is this plugin's own message, written by hand-checking against README 5.2/5.5.

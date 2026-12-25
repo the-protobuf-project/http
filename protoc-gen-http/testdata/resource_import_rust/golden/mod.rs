@@ -107,7 +107,7 @@ impl Method {
 ///
 /// A matched route resolves to one of these, which is what a gateway reports in
 /// a tracing span and what a middleware selector dispatches on. Pass it to
-/// `RouteTable::with_methods` beside [`ROUTES`].
+/// `RouteTable::with_methods` beside [`ROUTES`], then `with_statuses` with [`STATUSES`] and [`STATUS_HEADERS`].
 pub static METHODS: &[MethodInfo] = &[
     MethodInfo {
         name: "GetGadget",

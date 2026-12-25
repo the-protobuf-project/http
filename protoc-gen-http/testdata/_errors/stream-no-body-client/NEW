@@ -1,0 +1,1 @@
+New-plugin case: README 6.4.2 / 6.4.6; the old plugin refused every rule on a client stream.

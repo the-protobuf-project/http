@@ -4,6 +4,7 @@
 package build
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -13,6 +14,9 @@ import (
 	"github.com/the-protobuf-project/http/protoc-gen-http/internal/model"
 	"github.com/the-protobuf-project/kiln/abi/go/irv1"
 )
+
+// errNoBody is the refusal of a client-streaming rule with no body.
+var errNoBody = errors.New("a client-streaming or bidirectional rule must declare a body (README 6.4.6): its messages would carry nothing")
 
 // service builds one service of the file at path, with every method.
 func service(gr *graph.Graph, path string, s *irv1.Service) (model.Service, error) {
@@ -35,14 +39,9 @@ func method(gr *graph.Graph, path string, md *irv1.Method) (model.Method, error)
 		FullName:     md.Name,
 		ServerStream: md.ServerStreaming,
 		ClientStream: md.ClientStreaming,
+		Response:     md.Output,
 	}
 	if len(md.HTTP) > 0 {
-		// HTTP has no honest mapping for a client-streaming request: a
-		// sequence of messages cannot become one body without buffering it.
-		if md.ClientStreaming {
-			return m, fmt.Errorf(
-				"client streaming cannot be transcoded; remove the google.api.http rule or the stream keyword")
-		}
 		rules, err := bind.Flatten(md.HTTP)
 		if err != nil {
 			return m, err
@@ -56,6 +55,11 @@ func method(gr *graph.Graph, path string, md *irv1.Method) (model.Method, error)
 			b, err := binding(gr, r, in, out, source)
 			if err != nil {
 				return m, fmt.Errorf("binding %d (%s %s): %w", i, r.Method, r.Path, err)
+			}
+			// A stream of requests is served over WebSocket, where each
+			// message is what the HTTP body would be (README 6.4.6).
+			if md.ClientStreaming && b.Body == nil {
+				return m, fmt.Errorf("binding %d (%s %s): %w", i, r.Method, r.Path, errNoBody)
 			}
 			m.Bindings = append(m.Bindings, b)
 		}

@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-no-version/http.yaml: key version: value (missing): required: add "version: 1"
+protoc exit=1

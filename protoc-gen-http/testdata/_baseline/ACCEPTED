@@ -100,3 +100,39 @@ verbs_rust mod.rs:199 verbs.v1.Verbs.F | mutating: false, | mutating: true, | ki
    Files: 22 tables.go + 1 sub/dir/tables.go, 23 mod.rs + 1 sub/dir/mod.rs. matches.* and routes.* are unchanged.
    e2e/golden/rust/mod.rs.golden and examples/music-{go,rs} follow the same lines (music-rs after rustfmt, where the
    table is wrapped by rustfmt).
+
+5. Changed line: the generated table is wired to the status tables (WP2b step 3, one commit of its own).
+   Proof: git diff --numstat of every golden of the 47 case directories that existed before (23 Go, 24 Rust), of e2e/golden/rust/mod.rs.golden and of
+   the example tables shows, per file, exactly one hunk: Go files "3 1" (one line becomes three: gofmt breaks a one-line
+   function body longer than 100 columns), Rust files "1 1". Nothing else of any of them changed; the 18 new cases
+   (item 7) are new files.
+   Go, tables.go of each of the 23 Go cases (22 tables.go + sub/dir/tables.go), before:
+     func NewTable() *route.Table { return route.NewTable(Routes, Methods) }
+   after:
+     func NewTable() *route.Table {
+     	return route.NewTable(Routes, Methods).WithStatus(Statuses, StatusHeaders)
+     }
+   Rust, mod.rs of each of the 24 Rust cases (23 mod.rs + sub/dir/mod.rs), before (doc comment of METHODS):
+     /// `RouteTable::with_methods` beside [`ROUTES`].
+   after:
+     /// `RouteTable::with_methods` beside [`ROUTES`], then `with_statuses` with [`STATUSES`] and [`STATUS_HEADERS`].
+   Reason: the generated tables carried Statuses and StatusHeaders since item 4 but never gave them to the runtime's table.
+   Go has a generated constructor, so it passes them (route.Table.WithStatus). Rust has none: the application builds
+   RouteTable::with_methods(ROUTES, METHODS) itself, so the only generated line that can say how to pass them is the doc
+   comment above; the application calls with_statuses(STATUSES, STATUS_HEADERS). Behaviour: none today (the runtimes do
+   not read the tables yet); the defaults are unchanged.
+   Files: the same line in e2e/golden/rust/mod.rs.golden, examples/music-go/routes/tables.go (copied from the golden of
+   music_go: the header and the other lines are equal), examples/music-rs/src/generated/mod.rs.
+
+6. Moved, not deleted: _errors/rule-client-stream (WP2b step 4). The old plugin refused every rule on a client-streaming
+   method: "t.v1.S.M: client streaming cannot be transcoded; remove the google.api.http rule or the stream keyword".
+   The new plugin lifts that (README 6, 6.4): the case moved to _baseline/refused/rule-client-stream with its error file
+   unchanged (errors.sh still runs the old binary over it). Its input, a GET rule with no body on a client-streaming
+   method, is still refused, for the reason of README 6.4.6, by the new case _errors/stream-no-body-client. The
+   generating twins are stream_client_{go,rust}, stream_bidi_{go,rust}, stream_post_{go,rust}.
+
+7. New cases that only the new plugin runs (WP2b, step 5): see PROVENANCE 8. They have no stderr/NAME.txt of the old plugin.
+   Generator note: Rust mod.rs.tmpl still says of is_streaming "There is no client-stream counterpart: the service IR rejects a
+   google.api.http rule on a client-streaming method". The sentence is now untrue; it is left as it is because
+   changing it would change the golden of every Rust case (item 5 allows one line). To correct with the next planned change of the
+   Rust template.

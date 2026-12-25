@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-ok-in-http/http.yaml: key status.http.OK: value 200: OK is not an error code: set the success status with "success"; an error code mapped to 200 is a false 2xx
+protoc exit=1
