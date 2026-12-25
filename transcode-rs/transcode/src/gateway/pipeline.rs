@@ -6,16 +6,17 @@ use super::call::Call;
 use super::dispatch::Dispatcher;
 use super::query::Query;
 use super::reply::{Reply, encode_error};
+use super::status::{resolve_http, stamp, success_status};
 use super::stream::Stream;
 use crate::codec::{CodecRegistry, Negotiation, request_codec, response_codec};
-use crate::error::Error;
+use crate::error::{Code, Error};
 use crate::middleware::builtin::Health;
 use crate::middleware::{
     CallCx, DefaultErrorRenderer, ErrorRenderer, Extensions, Headers, Interceptor, Metadata,
     MetadataAnnotator, Options, Outcome, ResponseParts, RouteCx, Selector, Stack,
     parse_grpc_timeout,
 };
-use crate::route::{Resolution, RouteTable};
+use crate::route::{MethodInfo, Resolution, RouteTable};
 use crate::stream::Termination;
 use bytes::Bytes;
 use futures_util::FutureExt;
@@ -303,8 +304,10 @@ where
             fallback.send(super::body::Event::Abort).await;
         } else {
             let err = Error::panicked(domain, "").ensure_error_info(domain);
+            let mut reply = Reply::error(&err);
+            stamp(&inner.table, &mut reply.headers, err.code);
             fallback
-                .reply(Reply::error(&err), HeaderMap::new(), content_length)
+                .reply(reply, HeaderMap::new(), content_length)
                 .await;
         }
     }
@@ -348,19 +351,19 @@ where
         Resolution::Matched(matched) => matched,
         Resolution::NotFound => {
             return inner
-                .reject(sink, Error::route_not_found(path, domain))
+                .reject(sink, Error::route_not_found(path, domain), None)
                 .await;
         }
         Resolution::MethodNotAllowed { allow } => {
             let err = Error::method_not_allowed(parts.method.as_str(), &allow, domain);
-            return inner.reject(sink, err).await;
+            return inner.reject(sink, err, None).await;
         }
     };
 
     let route = matched.route;
     let Some(method) = inner.table.method(route.handler) else {
         let err = Error::binding_mismatch(route.template, domain, "");
-        return inner.reject(sink, err).await;
+        return inner.reject(sink, err, None).await;
     };
 
     // The path matched but a captured segment is malformed: a 400 naming the
@@ -373,7 +376,7 @@ where
         Err(err) => {
             let err =
                 Error::malformed_path(err.field, err.kind.description(), domain, method.full_name);
-            return inner.reject(sink, err).await;
+            return inner.reject(sink, err, Some(method)).await;
         }
     };
 
@@ -381,7 +384,7 @@ where
         Ok(query) => query,
         Err(reserved) => {
             let err = Error::reserved_query_parameter(&reserved, domain, method.full_name);
-            return inner.reject(sink, err).await;
+            return inner.reject(sink, err, Some(method)).await;
         }
     };
 
@@ -399,7 +402,7 @@ where
     });
     let (request_codec, response_codec) = match codecs {
         Ok(codecs) => codecs,
-        Err(err) => return inner.reject(sink, *err).await,
+        Err(err) => return inner.reject(sink, *err, Some(method)).await,
     };
 
     let mut cx = CallCx {
@@ -479,7 +482,7 @@ impl<D: Dispatcher> Inner<D> {
             annotator.annotate(cx.route.headers, &mut cx.route.metadata);
         }
         if let Err(err) = self.stack.on_route(&mut cx.route) {
-            return Err(self.fail(sink, err, cx).await);
+            return Err(self.fail(sink, err, cx, bound.method).await);
         }
 
         // The deadline is read from the metadata the route phase left, so a
@@ -496,11 +499,11 @@ impl<D: Dispatcher> Inner<D> {
 
         let body = match self.read_body(body, bound.method.full_name).await {
             Ok(body) => body,
-            Err(err) => return Err(self.fail(sink, err, cx).await),
+            Err(err) => return Err(self.fail(sink, err, cx, bound.method).await),
         };
 
         if let Err(err) = self.stack.on_request(cx) {
-            return Err(self.fail(sink, err, cx).await);
+            return Err(self.fail(sink, err, cx, bound.method).await);
         }
 
         if bound.method.server_stream {
@@ -524,8 +527,17 @@ impl<D: Dispatcher> Inner<D> {
         };
         let mut reply = match dispatched {
             Ok(reply) => reply,
-            Err(err) => return Err(self.fail(sink, err, cx).await),
+            Err(err) => return Err(self.fail(sink, err, cx, bound.method).await),
         };
+
+        // The handler's status wins when it named one; otherwise the method's
+        // success override, otherwise the default (README 5.2). Resolved before
+        // the response phase, so a hook sees the status that will be written.
+        reply.status = success_status(
+            &self.table,
+            bound.method,
+            reply.names_status().then_some(reply.status),
+        );
 
         // The response phase starts from the reply the handler produced rather
         // than an empty 200, so a hook sees the status the handler chose.
@@ -535,10 +547,11 @@ impl<D: Dispatcher> Inner<D> {
             trailers: HeaderMap::new(),
         };
         if let Err(err) = self.stack.on_response(cx, &mut parts) {
-            return Err(self.fail(sink, err, cx).await);
+            return Err(self.fail(sink, err, cx, bound.method).await);
         }
         reply.status = parts.status;
         reply.headers = parts.headers;
+        stamp(&self.table, &mut reply.headers, Code::Ok);
 
         let status = reply.status;
         sink.reply(reply, parts.trailers, self.options.write_content_length)
@@ -573,7 +586,10 @@ impl<D: Dispatcher> Inner<D> {
         let committed = writer.committed();
         let termination = match result {
             Ok(()) => writer.finish(),
-            Err(err) => writer.fail(self.render(err, Some(&cx.route)), encode_error),
+            Err(err) => writer.fail(
+                self.render(err, Some(bound.method), Some(&cx.route)),
+                encode_error,
+            ),
         };
 
         match termination {
@@ -596,7 +612,7 @@ impl<D: Dispatcher> Inner<D> {
                 // Nothing was written, so the status line is still ours.
                 self.renderer.observe(&error, cx);
                 sink.reply(
-                    Reply::error(&error),
+                    self.error_reply(&error),
                     HeaderMap::new(),
                     self.options.write_content_length,
                 )
@@ -667,18 +683,41 @@ impl<D: Dispatcher> Inner<D> {
 
     /// Normalizes a failure through the renderer: the `ErrorInfo` ensured, the
     /// `DebugInfo` stripped unless the deployment asked for it.
-    fn render(&self, mut err: Box<Error>, route: Option<&RouteCx<'_>>) -> Box<Error> {
+    ///
+    /// The status is resolved first (README 5.2), so a custom renderer sees the
+    /// final one and keeps the last word. `method` is `None` before a method
+    /// was chosen, and no override applies then.
+    fn render(
+        &self,
+        mut err: Box<Error>,
+        method: Option<&MethodInfo>,
+        route: Option<&RouteCx<'_>>,
+    ) -> Box<Error> {
+        resolve_http(&mut err, &self.table, method);
         self.renderer.render(&mut err, route, &self.options);
         err
     }
 
+    /// An error response with the gRPC status headers.
+    fn error_reply(&self, err: &Error) -> Reply {
+        let mut reply = Reply::error(err);
+        stamp(&self.table, &mut reply.headers, err.code);
+        reply
+    }
+
     /// Renders and writes a failure from inside a call, returning it for the
     /// completion phase.
-    async fn fail(&self, sink: &mut Sink, err: Box<Error>, cx: &CallCx<'_>) -> Box<Error> {
-        let err = self.render(err, Some(&cx.route));
+    async fn fail(
+        &self,
+        sink: &mut Sink,
+        err: Box<Error>,
+        cx: &CallCx<'_>,
+        method: &MethodInfo,
+    ) -> Box<Error> {
+        let err = self.render(err, Some(method), Some(&cx.route));
         self.renderer.observe(&err, cx);
         sink.reply(
-            Reply::error(&err),
+            self.error_reply(&err),
             HeaderMap::new(),
             self.options.write_content_length,
         )
@@ -689,10 +728,10 @@ impl<D: Dispatcher> Inner<D> {
     /// Renders and writes a failure from before a call existed — routing,
     /// binding, negotiation. There is no completion phase for these, as in Go:
     /// no method was reached.
-    async fn reject(&self, sink: &mut Sink, err: Error) {
-        let err = self.render(Box::new(err), None);
+    async fn reject(&self, sink: &mut Sink, err: Error, method: Option<&MethodInfo>) {
+        let err = self.render(Box::new(err), method, None);
         sink.reply(
-            Reply::error(&err),
+            self.error_reply(&err),
             HeaderMap::new(),
             self.options.write_content_length,
         )

@@ -12,4 +12,5 @@
 mod fixtures;
 mod pipeline;
 mod query;
+mod status;
 mod streaming;

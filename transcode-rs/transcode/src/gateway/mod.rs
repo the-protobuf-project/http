@@ -44,6 +44,7 @@ mod dispatch;
 mod pipeline;
 mod query;
 mod reply;
+mod status;
 mod stream;
 
 #[cfg(test)]
@@ -55,4 +56,5 @@ pub use dispatch::Dispatcher;
 pub use pipeline::{Gateway, GatewayBuilder};
 pub use query::{PARAM_ALT, PARAM_FIELDS, PARAM_PRETTY_PRINT, Query};
 pub use reply::Reply;
+pub use status::{CallStatus, call_status};
 pub use stream::Stream;

@@ -29,6 +29,9 @@ pub struct Error {
     /// Headers the failure carries directly, such as `Allow` on a `405`.
     /// Headers derived from details are added by [`Error::headers`].
     pub extra_headers: HeaderMap,
+
+    /// Whether [`Error::with_http`] named the status (README 5.2, rule 1).
+    pub(crate) http_named: bool,
 }
 
 impl Error {
@@ -40,14 +43,26 @@ impl Error {
             message: message.into(),
             details: Vec::new(),
             extra_headers: HeaderMap::new(),
+            http_named: false,
         }
     }
 
     /// Overrides the HTTP status, for the narrow cases where the canonical
     /// mapping is not the most accurate answer.
+    ///
+    /// A status named here beats every override of `http.yaml` (README 5.2),
+    /// except one below `400` or above `599`, which the gateway ignores and
+    /// logs on a failed call.
     pub fn with_http(mut self, status: StatusCode) -> Self {
         self.http = status;
+        self.http_named = true;
         self
+    }
+
+    /// Whether the status was named in code: through [`Error::with_http`], or
+    /// by assigning `http` a value other than the code's default.
+    pub(crate) fn names_http(&self) -> bool {
+        self.http_named || self.http != self.code.status_code()
     }
 
     /// Appends one detail.

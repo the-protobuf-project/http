@@ -260,13 +260,17 @@ impl<'a> Call<'a> {
         )
     }
 
-    /// A `200` carrying the message.
+    /// A reply carrying the message, with no status named: the method's
+    /// `success` override applies, else `200` (README 5.2). Use
+    /// [`Call::reply`] to name a status.
     ///
     /// # Errors
     ///
     /// A 500 when the codec fails.
     pub fn ok<M: Payload>(&self, message: &M) -> Result<Reply> {
-        self.reply(StatusCode::OK, message)
+        let mut reply = self.reply(StatusCode::OK, message)?;
+        reply.named = false;
+        Ok(reply)
     }
 
     /// An AIP-133 `201 Created` carrying the message and its `Location`.
