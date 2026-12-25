@@ -5,7 +5,7 @@ package music
 import (
 	"sync"
 
-	"github.com/the-protobuf-project/http/examples/music-go/routes"
+	"github.com/the-protobuf-project/transcode/examples/music-go/routes"
 )
 
 // Domain returns the API's error domain, which the generated table holds.

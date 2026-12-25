@@ -1,7 +1,7 @@
 // Package route executes a compiled route table.
 //
 // There is no parser here. A google.api.http template is parsed and compiled by
-// protoc-gen-http at build time; what reaches the runtime is the flattened
+// protoc-gen-transcode at build time; what reaches the runtime is the flattened
 // result — a positional sequence of [Match] segments plus the [Capture] spans
 // that slice values out of a matched path. Matching is a positional walk with
 // no backtracking, because the compiler guarantees a "**" can only appear last.

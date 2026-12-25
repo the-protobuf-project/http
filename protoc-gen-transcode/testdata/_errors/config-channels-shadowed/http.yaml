@@ -1,0 +1,3 @@
+version: 1
+websocket:
+  channels: /v1/chat

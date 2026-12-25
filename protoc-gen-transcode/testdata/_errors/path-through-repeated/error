@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/{items.name}): path variable "items.name": field "items" is repeated, so "items.name" cannot be reached through it
+protoc exit=1

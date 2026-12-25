@@ -1,0 +1,2 @@
+--http_out: required option "domain" is missing — add opt: [domain=your.api.host] to your buf.gen.yaml plugin entry. It is stamped into every error response and cannot be derived from the protos
+protoc exit=1

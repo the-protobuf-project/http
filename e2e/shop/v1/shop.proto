@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package shop.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/shop/v1;shopv1";
+
+// Sells things.
+service ShopService {
+  // Gets an item.
+  rpc GetItem(GetItemRequest) returns (Item) {
+    option (google.api.http) = {get: "/v1/{name=items/*}"};
+  }
+
+  // Lists items.
+  rpc ListItems(ListItemsRequest) returns (ListItemsResponse) {
+    option (google.api.http) = {get: "/v1/items"};
+  }
+
+  // Creates an item.
+  rpc CreateItem(CreateItemRequest) returns (Item) {
+    option (google.api.http) = {
+      post: "/v1/items"
+      body: "item"
+    };
+  }
+}
+
+// An item.
+message Item {
+  // The name of the item, items/{item}.
+  string name = 1;
+  // What the item is called.
+  string title = 2;
+}
+
+// The request of GetItem.
+message GetItemRequest {
+  // The name of the item.
+  string name = 1;
+}
+
+// The request of ListItems.
+message ListItemsRequest {
+  // The most items to return.
+  int32 page_size = 1;
+}
+
+// The response of ListItems.
+message ListItemsResponse {
+  // The items.
+  repeated Item items = 1;
+}
+
+// The request of CreateItem.
+message CreateItemRequest {
+  // The item to create.
+  Item item = 1;
+}

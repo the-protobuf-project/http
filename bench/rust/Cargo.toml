@@ -1,0 +1,20 @@
+[package]
+name = "transcode-bench"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Its own workspace, so the benchmark's dependencies are nobody else's.
+[workspace]
+
+[dependencies]
+transcode = { path = "../../transcode-rs/transcode", features = ["websocket"] }
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = "0.30.0"
+futures-util = { version = "0.3", features = ["sink"] }
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["server", "tokio"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

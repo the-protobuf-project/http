@@ -1,7 +1,7 @@
 //! The catalog's HTTP surface: the generated tables, served by a
 //! [`transcode::Gateway`] whose dispatcher calls the catalog.
 //!
-//! The dispatcher is what `protoc-gen-http` will emit beside the tables.
+//! The dispatcher is what `protoc-gen-transcode` will emit beside the tables.
 //! Writing it by hand first fixes the shape the generator has to produce. It is
 //! the same shape as the Go example's `Service.Dispatch`: a switch on the
 //! handler index, one function per method.
@@ -15,22 +15,27 @@
 //!                                                  encode ─► 406 / 500
 //! ```
 
-use crate::generated::{CODECS, DOMAIN, METHODS, Method, ROUTES};
+use crate::generated::{
+    CHANNEL_PATH, CLOSE_CODES, CODECS, DOMAIN, METHODS, Method, ROUTES, STATUS_HEADERS, STATUSES,
+};
 use crate::store::Catalog;
 use http::{Request, Response};
 use std::sync::Arc;
 use transcode::codec::CodecRegistry;
 use transcode::error::{Error, Result};
-use transcode::gateway::{Call, Dispatcher, Gateway, GatewayBody, GatewayBuilder, Reply, Stream};
-use transcode::route::RouteTable;
+use transcode::gateway::{
+    Call, Dispatcher, Duplex, Gateway, GatewayBody, GatewayBuilder, Reply, Stream,
+};
+use transcode::route::{MethodInfo, RouteTable};
 
 mod artists;
 mod call;
+mod import;
 mod tracks;
 mod watch;
 
 pub use call::CallExt;
-pub use watch::FAIL_AFTER;
+pub use watch::{FAIL_AFTER, FAIL_CODE};
 
 /// Serves resolved calls from the catalog.
 #[derive(Debug)]
@@ -71,7 +76,7 @@ impl Dispatcher for Service {
             Method::UpdateTrack => tracks::update(catalog, call),
             Method::DeleteTrack => tracks::delete(catalog, call),
             Method::WithdrawTrack => tracks::withdraw(catalog, call),
-            Method::WatchTracks => Err(Self::mismatch(call)),
+            Method::WatchTracks | Method::ImportTracks => Err(Self::mismatch(call)),
         }
     }
 
@@ -79,6 +84,26 @@ impl Dispatcher for Service {
         match Method::from_handler(call.handler()) {
             Method::WatchTracks => watch::watch(&self.catalog, call, out).await,
             _ => Err(Self::mismatch(call)),
+        }
+    }
+
+    async fn dispatch_duplex(&self, call: &Call<'_>, conn: &mut Duplex<'_>) -> Result<()> {
+        match Method::from_handler(call.handler()) {
+            Method::ImportTracks => import::import(&self.catalog, call, conn).await,
+            _ => Err(Self::mismatch(call)),
+        }
+    }
+
+    fn supports_websocket(&self, _: &MethodInfo) -> bool {
+        true
+    }
+
+    /// Refuses a bad query parameter before the `101`, with its own HTTP
+    /// status.
+    fn preflight(&self, call: &Call<'_>) -> Result<()> {
+        match Method::from_handler(call.handler()) {
+            Method::WatchTracks => watch::failure(call).map(|_| ()),
+            _ => call.reject_unknown_query(&[]),
         }
     }
 }
@@ -101,7 +126,10 @@ impl Handler {
     #[must_use]
     pub fn builder(catalog: Arc<Catalog>) -> GatewayBuilder<Service> {
         Gateway::builder(
-            RouteTable::with_methods(ROUTES, METHODS),
+            RouteTable::with_methods(ROUTES, METHODS)
+                .with_statuses(STATUSES, STATUS_HEADERS)
+                .with_close_codes(CLOSE_CODES)
+                .with_channels(CHANNEL_PATH),
             CodecRegistry::new(CODECS),
             Service::new(catalog),
             DOMAIN,

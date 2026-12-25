@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package t.sbidi.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/sbidi/v1;sbidiv1";
+
+message Payload { string text = 1; }
+message Line { string room = 1; Payload payload = 2; }
+
+service Chat {
+  // Bidirectional: the HTTP method of the rule need not be GET (README 6.4.2).
+  rpc Talk(stream Line) returns (stream Line) {
+    option (google.api.http) = {
+      post: "/v1/{room=rooms/*}:talk"
+      body: "*"
+      additional_bindings { get: "/v1/{room=rooms/*}/live" body: "payload" }
+    };
+  }
+}

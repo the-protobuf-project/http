@@ -22,6 +22,16 @@
 //! let app = axum::Router::new().fallback_service(gateway);
 //! ```
 //!
+//! # WebSocket
+//!
+//! With the `websocket` feature, an upgrade request to a streaming method is
+//! answered with `101` and served as README §6.4 says. The connection must be
+//! served with upgrades enabled, as hyper's `serve_connection(..)` followed by
+//! `.with_upgrades()` does (axum's `serve` does it already); without that
+//! the gateway answers `501 WEBSOCKET_UNAVAILABLE` and never a `101`. Without
+//! the feature a client-streaming or bidirectional method answers `426` and
+//! an upgrade request `501 WEBSOCKET_NOT_BUILT`, and nothing is spawned.
+//!
 //! # Calling a gRPC service
 //!
 //! A dispatcher usually calls a tonic service in-process. [`Call::request`]
@@ -41,10 +51,16 @@
 mod body;
 mod call;
 mod dispatch;
+mod duplex;
+mod gate;
 mod pipeline;
 mod query;
 mod reply;
+mod status;
 mod stream;
+mod upgrade;
+#[cfg(feature = "websocket")]
+mod websocket;
 
 #[cfg(test)]
 mod tests;
@@ -52,7 +68,12 @@ mod tests;
 pub use body::{GatewayBody, TruncatedStream};
 pub use call::Call;
 pub use dispatch::Dispatcher;
+pub use duplex::{Duplex, Receiver, Sender};
 pub use pipeline::{Gateway, GatewayBuilder};
 pub use query::{PARAM_ALT, PARAM_FIELDS, PARAM_PRETTY_PRINT, Query};
 pub use reply::Reply;
+pub use status::{CallStatus, call_status};
 pub use stream::Stream;
+#[cfg(feature = "websocket")]
+#[cfg_attr(docsrs, doc(cfg(feature = "websocket")))]
+pub use websocket::WebSocketOptions;

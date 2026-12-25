@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // Limiter decides whether a call is within its quota.

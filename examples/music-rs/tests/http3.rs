@@ -54,15 +54,19 @@ impl rustls::client::danger::ServerCertVerifier for TrustOne {
     }
 
     fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
-        rustls::crypto::ring::default_provider()
-            .signature_verification_algorithms
-            .supported_schemes()
+        ring().signature_verification_algorithms.supported_schemes()
     }
+}
+
+/// ring, as the example server uses it (see its `main`).
+#[allow(deprecated)]
+fn ring() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
 }
 
 #[tokio::test]
 async fn http3_and_http1_return_identical_bodies() {
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    let _ = ring().install_default();
 
     let handler = Handler::new(Arc::new(Catalog::seeded()));
     let cert = serve::cert::generate().expect("certificate");

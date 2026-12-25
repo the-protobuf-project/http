@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/{nme}): path variable "nme": message t.v1.Req has no field "nme"
+protoc exit=1

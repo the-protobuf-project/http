@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package t.dirparam.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/dirparam/v1;dirparamv1";
+
+message M { string name = 1; }
+
+service Dir {
+  rpc GetM(M) returns (M) {
+    option (google.api.http) = { get: "/v1/{name=ms/*}" };
+  }
+}

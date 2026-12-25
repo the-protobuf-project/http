@@ -1,0 +1,4 @@
+--http_out: t.v1.S.M: binding 1 (GET /v1/{name): invalid path template: expected "}" to close the variable
+	/v1/{name
+	         ^
+protoc exit=1

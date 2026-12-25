@@ -1,0 +1,3 @@
+version: 1
+status:
+  http: { FAILED_PRECONDITION: 412, ALREADY_EXISTS: 422 }

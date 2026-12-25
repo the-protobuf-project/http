@@ -1,4 +1,4 @@
-//! A three-method API, written in the form `protoc-gen-http` emits, and a
+//! A three-method API, written in the form `protoc-gen-transcode` emits, and a
 //! dispatcher that serves it from memory.
 
 use crate::codec::{CodecEntry, CodecRegistry, Framing};
@@ -38,6 +38,7 @@ pub static ROUTES: &[Route] = &[
         verb: "watch",
         captures: NONE,
         template: "/v1/artists:watch",
+        body: false,
         handler: WATCH_ARTISTS,
     },
     Route {
@@ -46,6 +47,7 @@ pub static ROUTES: &[Route] = &[
         verb: "",
         captures: CAP_NAME_1_3,
         template: "/v1/{name=artists/*}",
+        body: false,
         handler: GET_ARTIST,
     },
     Route {
@@ -54,6 +56,7 @@ pub static ROUTES: &[Route] = &[
         verb: "",
         captures: NONE,
         template: "/v1/artists",
+        body: true,
         handler: CREATE_ARTIST,
     },
 ];
@@ -66,6 +69,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Get,
         mutating: false,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "CreateArtist",
@@ -74,6 +80,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Create,
         mutating: true,
         server_stream: false,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
     MethodInfo {
         name: "WatchArtists",
@@ -82,6 +91,9 @@ pub static METHODS: &[MethodInfo] = &[
         pattern: MethodPattern::Custom,
         mutating: false,
         server_stream: true,
+        client_stream: false,
+        success: 0,
+        status: 0,
     },
 ];
 

@@ -2,7 +2,7 @@
 
 Build-time integration for [`transcode`](../transcode).
 
-A `build.rs` shim that invokes `protoc-gen-http` beside `tonic-build` and wires
+A `build.rs` shim that invokes `protoc-gen-transcode` beside `tonic-build` and wires
 the generated route tables into your crate.
 
 The generator itself is Go, because that is where the protobuf ecosystem lives:

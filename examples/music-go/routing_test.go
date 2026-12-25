@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/the-protobuf-project/http/examples/music-go"
+	"github.com/the-protobuf-project/transcode/examples/music-go"
 )
 
 func TestMultiSegmentCaptureBinds(t *testing.T) {

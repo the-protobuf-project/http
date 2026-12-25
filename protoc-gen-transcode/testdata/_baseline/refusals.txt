@@ -1,0 +1,65 @@
+# inputs the old plugin cannot run, under protoc (and buf for the optional one)
+
+## edition2023: protoc -I proto --plugin=protoc-gen-http=BIN --http_opt=domain=example.com,lang=go --http_out=OUT t/v1/t.proto
+| t/v1/t.proto: is an editions file, but code generator protoc-gen-http hasn't been updated to support editions yet.  Please ask the owner of this code generator to add support or switch back to proto2/proto3.
+| 
+| See https://protobuf.dev/editions/overview/ for more information.--http_out: 
+| protoc exit=1
+outputs:
+  (none)
+
+## edition2024: protoc -I proto --plugin=protoc-gen-http=BIN --http_opt=domain=example.com,lang=go --http_out=OUT t/v1/t.proto
+| t/v1/t.proto: is an editions file, but code generator protoc-gen-http hasn't been updated to support editions yet.  Please ask the owner of this code generator to add support or switch back to proto2/proto3.
+| 
+| See https://protobuf.dev/editions/overview/ for more information.--http_out: 
+| protoc exit=1
+outputs:
+  (none)
+
+## proto3-optional: protoc -I proto --plugin=protoc-gen-http=BIN --http_opt=domain=example.com,lang=go --http_out=OUT t/v1/t.proto
+| t/v1/t.proto: is a proto3 file that contains optional fields, but code generator protoc-gen-http hasn't been updated to support optional fields in proto3. Please ask the owner of this code generator to support proto3 optional.
+| --http_out: 
+| protoc exit=1
+outputs:
+  (none)
+
+## proto3-optional: buf generate --output OUT (buf.gen.yaml: local protoc-gen-http, opt domain and lang=go)
+| WARN	plugin "protoc-gen-http" does not support required features.
+|   Feature "proto3 optional" is required by 1 file(s):
+|     t/v1/t.proto
+| buf exit=0
+outputs:
+  c1d72b695866ef3184b08dec261e7fc70d49e834c852eeec46a305e17679b633  ./gen/matches.go
+  ec5ce4c9c6e6f155c21eaf52fb6cf55ba518f62fcdd85524abc985f115e8d20a  ./gen/routes.go
+  2e8176e2422001b31a5c3d0fee735f620980293e7a3e962d71d362409ced60ba  ./gen/tables.go
+
+# Messages that exist in the old code but cannot be reached, or are reached without an error.
+# Each was checked against the protokit v1.4.3 source and, where marked "ran", against the old binary.
+
+service/resolve.go "no message to resolve against"
+  unreachable: the request and response messages are always set before a path is resolved.
+service/resolve.go "empty field path"
+  unreachable: the template parser requires at least one identifier in every variable.
+service/body.go "response_body %q: the response message is not resolvable"
+  unreachable: responseMessage is assigned before bindResponseBody runs (binding_build.go).
+service/httprule Compile
+  has no error return path in v1.4.3: nothing to capture.
+service/resource.go "resource pattern ..." (eight messages)
+  not in scope (google.api.resource is not read by the HTTP binding build); not run.
+plugin/ir/model.go and plugin/target/*/target.go "requires plugin (protoc) mode"
+  unreachable: the plugin always runs under protoc.
+plugin/target/{golang,rust}/view.go "has bindings but no handler index", render.go "emitted invalid Go"
+  internal invariants; no input found that reaches them; not run.
+proto2 group field as a body (ran: protoc exit=0)
+  not an error: a group is a message kind, so "body: result" is accepted and output is written.
+proto2 group field as a path variable (ran)
+  the ordinary unbindable-message error; case _errors/path-group-proto2.
+GET /v1/{name} and POST /v1/{id} in two methods (ran: exit=0)
+  not ambiguous: different HTTP methods; no error and no diagnostic.
+Path literals that are not identifiers (ran, GET one method each, lang=go and lang=rust)
+  go refuses "/v1/body-json", "/v1/a.b", "/v1/a~b" and "/v1/{name=book-shelves/*}": the match variable name is the
+  literals joined and capitalised ("matchBody-json"), never sanitised; cases _errors/target-go-*.
+  go accepts "/v1/2fa", "/v1/snake_case", "/v1/UPPER", "/v1/type", "/v1/fn", "/v1/books:batch-get" (the verb is not
+  part of the name).
+  rust accepts all ten, but emits invalid Rust for the hyphen, dot and tilde ones ("M_BODY-JSON", "M_A.B", "M_A~B",
+  "M_BOOK-SHELVES_ANY"); case literals_rust. rustfmt --edition 2024 --check fails on the golden.

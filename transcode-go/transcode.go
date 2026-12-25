@@ -5,10 +5,11 @@ package transcode
 import (
 	"net/http"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/codec"
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/codec"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
 // Dispatcher serves a resolved unary call. Generated code implements it by
@@ -30,6 +31,31 @@ type StreamDispatcher interface {
 	// DispatchStream serves one streaming call, writing messages through the
 	// stream and returning the failure that ended it, if any.
 	DispatchStream(call *Call, out *Stream) error
+}
+
+// DuplexDispatcher serves a resolved call that receives a stream of messages:
+// a client-streaming or a bidirectional method, served over WebSocket only
+// (README 6.4).
+//
+// Optional: a dispatcher without it answers such a call with UNIMPLEMENTED,
+// before the upgrade. A server-streaming method needs only [StreamDispatcher],
+// over HTTP and over WebSocket alike.
+type DuplexDispatcher interface {
+	// DispatchDuplex serves one call. It reads request messages with
+	// [Duplex.Recv], writes response messages with [Duplex.Send], and returns
+	// the failure that ends the call, or nil for OK.
+	DispatchDuplex(call *Call, conn *Duplex) error
+}
+
+// UpgradeBinder is optional on a dispatcher: it checks the URL-bound part of a
+// streaming call before the 101, so that a failure keeps its real HTTP status
+// (README 6.4.3 step 5). Without it nothing is checked until the call is open,
+// and a bad query parameter arrives as a status frame.
+type UpgradeBinder interface {
+	// BindUpgrade checks the captures and query parameters of call, and, for a
+	// server-streaming rule without a body, validates the whole request. The
+	// error is rendered as the answer to the upgrade request.
+	BindUpgrade(call *Call) error
 }
 
 // Handler serves a generated route table over HTTP.
@@ -68,6 +94,9 @@ type Handler struct {
 
 	// options are the tunables a deployment sets.
 	options Options
+
+	// sockets are the open WebSocket calls, for [Handler.Shutdown].
+	sockets socketSet
 }
 
 // New builds a handler.
@@ -128,22 +157,48 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// genuine three-segment one.
 	path := r.URL.EscapedPath()
 
-	resolved := h.table.Resolve(r.Method, path)
-	switch resolved.Outcome {
-	case route.NotFound:
-		h.renderError(w, apierr.RouteNotFound(path, h.domain))
+	if h.isChannelPath(path) {
+		h.serveChannelPath(w, r)
 		return
-	case route.MethodNotAllowed:
-		h.renderError(w, apierr.MethodNotAllowed(r.Method, resolved.Allow, h.domain))
+	}
+	if ws.IsUpgrade(r.Header) {
+		h.serveUpgrade(w, r, path)
+		return
+	}
+
+	resolved := h.table.Resolve(r.Method, path)
+	if h.routeFailed(w, r, &resolved, path) {
+		return
+	}
+	// A method that takes a stream of requests has no plain HTTP form
+	// (README 6.4.2).
+	if method, ok := h.table.Method(resolved.Route.Handler); ok && method.ClientStream {
+		h.reportFailure(w, apierr.UpgradeRequired(r.ProtoMajor >= 2, h.domain, method.FullName), resolved.Route.Handler)
 		return
 	}
 
 	call, err := h.newCall(r, &resolved)
 	if err != nil {
-		h.renderError(w, err)
+		// A method is chosen, so the gateway's binding and validation failures
+		// follow its status table; one naming its own status keeps it.
+		h.reportFailure(w, err, resolved.Route.Handler)
 		return
 	}
 	h.serve(w, call)
+}
+
+// routeFailed renders a routing failure (README 1.5), reporting whether there
+// was one.
+func (h *Handler) routeFailed(w http.ResponseWriter, r *http.Request, resolved *route.Resolution, path string) bool {
+	switch resolved.Outcome {
+	case route.NotFound:
+		h.renderError(w, apierr.RouteNotFound(path, h.domain))
+		return true
+	case route.MethodNotAllowed:
+		h.renderError(w, apierr.MethodNotAllowed(r.Method, resolved.Allow, h.domain))
+		return true
+	}
+	return false
 }
 
 // serve runs the middleware phases around one resolved call.
@@ -160,13 +215,11 @@ func (h *Handler) serve(w http.ResponseWriter, call *Call) {
 	defer func() { h.runComplete(cx, selected, outcomeOf(reply, failure)) }()
 
 	if err := h.runRoute(call.cx, selected); err != nil {
-		failure = h.asAPIError(err)
-		errorReply(failure).Write(w)
+		failure = h.reportFailure(w, err, call.Handler)
 		return
 	}
 	if err := runRequest(cx, selected); err != nil {
-		failure = h.asAPIError(err)
-		errorReply(failure).Write(w)
+		failure = h.reportFailure(w, err, call.Handler)
 		return
 	}
 
@@ -185,17 +238,20 @@ func (h *Handler) serve(w http.ResponseWriter, call *Call) {
 func (h *Handler) serveUnary(w http.ResponseWriter, call *Call, cx *middleware.CallCx, selected middleware.Selected) (*Reply, *apierr.Error) {
 	reply, err := h.dispatch.Dispatch(call)
 	if err != nil {
-		failure := h.asAPIError(err)
-		errorReply(failure).Write(w)
-		return nil, failure
+		return nil, h.reportFailure(w, err, call.Handler)
 	}
 
+	// The handler's status when it named one, else the method's. Resolved
+	// before the response phase so a hook sees the status that will be written.
+	reply.Status = h.successStatus(call.Method, reply.Status)
 	if err := runResponse(cx, selected, reply); err != nil {
-		failure := h.asAPIError(err)
-		errorReply(failure).Write(w)
-		return nil, failure
+		return nil, h.reportFailure(w, err, call.Handler)
 	}
 
+	if reply.Header == nil {
+		reply.Header = http.Header{}
+	}
+	h.stampStatus(reply.Header, apierr.OK)
 	reply.Write(w)
 	return reply, nil
 }

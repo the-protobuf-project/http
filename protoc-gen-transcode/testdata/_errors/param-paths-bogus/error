@@ -1,0 +1,3 @@
+protoc-gen-http: unknown path type "bogus": want "import" or "source_relative"
+--http_out: protoc-gen-http: Plugin failed with status code 1.
+protoc exit=1

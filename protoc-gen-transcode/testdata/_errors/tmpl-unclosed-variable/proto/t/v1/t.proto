@@ -1,0 +1,40 @@
+syntax = "proto3";
+
+package t.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/t/v1;tv1";
+
+service S {
+  rpc M(Req) returns (Res) {
+    option (google.api.http) = {
+      get: "/v1/{name=books/*"
+    };
+  }
+}
+
+message Req {
+  string name = 1;
+  string id = 2;
+  repeated string tags = 3;
+  int32 count = 4;
+  Inner inner = 5;
+  repeated Inner items = 6;
+  map<string, string> labels = 7;
+  Kind kind = 8;
+  string scalar_ = 9;
+}
+
+message Inner {
+  string name = 1;
+}
+
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+}
+
+message Res {
+  string id = 1;
+  repeated string tags = 2;
+}

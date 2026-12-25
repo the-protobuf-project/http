@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-unknown-key-top/http.yaml: key statuses: value a mapping: unknown key (have: version, status, websocket)
+protoc exit=1

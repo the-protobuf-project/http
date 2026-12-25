@@ -1,0 +1,19 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "bind",
+    srcs = [
+        "body.go",
+        "fields.go",
+        "kinds.go",
+        "params.go",
+        "rules.go",
+    ],
+    importpath = "github.com/the-protobuf-project/transcode/protoc-gen-transcode/internal/bind",
+    visibility = ["//protoc-gen-transcode:__subpackages__"],
+    deps = [
+        "//protoc-gen-transcode/internal/httprule",
+        "//protoc-gen-transcode/internal/model",
+        "@tpp_kiln.abi//go/irv1",
+    ],
+)

@@ -1,0 +1,11 @@
+# Copyright 2026 The Protobuf Project authors.
+# SPDX-License-Identifier: Apache-2.0
+
+version: v2
+plugins:
+  - local: ../../target/protoc-gen-transcode
+    out: ../go/routes
+    opt: [domain=bench.example.com, lang=go, package=routes, config=http.yaml]
+  - local: ../../target/protoc-gen-transcode
+    out: ../rust/src/generated
+    opt: [domain=bench.example.com, lang=rust, config=http.yaml]

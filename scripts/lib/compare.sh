@@ -52,9 +52,15 @@ fetch() {
   body="$(mktemp)"
   curl -s -D "$headers" -o "$body" "$@" || true
 
+  # The status line without its reason phrase, which is advisory (RFC 9112 4) and
+  # which neither HTTP library has for 499; then the headers, sorted, since the
+  # order of different fields means nothing (RFC 9110 5.3).
+  head -n1 "$headers" | tr -d '\r' | cut -d' ' -f1,2
   perl -pe 's/^([A-Za-z0-9-]+):/lc($1).":"/e' <"$headers" \
+    | tail -n +2 \
     | grep -viE '^(date|content-length):' \
-    | tr -d '\r'
+    | tr -d '\r' \
+    | sort
   # A body that is not JSON is compared as it arrived: an empty 204, or a
   # framing whose bytes are the point.
   jq -S . <"$body" 2>/dev/null || cat "$body"

@@ -119,8 +119,8 @@ pub enum Termination {
 
     /// The stream failed after committing. The status line is spent.
     ///
-    /// The transport must write `frame`, send `trailers`, and then terminate
-    /// the body **abnormally** — `RST_STREAM` with `INTERNAL_ERROR` on HTTP/2
+    /// The transport must write `frame` and then terminate the body
+    /// **abnormally** — `RST_STREAM` with `INTERNAL_ERROR` on HTTP/2
     /// and HTTP/3, or closing without the terminating zero-length chunk on
     /// HTTP/1.1.
     ///
@@ -129,7 +129,9 @@ pub enum Termination {
     Truncate {
         /// The in-band error frame, written before truncating.
         frame: Vec<u8>,
-        /// The trailers describing the failure.
+        /// The trailers describing the failure. They are not written: a
+        /// trailers frame would end the body cleanly, so they exist for
+        /// the operator and for transports that can carry them.
         trailers: TrailerSet,
         /// The failure, for the operator's log. The client's view of it is
         /// necessarily degraded, so the server's must not be.

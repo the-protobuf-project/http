@@ -1,0 +1,1 @@
+domain=music.example.com,lang=rust,config=testdata/status_http_method_rust/http.yaml

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/codec"
-	"github.com/the-protobuf-project/http/transcode-go/stream"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/codec"
+	"github.com/the-protobuf-project/transcode/transcode-go/stream"
 )
 
 // encodeError renders an envelope, standing in for the negotiated codec.

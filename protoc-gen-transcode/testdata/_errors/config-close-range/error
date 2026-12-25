@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-close-range/http.yaml: key status.websocket.UNAVAILABLE: value 5000: outside 4000-4999, RFC 6455 7.4.2 leaves only 4000-4999 to private use
+protoc exit=1

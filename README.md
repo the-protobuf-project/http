@@ -1,4 +1,4 @@
-# http
+# transcode
 
 An AIP-native HTTP/JSON surface for gRPC services, generated from
 `google.api.http` annotations. One generator, several runtimes, and an OpenAPI
@@ -12,12 +12,15 @@ never reporting a failed RPC as a `200`.
 **Status: in development.** The Rust and Go runtimes and both codegen targets
 work end to end, against the same route table generated from the same protos.
 The OpenAPI target is not built yet, and the Python runtime is deferred.
+`protoc-gen-transcode` is a [kiln](https://github.com/the-protobuf-project/kiln)
+plugin and needs kiln 0.4.2 or newer installed when it runs.
 
 ## Contents
 
 - [Why not grpc-gateway](#why-not-grpc-gateway)
 - [Install](#install)
 - [Quick start](#quick-start)
+- [Changes from v0.2.2](#changes-from-v022)
 - [Repository layout](#repository-layout)
 - [Building from a clean checkout](#building-from-a-clean-checkout)
 - [Architecture](#architecture)
@@ -64,19 +67,37 @@ and a decade of edge cases found the hard way.
 
 ```sh
 # Homebrew (macOS / Linux)
-brew install --cask the-protobuf-project/tap/protoc-gen-http
+brew install --cask the-protobuf-project/tap/protoc-gen-transcode
 
 # Or a prebuilt binary (linux / darwin / windows) from the Releases page,
 # unpacked onto your PATH
 
 # Or build it with Go
-go install github.com/the-protobuf-project/http/plugin/cmd/protoc-gen-http@latest
+go install github.com/the-protobuf-project/transcode/protoc-gen-transcode@latest
 ```
+
+`protoc-gen-transcode` is a kiln plugin. It reads the API graph and the facts from
+kiln, so **kiln 0.4.2 or newer must be installed when it runs**, under kiln,
+under protoc and under buf:
+
+```sh
+brew install --cask the-protobuf-project/tap/kiln
+```
+
+kiln is found through `KILN`, then `PATH`. Without it protoc says:
+
+```text
+--transcode_out: this plugin reads the API graph and facts from kiln, which is not installed: install it ("brew install --cask the-protobuf-project/tap/kiln", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
+```
+
+The parameters (`domain` is required; `lang` is `rust` or `go`) are in
+[its README](protoc-gen-transcode/README.md). The runtimes, `transcode-go` and
+`transcode-rs`, depend on neither kiln nor the plugin.
 
 ## Quick start
 
 ```sh
-just gen              # build the plugin, generate both examples' tables
+just gen              # build the plugin, generate both examples' tables (needs kiln)
 just ci               # protos, Rust, Go, the generator, and a staleness check
 
 just run-go           # the Go example on http://127.0.0.1:8080
@@ -103,25 +124,74 @@ curl -i  http://127.0.0.1:8080/v1/artists/nobody                # 404 with an AI
 curl -i 'http://127.0.0.1:8080/v1/artists/nobody/tracks:watch'  # 404, not a 200 with an error chunk
 ```
 
+## Changes from v0.2.2
+
+The next release renames the project and moves the generator onto kiln. What a
+user sees:
+
+- **New names.** Until v0.2.2 this repository was `the-protobuf-project/http`, its
+  plugin `protoc-gen-http` and its Bazel module `tpp_http`. To move:
+
+  | Was | Is |
+  | --- | --- |
+  | `protoc-gen-http`, in `buf.gen.yaml` too | `protoc-gen-transcode` |
+  | `--http_out`, `--http_opt` | `--transcode_out`, `--transcode_opt` |
+  | `github.com/the-protobuf-project/http/transcode-go` | `github.com/the-protobuf-project/transcode/transcode-go` |
+  | `go install …/http/plugin/cmd/protoc-gen-http` | `go install github.com/the-protobuf-project/transcode/protoc-gen-transcode` |
+
+  The Rust crates are still `transcode` and `transcode-build`; only the address of
+  the repository changes. Regenerate after moving: the generated files import the
+  runtime by its new path. `http.yaml` and the generated `http` and `websocket`
+  files keep their names.
+
+- **kiln is required** where the plugin runs (0.4.2 or newer), also under protoc
+  and buf; see [Install](#install). The plugin is the package
+  `./protoc-gen-transcode` of the root Go module.
+- **Editions 2023 and 2024 and proto3 `optional`** are supported. v0.2.2 was
+  refused by protoc for them.
+- **Method class and `mutating` come from kiln's facts** (`aip.method_class`,
+  `aip.read_only`), not from a guess at the method name. In the baseline cases
+  16 methods that the old plugin classed by their name prefix (`Get`, `List`,
+  `Create`, `BatchGet` and so on) are now `Custom` where kiln's facts say so,
+  and `mutating` changes for 3. The Rust and Go tables change in those lines
+  and nowhere else; the list, line by line, is
+  [`ACCEPTED`](protoc-gen-transcode/testdata/_baseline/ACCEPTED).
+- **Parameters are the same**: `domain` (required), `lang` (default `rust`),
+  `dir`, `package`; `strict` is accepted and has no effect, as before.
+  `go_package` is no longer needed, and `paths`, `module`, `annotate_code`
+  and `M...` are accepted and ignored.
+- **Not reported any more**: the `[aip]` stderr line for a malformed resource
+  pattern, and a nested `additional_bindings`, because kiln's graph does not
+  carry them. `ACCEPTED` has the reasons.
+- **Bazel**: the module `tpp_transcode` offers the plugin, `http_compile` and the Go
+  runtime, on Bazel 8.x and 9.x.
+
+The runtimes `transcode-go` and `transcode-rs` are unchanged.
+
 ## Repository layout
 
 ```
-http/
+transcode/
   Cargo.toml            Rust workspace root
   Justfile              every task; `just` lists them
-  go.work               the four Go modules, so root-level commands resolve
+  go.work               the Go modules of the workspace, so root-level commands resolve
+  go.mod                the root module: the plugin, protoc-gen-transcode/
+  MODULE.bazel          the Bazel module tpp_transcode
 
   .github/workflows/    CI and release
+  docs/developing.md    building, testing and releasing the plugin
   scripts/
     conformance.sh      asks both runtimes the same questions
     lib/compare.sh      how two answers are compared
+    diff-baseline.sh, same-output.sh, check-lines.sh, runtime-deps.sh,
+    set-version.sh      the checks of the plugin and the release
 
-  plugin/               protoc-gen-http, the Go generator (its own module)
-    ir/                 the service IR as a protokit factory model
-    target/table/       the language-neutral route-table view, shared by targets
-    target/rust/        the Rust emitter
-    target/golang/      the Go emitter
-    cmd/protoc-gen-http/
+  protoc-gen-transcode/ the generator, a kiln plugin (package of the root module)
+    httpcmd/            parameters, the request, the version
+    internal/           graph, build, model, bind, httprule, table, golang, rust
+    testdata/           golden cases, and _baseline/ (what the old plugin wrote)
+
+  e2e/                  a Bazel module that uses tpp_transcode as a user would
 
   transcode-rs/
     transcode/          the Rust runtime, a tower::Service
@@ -133,33 +203,34 @@ http/
   examples/
     protobuf/           the AIP-annotated music protos, and buf config
     music-rs/           the Rust proof of concept
-      src/generated/    emitted by protoc-gen-http; do not edit
+      src/generated/    emitted by protoc-gen-transcode; do not edit
     music-go/           the Go proof of concept (its own module)
       gen/              messages, emitted by protoc-gen-go; do not edit
-      routes/           the route table, emitted by protoc-gen-http; do not edit
+      routes/           the route table, emitted by protoc-gen-transcode; do not edit
 ```
 
 Neither example hand-writes its message types. `protoc-gen-go` emits them and
 `protojson` marshals them, so the JSON mapping in [§4.1](#41-json-mapping) comes
 from the protobuf runtime rather than from struct tags that only resemble it.
 
-The IR the generator builds lives in
-[protokit](https://github.com/the-protobuf-project/protokit), not here, so a
-second generator can consume it without depending on this repository.
+The IR the generator builds is the model in `protoc-gen-transcode/internal/model`,
+made from kiln's API graph and facts.
 
 ## Building from a clean checkout
 
 Everything builds from a clean checkout. The generator depends on
-[protokit](https://github.com/the-protobuf-project/protokit) `v1.3.0`, which is
-the release that carries the `service` package this project contributed.
+`github.com/the-protobuf-project/kiln/abi/go` (the version in `go.mod`) and,
+when it runs, on kiln itself; see [Install](#install). The tests need kiln
+too. [docs/developing.md](docs/developing.md) has the rest.
 
 ```sh
 cargo build --workspace --all-features   # the Rust runtime and example
 go build ./...                           # the generator, the Go runtime, the Go example
 ```
 
-`go.work` is committed. There are four Go modules here — the generator, the Go
-runtime, the Go example, and the plugin — and the workspace is what lets a
+`go.work` is committed. There are three Go modules in it — the root module (the
+generator), the Go runtime and the Go example (`e2e/` is a module of its own,
+outside it) — and the workspace is what lets a
 command from the repository root resolve all of them, so `just run-go` and
 `go test ./...` work without a per-module `cd`. Every member is inside this
 repository: a workspace applies the union of its members' `replace` directives
@@ -174,13 +245,14 @@ make a clean checkout fail.
 
 ```
 .proto  ─┐                                   ┌─► rust target    ──► transcode-rs
-         ├─► protoc-gen-http ──► Service IR ──┼─► go target      ──► transcode-go
-buf.yaml ┘      (Go, on protokit)             └─► openapi target ──► openapi.yaml
+         ├─► protoc-gen-transcode ──► Service IR ──┼─► go target      ──► transcode-go
+buf.yaml ┘      (Go, a kiln plugin)            └─► openapi target ──► openapi.yaml
 ```
 
-One frontend, several targets, one IR. The frontend is Go because that is where the
-protobuf ecosystem lives — `protogen`, the `google.api.*` extension types, buf,
-and api-linter. The runtimes serve requests and do no schema work at all.
+One frontend, several targets, one IR. The frontend is a Go plugin of kiln: kiln
+compiles the protos and sends the plugin the API graph and the facts, and the
+plugin turns them into one model that every target renders. The runtimes serve
+requests and do no schema work at all.
 
 The dividing line: **everything that requires understanding protobuf happens at
 build time; everything at runtime is table-driven.** A runtime never parses a
@@ -189,36 +261,25 @@ executes a route table and calls typed setters the generator emitted. That is
 what keeps several runtimes in different languages from disagreeing about what a
 request means — none of them decides.
 
-## Why protokit, and which parts
+## Why a kiln plugin
 
-protokit is the org's proto-frontend library. Worth being precise: **its
-original IR is a database IR** — `Database`, `Table`, `Column`, foreign keys,
-indexes. There was no service IR to inherit, so this project contributed one,
-and it shipped in protokit `v1.3.0` as `protokit/service`. What this repository
-reuses beyond it is the generic half: `factory` (`Source`/`Target`/`Registry`),
-`header`, `naming`, `templates`, `golden`, `manifest`, and
-`types.ClassifyField`.
-
-The IR lives there rather than here so a second generator — an MCP adapter over
-the same protos, say — can consume it without depending on this repository.
+kiln already compiles the protos, reports their errors and knows the AIP
+vocabulary, so the plugin does not read descriptors or guess what a method is.
+The class of a method (`aip.method_class`) and whether it mutates
+(`aip.read_only`) are kiln's facts. The plugin keeps what is its own: checking
+each `google.api.http` rule against the messages it binds, compiling the
+templates, rejecting an ambiguous route table, and rendering. The cost is that
+kiln must be installed where the plugin runs; see [Install](#install).
 
 ## The IR
 
-Codec-neutral, transport-neutral, language-neutral. Two properties are
-load-bearing:
-
-**`QueryParams` is computed, not discovered.** grpc-gateway walks fields
-reflectively at request time with a filter marking what the path and body
-already bound. `prost` has no reflection at all, and reaching for Go's would
-mean the runtime carrying a descriptor set it otherwise never needs, so the
-subtraction happens once, at build time, and every runtime receives an explicit
-list.
+The model in `protoc-gen-transcode/internal/model`: the services of the requested
+files, their methods (class, whether they mutate, whether they stream) and each
+method's bindings. It is codec-neutral, transport-neutral and language-neutral,
+and the Rust and Go renderers both read the one model, so they cannot describe
+different APIs.
 
 **`Route` is compiled, not a string.** See below.
-
-The IR also carries more than routing needs — validation rules, resource
-patterns, singular and plural names, per-binding response sets — because the
-OpenAPI target needs them and it reads the same IR.
 
 ## Routing
 
@@ -256,7 +317,8 @@ dominating, naming both and an example path that matches each.
 parameter into named ones.
 
 The cost, stated plainly: `transcode-build` is not a pure-cargo `build.rs`; it
-wraps the plugin binary. A future `prost-reflect` dynamic proxy would need a
+wraps the plugin binary, which needs kiln installed (see
+[Install](#install)). A future `prost-reflect` dynamic proxy would need a
 runtime parser, and that is a separate mode.
 
 ## Codecs
@@ -430,9 +492,9 @@ AIP-131 says `GetArtist` returns `Artist`, buf wants `GetArtistResponse`.
 
 | Decision | Choice | Why |
 | --- | --- | --- |
-| Codegen home | Go plugin on protokit | one frontend for four targets; the protobuf ecosystem is Go |
+| Codegen home | Go plugin of kiln | one frontend for several targets; kiln supplies the compiled protos and the AIP facts |
 | Template parsing | build time only; runtimes execute a compiled table | one grammar, and conflicts become compile errors |
-| IR home | `protokit/service` (v1.3.0) | a second generator — an MCP adapter, say — consumes it without depending on this repo |
+| IR home | `protoc-gen-transcode/internal/model` | built once from kiln's graph and facts, read by every renderer |
 | Go runtime name | `transcode`, not `gateway` | it names the job `google.api.http` and AIP-127 name, so the import path says what the code does; "gateway" names a topology, and is the project this one disagrees with |
 | JSON semantics | protojson, no deviations | a generated client and the gateway must agree exactly |
 | Error envelope | AIP-193 always | the convention the rest of the ecosystem reads |
@@ -441,7 +503,10 @@ AIP-131 says `GetArtist` returns `Artist`, buf wants `GetArtistResponse`.
 | Stream failure | error frame + trailers + abnormal termination | the only way a status-only client observes failure |
 | Unknown query params | rejected | a typo in an update call should not be a silent no-op |
 | Validation | on by default, four sources, gateway-side | no reason to forward a request known to be invalid |
-| Client/bidi streaming | build error, not a broken handler | HTTP transcoding has no honest mapping for it |
+| Client/bidi streaming | WebSocket only (HTTP/1.1 Upgrade); a plain HTTP request is refused at run time | HTTP has no honest mapping for a stream of requests, and a WebSocket carries both directions and ends with a status the gateway chooses |
+| Status overrides | per code, global or per method, from `http.yaml`, resolved at build time into both tables | the default table is AIP-193's and a deployment's may differ; one file keeps Go and Rust equal by construction |
+| gRPC status headers | `Grpc-Status` and `Grpc-Status-Name` on every unary response | once statuses are overridable, an HTTP status no longer says which code the service returned |
+| WebSocket close codes | `4000` plus the gRPC number | unlike HTTP statuses, no two codes collapse |
 
 ---
 
@@ -676,9 +741,110 @@ service returning none gets one synthesised.
 | `FAILED_PRECONDITION` | 400 | | `UNAUTHENTICATED` | 401 |
 | `RESOURCE_EXHAUSTED` | 429 | | | |
 
-`FAILED_PRECONDITION` maps to `400`, not `412`, per AIP-193. A gateway MAY
-promote it to `412` for an `If-Match` mismatch on an AIP-154 etag, the one case
-where the HTTP semantics genuinely coincide.
+The table is the default. Everything below changes it, or adds to it.
+
+**Overrides.** Any of the 16 error codes MAY be given another HTTP status, for
+every method or for one method (5.5). The status of a failed call is the first
+of:
+
+1. a status set in code on that one error (`WithHTTP` in Go, `with_http` in
+   Rust);
+2. the override for the method;
+3. the global override;
+4. the default table.
+
+A code with no override keeps its default, so all 17 codes are always defined
+and a lookup cannot miss. The envelope's `code` (5.1) is the status actually
+written. Where none is written — after a stream has committed (6.2), or in a
+WebSocket status frame (6.4.5) — it is the status the call would have had.
+
+An override applies to a failure that names no status of its own and arises
+after a method is chosen: an error the service returns, and the binding and
+validation failures of the gateway. It does not apply to a routing failure (1.2,
+1.5), which arises before any method is chosen, nor to a gateway failure that
+names its own status (`405`, `406`, `413`, `415`, and the `426` and `501` of
+6.4.2). A deployment that moves `INVALID_ARGUMENT` to `422` expects validation
+to move with it, and does not expect a missing route or a `415` to.
+
+**Success status.** Each method has one: the handler's, when the handler names
+one explicitly (for example `201` with a `Location`, or `202` for a pending
+Operation); otherwise the method's `success` override (5.5); otherwise the
+default of section 4. The handler wins because it knows what happened and a
+table does not. A `204` writes no body (RFC 9110 15.3.5: it cannot contain
+content).
+
+**Guard rails.** The generator refuses each of these with a build error that
+names the file, the key and the value. A setting that is silently ignored is
+worse than none.
+
+- An unknown code name. `ALREADY_EXIST` would otherwise leave the default in
+  place and look as if it had worked.
+- `OK` in an error map. Success is set with `success`; an error code mapped to
+  `200` is a false 2xx.
+- An error code mapped outside `400`-`599`. The no-false-2xx rule (6.2) leaves
+  no 1xx, 2xx or 3xx for a failure.
+- A success status outside `200`-`299`. A 1xx or a 3xx is not a completed call.
+- `204` for a method whose response is not `google.protobuf.Empty`. A `204` has
+  no body, so the response message would be dropped.
+- A success status on a streaming method. Its status line is written with the
+  first message, before the outcome is known (6.2).
+- A method name that does not exist in the compiled protos. A renamed rpc would
+  otherwise lose its overrides without notice.
+- An unknown key, at any level. A misspelt key is a no-op.
+- A close code outside `4000`-`4999`. RFC 6455 (7.4.2) leaves that range, and
+  only that range, to private use.
+- A `websocket` map on a method that is never served over WebSocket (a unary
+  method). It could never take effect.
+
+At run time, a status below `400` set in code on a failed call MUST be ignored,
+and the next status in the order above used; the gateway SHOULD log it. This
+closes the no-false-2xx rule against a handler that writes `WithHTTP(200)`. A
+status above `599` SHOULD be ignored the same way.
+
+**The gRPC status headers.** Every non-streaming response, success or
+failure, carries `Grpc-Status: <number>` and `Grpc-Status-Name: <NAME>` — `0`
+and `OK` on success. They are on by default; `status.headers: false` in
+`http.yaml` (5.5) turns them off. Gateway-originated errors and a streaming
+failure deferred to a real status (6.2) are non-streaming responses and carry
+them; the `101` of 6.4 has no status of its own and carries none. The reason:
+once overrides exist, an HTTP status no longer says which code the service
+returned — `ALREADY_EXISTS` and `ABORTED` are both `409` by default and may be
+one number by configuration — and a client or a person reading a trace should
+not need the deployment's table to learn it. The names are the ones 6.2 already
+uses for trailers, so anyone who knows gRPC reads them without a lookup, and
+`Grpc-Status-Name` follows the same pattern. There is no `X-` prefix: RFC 6648
+recommends against it.
+
+A committed stream cannot know its status at the header (6.2). There the
+`grpc-status` trailer carries it, and it MUST be set on success (`0`) as well as
+on failure, so a client that reads trailers can tell a finished stream from a
+cut one. `headers: false` does not turn it off; 6.2 requires it.
+
+**FAILED_PRECONDITION and 412.** `FAILED_PRECONDITION` maps to `400`, not `412`,
+by default, per AIP-193. The one case where the HTTP semantics genuinely
+coincide is an `If-Match` mismatch on an AIP-154 etag. The code that detects it
+— the service, or a gateway check of `If-Match` — MAY set `412` on that one
+error (rule 1 above), so every other `FAILED_PRECONDITION` stays `400`. A
+deployment MAY instead map `FAILED_PRECONDITION: 412` for every method; that
+also moves failures which are not conditional-request mismatches, and `412` then
+misdescribes them. Its choice.
+
+**How each rule is checked.** **C**: the conformance script, which asks both
+runtimes the same question over a socket and fails on any difference. **U**:
+each runtime's unit tests. **G**: the generator's golden and failure cases.
+
+| Rule | Checked by |
+| --- | --- |
+| Default table, 17 codes | C, U |
+| Global and per-method override; the order of precedence between them and the default | C |
+| A status set in code beats both overrides | U |
+| Unlisted codes keep the default | C |
+| Success status; the handler's status wins; `204` has no body | C |
+| Each guard rail | G |
+| A status below `400` set in code is ignored | U |
+| `Grpc-Status` and `Grpc-Status-Name` on success, failure, a gateway error and a deferred stream failure; absent with `headers: false` | C |
+| `grpc-status: 0` trailer on a completed stream | C |
+| Both generated tables carry the same effective mapping | G (cross-target agreement) |
 
 ### 5.3 Header projection
 
@@ -700,17 +866,74 @@ Routing, negotiation, binding and validation failures never reach the service.
 Same envelope, with `reason` from: `ROUTE_NOT_FOUND`, `METHOD_NOT_ALLOWED`,
 `UNSUPPORTED_MEDIA_TYPE`, `NOT_ACCEPTABLE`, `MALFORMED_BODY`, `MALFORMED_PATH`,
 `UNKNOWN_QUERY_PARAMETER`, `INVALID_ARGUMENT`, `PAYLOAD_TOO_LARGE`,
-`GATEWAY_PANIC`.
+`GATEWAY_PANIC`, and, for WebSocket (6.4): `UPGRADE_REQUIRED`,
+`WEBSOCKET_NOT_SUPPORTED`, `MALFORMED_HANDSHAKE`,
+`UNSUPPORTED_WEBSOCKET_VERSION`, `ORIGIN_NOT_ALLOWED`,
+`SUBPROTOCOL_NOT_SUPPORTED`, `MALFORMED_BEARER`, `WEBSOCKET_UNAVAILABLE` (the
+server cannot switch this connection), and, in a `status` frame:
+`MALFORMED_FRAME`, `MESSAGE_AFTER_END`, `UNEXPECTED_MESSAGE`,
+`MISSING_MESSAGE`, `MISSING_RESPONSE`, `UNEXPECTED_RESPONSE`, `SHUTTING_DOWN`.
 
 A panic MUST be caught and rendered as `500` / `GATEWAY_PANIC`. It MUST NOT drop
 the connection — on HTTP/2 and HTTP/3 that connection carries other requests —
 and the payload MUST NOT reach the client.
 
+### 5.5 http.yaml
+
+The generator reads one optional file, named by the plugin parameter
+`config=PATH` (a relative PATH is resolved against the working directory of the
+generator). Without it every default of 5.2 and 6.4.8 applies and
+`status.headers` is on. The file is a build input, like the protos. The
+**effective** mapping it describes is written into both generated tables, per
+method: the 17 HTTP statuses, the 17 close codes (6.4.8) and the success status.
+The generated code is one file per transport: `http` holds the methods, the
+routes and the statuses, `websocket` the close codes. Both are always written.
+The Go and Rust runtimes read those numbers and never the file, so they agree by
+construction, and the cross-target agreement check compares the tables.
+
+```yaml
+version: 1
+status:
+  headers: true                              # Grpc-Status and Grpc-Status-Name (5.2)
+  http: { FAILED_PRECONDITION: 412 }         # every method
+  websocket: { UNAVAILABLE: 4503 }           # every method
+  methods:
+    music.v1.ArtistService.CreateArtist:
+      success: 201                           # restates the default; shown for the syntax
+      http: { ALREADY_EXISTS: 422 }          # this method only; beats the global map
+      websocket: { ALREADY_EXISTS: 4409 }
+    music.v1.TrackService.WithdrawTrack:
+      success: 202
+    music.v1.TrackService.WatchTracks:       # server streaming: no success, websocket allowed
+      websocket: { PERMISSION_DENIED: 4403 }
+websocket:
+  channels: /v1/channels                     # many calls over one socket (6.5); off when absent
+```
+
+| Key | Value | Meaning |
+| --- | --- | --- |
+| `version` | `1` | Required. Any other value is refused, so a newer file is not read as an older one. |
+| `status.headers` | bool, default `true` | The gRPC status headers of 5.2. |
+| `status.http` | code name to `400`-`599` | Override for every method (5.2). |
+| `status.websocket` | code name to `4000`-`4999` | Close-code override for every method (6.4.8). |
+| `status.methods.<NAME>` | `package.Service.Method` | The full name, as in the descriptors. Takes `success` (`200`-`299`), `http` and `websocket`, each optional. |
+| `websocket.channels` | literal path | The endpoint of WebSocket channels (6.5.1). |
+
+Code names are the canonical upper-case names of 5.2, so `OK` is never a key of
+`http` or `websocket`. Every violation of the guard rails of 5.2 is a build
+error. The precedence of the maps is the one of 5.2: the method's map beats the
+global map, and either beats the default. The file never outranks a handler,
+because the handler knows what happened (5.2).
+
 ## 6. Streaming
 
-Server streaming only. Client and bidirectional streaming are **not**
-transcoded: the generator rejects a `google.api.http` rule on such a method with
-a build error rather than emitting a handler that cannot work.
+Server streaming is transcoded over HTTP (6.1 to 6.3) and, beside that, over
+WebSocket (6.4). Client and bidirectional streaming are transcoded over
+WebSocket only (6.4), and a plain HTTP request to such a method is refused at
+run time (6.4.2). The generator accepts a `google.api.http` rule on those
+methods, and refuses one only for the reasons of 6.4.2 (overlapping paths) and
+6.4.6 (no body). HTTP has no honest mapping for a stream of requests; a
+WebSocket has one.
 
 ### 6.1 Framings
 
@@ -776,6 +999,430 @@ request-smuggling vector rather than a formatting nit.
 
 The gateway MUST cancel the underlying RPC. The resulting `CANCELLED` is logged
 at debug and produces no output — there is nobody left to report it to.
+
+### 6.4 WebSocket
+
+A client-streaming or bidirectional call needs a stream of requests, which a
+browser cannot send over HTTP and most proxies do not carry. A WebSocket (RFC
+6455) carries messages both ways and can end with a status the gateway chooses.
+Checks are marked at the end of this section, with the letters of 5.2.
+
+**6.4.1 Scope.** HTTP/1.1 Upgrade only (RFC 6455). Not over HTTP/2 (RFC 8441) or
+HTTP/3 in this version, and the gateway MUST NOT advertise
+`SETTINGS_ENABLE_CONNECT_PROTOCOL`: a client that sees it may try a handshake
+this version cannot answer, instead of opening an HTTP/1.1 connection that it
+can.
+
+| Method | Plain HTTP | WebSocket |
+| --- | --- | --- |
+| unary | yes | never |
+| server streaming | yes, the framings of 6.1 | yes |
+| client streaming | refused (6.4.2) | the only way |
+| bidirectional | refused (6.4.2) | the only way |
+
+**6.4.2 Routing.** An upgrade request is a `GET` with `Upgrade: websocket` (RFC
+6455 4.1), but the binding of a streaming method may name another HTTP method.
+An upgrade request is therefore matched by **path** against the bindings of
+streaming methods only, the HTTP method ignored, and by the rules of section 1
+otherwise. The generator MUST fail the build when two streaming bindings overlap
+by path with the HTTP method ignored, naming both and an example path as 1.4
+does: the HTTP method is the only thing that would tell them apart, and an
+upgrade request cannot carry the right one. If no streaming binding matches, the
+request is routed as an ordinary `GET`. A unary method matched that way answers
+`400` `INVALID_ARGUMENT`, reason `WEBSOCKET_NOT_SUPPORTED` (a `404` would say
+the path does not exist). Anything else is the failure of 1.5.
+
+A request that is not an upgrade request and that matches a client-streaming or
+bidirectional method is refused. On HTTP/1.1 the answer is
+`426 Upgrade Required` with `Upgrade: websocket` and `Connection: Upgrade`,
+status `UNIMPLEMENTED`, reason `UPGRADE_REQUIRED`; RFC 9110 (15.5.22) says a
+`426` MUST carry `Upgrade`, and (7.8) that `Connection` then lists it. On
+HTTP/2 and HTTP/3 a message MUST NOT carry `Upgrade` (RFC 9113 8.2.2), so a
+well-formed `426` cannot be written; the answer is `501`, with the same status
+and reason. A server-streaming method is served as 6.1 says.
+
+**6.4.3 Before the 101.** Everything that can fail with a real HTTP status
+happens before the gateway sends `101 Switching Protocols`, in this order. The
+first failure is the one reported, so that both runtimes give one answer to a
+request with two faults. Each is an ordinary HTTP error with its real status and
+the envelope of 5.1, and the gateway MUST NOT send the `101`.
+
+1. Routing (6.4.2).
+2. The handshake. `Connection` lists `Upgrade`, `Sec-WebSocket-Key` is present
+   and `Sec-WebSocket-Version` is `13`; otherwise `400` `INVALID_ARGUMENT`,
+   reason `MALFORMED_HANDSHAKE` (RFC 6455 4.2.1). A version other than `13` is
+   `426` with `Upgrade: websocket` and `Sec-WebSocket-Version: 13`, status
+   `UNIMPLEMENTED`, reason `UNSUPPORTED_WEBSOCKET_VERSION` (4.2.2). RFC 6455
+   gives both statuses as examples ("such as"), not as requirements.
+3. The Origin check (6.4.11).
+4. The subprotocol (6.4.4), including a bearer token offered with it (6.4.11).
+5. URL binding: captures and query parameters as section 2, and an unrecognised
+   query parameter is `400` as there. When the request is complete at this point
+   (server streaming, rule without a body), validation (2.1) runs too.
+6. Middleware: auth, quota and the deadline of section 7. It sees the upgrade
+   request once, with its headers as in section 7.
+7. The dispatcher. One that cannot stream is `UNIMPLEMENTED`, as it is for a
+   server-streaming call over HTTP.
+
+The handler starts only after the `101`. The reason is the one of 6.2: the
+status line is spent by then, and a failure that can be known earlier must keep
+its real `401`, `403` or `404`. No extensions are negotiated: the gateway MUST
+NOT send `Sec-WebSocket-Extensions` and ignores any offered, so there is no
+`permessage-deflate`. A compressed stream of secrets and chosen text is the
+BREACH shape, and the limit of 6.4.10 would have to apply after inflation.
+
+**6.4.4 Subprotocol and codec.** The subprotocol is the codec.
+
+| Subprotocol | Messages | Codec |
+| --- | --- | --- |
+| `transcode.v1.json` | text | the 4.1 JSON mapping |
+| `transcode.v1.proto` | binary | protobuf wire format |
+
+`transcode.v1.proto` MAY be absent from a gateway until the proto codec is
+generated; it is then simply never chosen. The gateway reads
+`Sec-WebSocket-Protocol` (every header line, comma separated), compares tokens
+byte for byte, and chooses the first offered token that names a codec it has. It
+answers with exactly that one (RFC 6455 4.2.2: none, or one of those offered; a
+client fails the connection on any other). If none is offered, the codec is JSON
+and the response has no `Sec-WebSocket-Protocol`, since a client that offered
+none cannot accept one. If some are offered and none names a codec, the answer
+is `400` `INVALID_ARGUMENT`, reason `SUBPROTOCOL_NOT_SUPPORTED`, before the
+upgrade. A browser fails the connection anyway when it offered subprotocols and
+the server chose none (WHATWG WebSockets 2.2); refusing gives a client that can
+read it the reason.
+
+The subprotocol is the only codec choice of an upgrade request: `?alt=`,
+`Accept` and `Content-Type` (section 3) play no part and are ignored. `?fields=`
+(section 4) applies to every response message.
+
+**6.4.5 Frames.** Every frame names its direction and kind.
+
+| Key | Direction | Meaning |
+| --- | --- | --- |
+| `message` | both | one request or one response message |
+| `end` | client to server | no more requests |
+| `status` | server to client | the last frame |
+
+JSON codec: every text message is a JSON object with exactly one of the keys
+`message`, `end`, `status`. `{"message": M}` carries one message in the 4.1
+mapping. `{"end": {}}` is sent by the client only. The server's last frame is:
+
+```json
+{
+  "status": { "code": 5, "name": "NOT_FOUND" },
+  "error": {
+    "code": 404,
+    "message": "Artist \"artists/nobody\" not found.",
+    "status": "NOT_FOUND",
+    "details": [
+      { "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        "reason": "RESOURCE_MISSING", "domain": "music.example.com" }
+    ]
+  },
+  "trailers": { "x-request-id": "r-1" }
+}
+```
+
+`status.code` is the gRPC number and `status.name` its name, so a reader needs
+neither table. `error` is the 5.1 error object, with its `code` as 5.2 defines
+it for a call that writes no status line; it is present only when `status.code`
+is not `0`. `trailers` holds the response trailers of section 7 under their
+metadata names, and is present only when there are any. Response metadata that
+gRPC would send as headers has no place in a WebSocket call, since the `101` is
+sent before the handler starts, and is not delivered.
+
+Proto codec: a binary message is exactly one serialized message. Text messages
+are the `end` and `status` objects above, unchanged. A message of the wrong type
+for the codec (a binary message under the JSON codec, or a text message with the
+key `message` under the proto codec) is a protocol error and closes the
+connection with `1003` (6.4.9). A frame that is not a JSON object, has no key or
+more than one, or has a key not allowed in its direction is `INVALID_ARGUMENT`
+(6.4.9).
+
+**6.4.6 Request binding.** A URL-bound field (captures and query, as in section
+2) is applied to every request message, as section 2 applies it to a body, and a
+message that sets one MUST be refused as section 2 refuses a body that does. A
+`message` is what the HTTP body would be for the same rule: the whole request
+message for `body: "*"`, the named field's message for a field path. The
+generator MUST refuse a client-streaming or bidirectional rule that declares no
+body, since its messages would carry nothing.
+
+- **Server streaming.** The request is the URL plus, when the rule has a body,
+  exactly one `message`. The handler starts when it arrives; a second one is
+  `INVALID_ARGUMENT`. Without a body the handler starts at once and any
+  `message` is `INVALID_ARGUMENT`. `end` is optional.
+- **Client streaming.** Any number of `message` frames, then `end`. The server
+  answers with one response `message` after `end`, then `status`.
+- **Bidirectional.** Messages flow both ways; `end` closes only the client's
+  side, and the server's `status` ends the call.
+
+Each assembled request is validated as in 2.1, and a failure is
+`INVALID_ARGUMENT` in a `status` frame, since there is no status line left to
+carry it.
+
+**6.4.7 Ending.** After `status` the server sends Close with code `1000` for
+`OK` and otherwise the mapped code of 6.4.8, with the code name as the reason (a
+Close reason is at most 123 bytes: the 2-byte code leaves that much of a
+125-byte control frame, RFC 6455 5.5). Nothing is sent after `status`, and after
+sending Close the server sends no data frame (RFC 6455 5.5.1). It waits no
+longer than the write timeout (6.4.10) for the client's Close, discarding
+anything else, then closes the TCP connection.
+
+**Invariant:** when a `status` frame was sent, the close code is `1000` or the
+mapped code. The RFC codes of 6.4.9 appear only when none was sent. A client
+MUST NOT treat a call as succeeded unless it received `status` with code `0`: a
+connection that ends without a `status` frame is a failure. This is 6.2 for
+WebSocket; a close code alone is not enough, since a client library may hide it.
+
+A Close from the client before `status` is a client disconnect (6.3): the
+gateway cancels the call, echoes the Close and sends no `status`.
+
+**6.4.8 Close codes.** `OK` is `1000`. The 16 error codes are `4000` plus the
+gRPC number. `4000` is never sent. RFC 6455 (7.4.2) reserves `4000`-`4999` for
+private use, so none of these can collide with a registered code. Unlike HTTP
+statuses, where `400` and `500` each stand for several codes, no two close codes
+collapse.
+
+| Code | gRPC | Close |
+| --- | --- | --- |
+| `OK` | 0 | 1000 |
+| `CANCELLED` | 1 | 4001 |
+| `UNKNOWN` | 2 | 4002 |
+| `INVALID_ARGUMENT` | 3 | 4003 |
+| `DEADLINE_EXCEEDED` | 4 | 4004 |
+| `NOT_FOUND` | 5 | 4005 |
+| `ALREADY_EXISTS` | 6 | 4006 |
+| `PERMISSION_DENIED` | 7 | 4007 |
+| `RESOURCE_EXHAUSTED` | 8 | 4008 |
+| `FAILED_PRECONDITION` | 9 | 4009 |
+| `ABORTED` | 10 | 4010 |
+| `OUT_OF_RANGE` | 11 | 4011 |
+| `UNIMPLEMENTED` | 12 | 4012 |
+| `INTERNAL` | 13 | 4013 |
+| `UNAVAILABLE` | 14 | 4014 |
+| `DATA_LOSS` | 15 | 4015 |
+| `UNAUTHENTICATED` | 16 | 4016 |
+
+Each of the 16 error codes MAY be given any value in `4000`-`4999` in
+`http.yaml` (5.5), for every method or one. `OK` is not overridable: `1000` is
+how every client library recognises a normal close.
+
+**6.4.9 Protocol-level closes.** These close the connection with no `status`
+frame, because the stream can no longer be trusted: `1002` a framing error,
+`1003` a message of the wrong type for the codec, `1007` text that is not valid
+UTF-8, `1009` a message over the limit of 6.4.10. The gateway MUST NOT send
+`1005`, `1006` or `1015` (RFC 6455 7.4.1).
+
+Transcoding-level failures DO send a `status` frame, then Close with the mapped
+code:
+
+- an undecodable message, an unknown frame key, or any frame after `end`:
+  `INVALID_ARGUMENT`;
+- the deadline expiring: `DEADLINE_EXCEEDED`. The deadline of section 7 covers
+  the whole call, from the upgrade request to `status`;
+- the server shutting down: `UNAVAILABLE`.
+
+**6.4.10 Limits and liveness.** Gateway options, with these defaults:
+
+| Option | Default | Rule |
+| --- | --- | --- |
+| max message size | 4 MiB | The request-body default. The gateway MUST stop reading a message as soon as it exceeds the limit, fragments counted together, and close with `1009`. |
+| ping interval | 30 s | The server sends a Ping on this interval. |
+| idle timeout | 60 s | No frame received for this long is a client disconnect (6.3); the Close is `1001`. Any received frame, a Pong included, resets it. |
+| write timeout | 30 s | A write that cannot complete within it is a client disconnect (6.3). |
+
+The gateway answers every Ping with a Pong (RFC 6455 5.5.2). **Backpressure.**
+The send queue is bounded. When it is full the handler's send waits, so a slow
+client slows the handler and not the gateway's memory. The receive buffer is
+bounded too: when it is full the gateway stops reading, which stops the client
+through TCP. The idle timer is paused while the gateway is not reading, since
+silence then says nothing about the client. The sizes of the two bounds belong
+to the runtime.
+
+**6.4.11 Auth and Origin.** Middleware sees the upgrade request once, with its
+headers as in section 7. `Sec-WebSocket-*` and the hop-by-hop headers of section
+7 MUST NOT be forwarded as metadata.
+
+A browser cannot set headers on a WebSocket. A client MAY offer one
+more subprotocol, `transcode.v1.bearer.<token>`, where `<token>` is the
+base64url of the bearer token with no padding. When the request has no
+`Authorization` header the gateway treats it as `Authorization: Bearer <token>`.
+It is never echoed (the gateway answers with the codec alone), so a codec
+subprotocol MUST be offered with it, and the answer is `400`
+`SUBPROTOCOL_NOT_SUPPORTED` otherwise. A token that is not valid base64url, or a
+second bearer subprotocol, is `400` `INVALID_ARGUMENT`, reason
+`MALFORMED_BEARER`. The gateway MUST NOT log the `Sec-WebSocket-Protocol`
+header. The alphabet of base64url without padding — letters, digits, `-` and `_`
+— is all token characters (RFC 9110 5.6.2); `=` is not, which is why there is no
+padding.
+
+**Origin.** A request with an `Origin` header is refused with `403`
+`PERMISSION_DENIED`, reason `ORIGIN_NOT_ALLOWED`, unless the origin is the
+request's own host and port or is in the gateway's allow-list (empty by
+default). Without it, any page a user visits can open a socket to the gateway
+with the user's cookies (cross-site WebSocket hijacking), because the handshake
+is not subject to the same-origin policy. A request without an `Origin` header
+is not from a browser and is not refused for it.
+
+**How each rule is checked.** The letters are those of 5.2.
+
+| Rule | Checked by |
+| --- | --- |
+| 6.4.1 no `SETTINGS_ENABLE_CONNECT_PROTOCOL` | U |
+| 6.4.2 upgrade matched by path; non-upgrade request refused (426 and 501); unary 400; no match is 1.5 | C |
+| 6.4.2 overlapping streaming bindings; 6.4.6 rule without a body | G |
+| 6.4.3 each failure before the 101 has its status; no 101 is sent; the order of failures | C |
+| 6.4.3 no extensions negotiated | C |
+| 6.4.4 codec choice; none offered; some offered, none a codec | C |
+| 6.4.5 frames, the status frame, the wrong type for the codec | C |
+| 6.4.6 URL binding on every message; one message for server streaming; client streaming ends with one message | C |
+| 6.4.7 Close after status; the invariant; a Close before status is a disconnect | C |
+| 6.4.8 the 17 close codes and an override | C, G (the table) |
+| 6.4.9 protocol closes; transcoding failures; deadline | C |
+| 6.4.9 shutdown | U |
+| 6.4.10 maximum message size | C |
+| 6.4.10 Ping interval, idle timeout, write timeout, backpressure | U |
+| 6.4.11 bearer subprotocol, Origin | C |
+
+### 6.5 WebSocket channels
+
+A socket of 6.4 carries one call. A page that watches ten things then needs ten
+sockets, ten handshakes and ten sign-ins. A channel connection is one WebSocket
+that carries many calls at once. Each call is a **channel**: it has its own
+request, middleware, deadline, flow control and status, and it ends without
+ending the others.
+
+**6.5.1 Endpoint.** Off unless `http.yaml` names a path:
+
+```yaml
+websocket:
+  channels: /v1/channels
+```
+
+The path is literal: `/` and segments of letters, digits, `-`, `.`, `_` and `~`,
+compared exactly. The generator MUST fail the build when a binding of any HTTP
+method matches it, and writes it into the generated `websocket` file as
+`ChannelPath` (Go) or `CHANNEL_PATH` (Rust), so the runtimes never read the YAML
+(5.5). The upgrade follows 6.4.3 steps 2 to 4 (handshake, Origin,
+subprotocol). The subprotocol is `transcode.v1.channels.json`; it MUST be
+offered, and the bearer subprotocol of 6.4.11 MAY be offered with it. A plain
+HTTP request to the path, whatever its method, is `426` with `Upgrade: websocket`
+(6.4.2). A binary message closes the connection with `1003`: a proto form is left for when that codec is generated.
+
+**6.5.2 Frames.** Every text message is a JSON object with `channel`, an integer,
+and exactly one other key.
+
+| Key | Direction | Meaning |
+| --- | --- | --- |
+| `open` | client | start a call |
+| `message` | both | one request or response message, as in 6.4.5 |
+| `end` | client | no more requests |
+| `cancel` | client | give the call up |
+| `credit` | both | the other side may send this many more messages |
+| `state` | server | `"open"` or `"half_closed"`: how far the call has come (6.5.5) |
+| `status` | server | the last frame of the channel, with `error` and `trailers` beside it as in 6.4.5 |
+
+```json
+{"channel": 1, "open": {"path": "/v1/artists/miles/tracks:watch", "credit": 32,
+                        "metadata": {"grpc-timeout": "30S"}}}
+{"channel": 1, "state": "open"}
+{"channel": 1, "message": {"track": {"title": "So What"}}}
+{"channel": 1, "status": {"code": 0, "name": "OK"}}
+```
+
+The client chooses channel numbers from 1 to 2147483647, each larger than the
+last, and never reuses one. A frame for a channel that has ended is ignored: the
+client may have sent it before it saw `status`. A frame for a channel that was
+never opened, or an `open` whose number is not larger, is a protocol error. A
+refused `open` uses its number up. The values of `end` and `cancel` are ignored.
+
+`open` is an object with `path`, and optionally `credit` (0 to 2147483647) and
+`metadata` (an object of strings). `credit` as a key of its own is 1 to
+2147483647, added to what is left and capped at 2147483647. Another key, type or
+range, a `path` that does not start with `/`, or metadata that is not a valid
+header is `INVALID_ARGUMENT`, reason `MALFORMED_FRAME`, on that channel.
+
+**6.5.3 Opening.** `path` is the path and query of the URL that 6.4 would use. It
+is routed by 6.4.2, bound by 6.4.6 and checked in the order of 6.4.3 from step 5,
+so a method behaves the same on a channel and on a socket of its own, and a
+handler cannot tell them apart. Unary methods are refused, as they are there. A
+refusal is a `status` frame, with the HTTP status the call would have had as
+`error.code`; it ends that channel only.
+
+Middleware runs once per channel. It sees the headers of the upgrade request with
+`metadata` laid over them. Signing in is middleware's business, as everywhere
+else: the gateway gives no header of its own meaning here. `metadata` MUST NOT set
+`host`, `origin`, `cookie`, a forwarding header (`forwarded`, `x-forwarded-*`,
+`x-real-ip`), a `sec-*` header or a hop-by-hop header, all of which describe the
+connection: that is `INVALID_ARGUMENT`, reason `METADATA_NOT_ALLOWED`. The deadline of section 7 starts at
+`open`.
+
+**6.5.4 Flow control.** The channels share one TCP connection, so the gateway
+cannot stop reading for a slow one without stopping all of them. Each side
+therefore sends `message` frames on a channel only while it has credit.
+
+- The client starts with 16. The gateway grants 8 more each time the handler of a
+  client-streaming or bidirectional call has taken 8. A message beyond the credit ends the channel with
+  `INVALID_ARGUMENT`, reason `CREDIT_EXCEEDED`.
+- The gateway starts with the `credit` of `open`, 16 by default. At zero the
+  handler's send waits, as it does for a full queue in 6.4.10.
+- Only `message` counts, so a state or a status is never held back.
+- Messages received and not yet taken by handlers are limited to 16 MiB for the
+  connection. The channel whose message would pass it ends with
+  `RESOURCE_EXHAUSTED`, reason `BUFFER_FULL`.
+- The gateway writes waiting channels in turn, one message each. A message is
+  never interleaved with another (RFC 6455 5.4), so a large one delays the rest.
+
+**6.5.5 State and ending.** The gateway says how far a call has come:
+
+- `{"channel": N, "state": "open"}` once middleware has let the call through and
+  before its handler starts, so it precedes every other frame of the channel but
+  the `status` of a refusal. A refused `open` gets no state.
+- `{"channel": N, "state": "half_closed"}` for a client-streaming or bidirectional
+  call, once its handler has taken every message before the client's `end`: none
+  of them was lost. A handler that returns without reading that far, or a call
+  that is cancelled first, gets none.
+
+A client can then keep these states for a channel, as a browser keeps a
+`readyState` for a socket:
+
+| State | From | Until |
+| --- | --- | --- |
+| connecting | `open` sent | `state: open`, or `status` |
+| open | `state: open` | `end` or `cancel` sent, or `status` |
+| ending | `end` sent | `state: half_closed`, or `status` |
+| half closed | `state: half_closed` | `status`; messages may still arrive |
+| cancelling | `cancel` sent | `status` |
+| closed | `status`, or the end of the connection | |
+
+A `status` ends a channel from any state, so a client MUST NOT wait for a `state`
+alone. A client MUST ignore a `state` it does not know. The client need not wait
+for `open` before it sends messages.
+
+A channel gets exactly one `status`, after which the gateway
+sends nothing on it. `cancel` cancels the call and is answered with `CANCELLED`,
+unless another status was already decided. An undecodable `message` or a frame
+after `end` ends the channel as in 6.4.9.
+
+A channel's status never closes the connection, so the close codes of 6.4.8 are
+not used here. The connection closes with:
+
+| Close | When |
+| --- | --- |
+| `1000` | the client closed, or no channel was open for the idle timeout |
+| `1001` | shutdown, after every channel got `UNAVAILABLE`; or a silent client (6.4.10) |
+| `1002` | a framing error, or a frame that is not an object of 6.5.2 with a valid `channel` |
+| `1003` | a binary message |
+| `1007`, `1009` | as in 6.4.9 |
+
+When the connection ends, every open call is cancelled. A client MUST treat a
+channel that got no `status` as failed, as 6.4.7 says of a connection.
+
+**6.5.6 Limits.** Those of 6.4.10 apply to the connection. At most 100 channels
+are open at once, a gateway option; one more is refused with
+`RESOURCE_EXHAUSTED`, reason `TOO_MANY_CHANNELS`. A channel counts until its handler
+has returned, not until its status is sent: otherwise a client that opens and
+cancels in a loop would start handlers without limit.
 
 ## 7. Metadata and deadlines
 
@@ -872,7 +1519,7 @@ both, but clients will observe these differences.
 
 | Layer | Method |
 | --- | --- |
-| IR | built from the real example protos via `buf build`, so the fixture cannot drift |
+| Plugin | the golden cases of `protoc-gen-transcode/testdata`, run by `kiln plugin test`; the same files under kiln, protoc and buf; the old plugin's output as the baseline ([docs/developing.md](docs/developing.md)) |
 | Route compilation | the four template shapes, matched and captured |
 | Conflict detection | ambiguous route sets asserted to fail the build |
 | Determinism | every target generated twice and byte-compared |
@@ -903,12 +1550,24 @@ requires and `scripts/conformance.sh` for what is asserted.
 | Workflow | Runs on | What it does |
 | --- | --- | --- |
 | `ci.yaml` | push, pull request | protos (buf + api-linter), Rust (fmt/clippy/test), Go (3 modules), generated-code staleness, and the conformance run |
-| `release.yaml` | a `v*` tag | re-verifies against the tag, cross-compiles `protoc-gen-http` for five platforms, publishes a release with checksums and generated notes |
+| `plugin.yaml` | push, pull request | the golden cases under `kiln plugin test`, the same output under kiln, protoc and buf, the baseline, and the repository checks |
+| `bazel.yaml` | push, pull request | `bazel test //...` and the `e2e` module on Bazel 8.x and 9.x, and that the BUILD files are gazelle's |
+| `release.yaml` | a `v*` tag | re-verifies against the tag, cross-compiles `protoc-gen-transcode` for five platforms, publishes a release with checksums and generated notes, sends the Bazel module to the Bazel Central Registry when its token is set, and writes the Homebrew cask |
 
-Pushing a semver tag is the whole release procedure:
+CI installs one pinned kiln with `.github/actions/setup-kiln`; it is the same
+version as `go.mod` and `MODULE.bazel` ([docs/developing.md](docs/developing.md)).
+
+The Bazel module is `tpp_transcode` (`MODULE.bazel`, `e2e/`, `.bcr/`). The Rust
+runtime has no BUILD files yet. `MODULE.bazel` holds a TEMPORARY
+`archive_override` for `tpp_kiln.abi` until it is in the Bazel Central
+Registry; until then the registry's presubmit cannot pass.
+
+Releasing is: stamp the version with `scripts/set-version.sh X.Y.Z`, then push
+the tag:
 
 ```sh
-git tag v0.2.0 && git push origin v0.2.0
+scripts/set-version.sh X.Y.Z    # then commit MODULE.bazel
+git tag vX.Y.Z && git push origin vX.Y.Z
 ```
 
 That fires `release.yaml`, which re-runs the tests and the conformance check

@@ -1,0 +1,30 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+
+go_library(
+    name = "wsprobe_lib",
+    srcs = [
+        "args.go",
+        "conv.go",
+        "frame.go",
+        "handshake.go",
+        "main.go",
+    ],
+    importpath = "github.com/the-protobuf-project/transcode/scripts/wsprobe",
+    visibility = ["//visibility:private"],
+)
+
+go_binary(
+    name = "wsprobe",
+    embed = [":wsprobe_lib"],
+    visibility = ["//visibility:public"],
+)
+
+go_test(
+    name = "wsprobe_test",
+    srcs = [
+        "conv_test.go",
+        "probe_test.go",
+        "server_test.go",
+    ],
+    embed = [":wsprobe_lib"],
+)

@@ -1,0 +1,25 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "builtin",
+    srcs = [
+        "auth.go",
+        "cors.go",
+        "deadline.go",
+        "doc.go",
+        "health.go",
+        "idempotency.go",
+        "logging.go",
+        "metrics.go",
+        "ratelimit.go",
+        "realip.go",
+        "recovery.go",
+        "validate.go",
+    ],
+    importpath = "github.com/the-protobuf-project/transcode/transcode-go/middleware/builtin",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//transcode-go/apierr",
+        "//transcode-go/middleware",
+    ],
+)

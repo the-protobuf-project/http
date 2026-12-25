@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // decode renders an error and parses it back, as a client would.
@@ -60,6 +60,18 @@ func TestPromotedStatusIsWhatTheEnvelopeReports(t *testing.T) {
 	}
 	if got := err.Headers().Get("Allow"); got != "GET, DELETE" {
 		t.Errorf("Allow = %q, want the bound methods", got)
+	}
+}
+
+func TestNamedHTTPTellsASetStatusFromTheDefault(t *testing.T) {
+	if _, named := apierr.New(apierr.NotFound, "x").NamedHTTP(); named {
+		t.Error("a default status reported as named")
+	}
+	if status, named := apierr.New(apierr.NotFound, "x").WithHTTP(404).NamedHTTP(); !named || status != 404 {
+		t.Errorf("WithHTTP(404) = %d, %v; want named", status, named)
+	}
+	if status, named := apierr.MethodNotAllowed("PUT", nil, "d").NamedHTTP(); !named || status != 405 {
+		t.Errorf("405 = %d, %v; want named", status, named)
 	}
 }
 

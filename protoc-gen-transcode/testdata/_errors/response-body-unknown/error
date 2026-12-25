@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/a): response_body "nope": message t.v1.Res has no field "nope"
+protoc exit=1

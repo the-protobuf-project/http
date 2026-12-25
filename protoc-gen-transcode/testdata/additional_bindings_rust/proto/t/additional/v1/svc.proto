@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package t.additional.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/additional/v1;additionalv1";
+
+message Thing { string name = 1; }
+message GetThingRequest { string name = 1; }
+message LookupRequest { string key = 1; }
+
+service Things {
+  rpc GetThing(GetThingRequest) returns (Thing) {
+    option (google.api.http) = {
+      get: "/v1/{name=things/*}"
+      additional_bindings { get: "/v1/{name=shelves/*/things/*}" }
+      additional_bindings { post: "/v1/things:lookup" body: "*" }
+    };
+  }
+  rpc Lookup(LookupRequest) returns (Thing) {
+    option (google.api.http) = {
+      post: "/v1/lookup"
+      body: "*"
+      additional_bindings { get: "/v1/lookup/{key}" }
+    };
+  }
+}

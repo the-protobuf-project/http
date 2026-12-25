@@ -26,6 +26,9 @@ pub struct Reply {
     pub headers: HeaderMap,
     /// The encoded body.
     pub body: Bytes,
+    /// Whether the handler named the status (README 5.2). A reply that did not
+    /// takes the method's success status.
+    pub(crate) named: bool,
 }
 
 impl Reply {
@@ -36,7 +39,26 @@ impl Reply {
             status,
             headers: HeaderMap::new(),
             body: body.into(),
+            named: true,
         }
+    }
+
+    /// A reply whose handler names no status: it is sent with the method's
+    /// `success` override, else the default (README 5.2).
+    ///
+    /// Setting `status` to anything but `200` afterwards names it.
+    #[must_use]
+    pub fn unnamed(body: impl Into<Bytes>) -> Self {
+        Self {
+            named: false,
+            ..Self::new(StatusCode::OK, body)
+        }
+    }
+
+    /// Whether the handler named the status, which then wins over the method's
+    /// override.
+    pub(crate) fn names_status(&self) -> bool {
+        self.named || self.status != StatusCode::OK
     }
 
     /// A `204 No Content`.
@@ -82,6 +104,7 @@ impl Reply {
             status,
             headers,
             body,
+            named: true,
         }
     }
 }

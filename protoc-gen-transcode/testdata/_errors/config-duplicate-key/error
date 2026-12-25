@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-duplicate-key/http.yaml: key status.http.NOT_FOUND: value 410: the key is given twice
+protoc exit=1

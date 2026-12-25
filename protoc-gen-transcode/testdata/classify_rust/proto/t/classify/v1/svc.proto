@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package t.classify.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/wrappers.proto";
+import "google/protobuf/empty.proto";
+
+option go_package = "example.com/gen/t/classify/v1;classifyv1";
+
+message Book { string name = 1; }
+message BookRequest { string name = 1; }
+message Books { repeated Book books = 1; }
+
+service Library {
+  // Standard names with the wrong verb.
+  rpc GetBook(BookRequest) returns (Book) {
+    option (google.api.http) = { post: "/v1/{name=books/*}" body: "*" };
+  }
+  rpc DeleteBook(BookRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = { get: "/v1/{name=books/*}:delete" };
+  }
+  rpc CreateBook(Book) returns (Book) {
+    option (google.api.http) = { get: "/v1/books:create" };
+  }
+  rpc UpdateBook(Book) returns (Book) {
+    option (google.api.http) = { post: "/v1/{name=books/*}:update" body: "*" };
+  }
+  // Batch name with POST.
+  rpc BatchGetBooks(BookRequest) returns (Books) {
+    option (google.api.http) = { post: "/v1/books:batchGet" body: "*" };
+  }
+  rpc BatchCreateBooks(Books) returns (Books) {
+    option (google.api.http) = { post: "/v1/books:batchCreate" body: "*" };
+  }
+  // Streaming List.
+  rpc ListBooks(BookRequest) returns (stream Book) {
+    option (google.api.http) = { get: "/v1/books" };
+  }
+  // Get returning a wrapper.
+  rpc GetBookTitle(BookRequest) returns (google.protobuf.StringValue) {
+    option (google.api.http) = { get: "/v1/{name=books/*}/title" };
+  }
+  rpc GetBookCount(BookRequest) returns (google.protobuf.Int64Value) {
+    option (google.api.http) = { get: "/v1/books:count" };
+  }
+  // Names that only start like standard ones.
+  rpc Getaway(BookRequest) returns (Book) {
+    option (google.api.http) = { get: "/v1/getaway" };
+  }
+  rpc Listen(BookRequest) returns (Book) {
+    option (google.api.http) = { get: "/v1/listen" };
+  }
+  rpc Deleted(BookRequest) returns (Book) {
+    option (google.api.http) = { get: "/v1/deleted" };
+  }
+  rpc Creator(BookRequest) returns (Book) {
+    option (google.api.http) = { post: "/v1/creator" body: "*" };
+  }
+  // Custom kinds and Undelete.
+  rpc SearchBooks(BookRequest) returns (Books) {
+    option (google.api.http) = { custom { kind: "GET" path: "/v1/books:search" } };
+  }
+  rpc UndeleteBook(BookRequest) returns (Book) {
+    option (google.api.http) = { post: "/v1/{name=books/*}:undelete" body: "*" };
+  }
+  rpc ListBooksOk(BookRequest) returns (Books) {
+    option (google.api.http) = { get: "/v1/booksok" };
+  }
+}

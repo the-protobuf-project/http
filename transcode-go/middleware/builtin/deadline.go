@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // defaultMaxDeadline is the ceiling a client may request.

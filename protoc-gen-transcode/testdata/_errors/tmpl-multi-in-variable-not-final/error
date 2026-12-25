@@ -1,0 +1,4 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/{name=**}/books): invalid path template: "**" must be the final segment, but 1 more follow it
+	/v1/{name=**}/books
+	^
+protoc exit=1

@@ -1,0 +1,75 @@
+load("@protobuf//bazel:proto_library.bzl", "proto_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+load("@tpp_transcode//protoc-gen-transcode/bazel:defs.bzl", "http_compile")
+
+proto_library(
+    name = "shop_proto",
+    srcs = ["shop/v1/shop.proto"],
+    deps = ["@googleapis//google/api:annotations_proto"],
+)
+
+# The files the plugin writes for shop.proto, as build actions: protoc runs the
+# plugin of tpp_transcode, and the plugin runs kiln (the one tpp_transcode pins). outs
+# names every file; the action fails when one is missing.
+http_compile(
+    name = "shop_routes_go",
+    outs = [
+        "go/http.go",
+        "go/websocket.go",
+    ],
+    params = "lang=go,domain=shop.example.com,package=shoproutes,dir=go",
+    proto = ":shop_proto",
+)
+
+http_compile(
+    name = "shop_routes_rust",
+    outs = [
+        "rust/http.rs",
+        "rust/mod.rs",
+        "rust/websocket.rs",
+    ],
+    params = "lang=rust,domain=shop.example.com,dir=rust",
+    proto = ":shop_proto",
+)
+
+# The Go table, compiled against the runtime of tpp_transcode.
+go_library(
+    name = "shoproutes",
+    srcs = [":shop_routes_go"],
+    importpath = "example.com/shop/routes",
+    deps = [
+        "@tpp_transcode//transcode-go/codec",
+        "@tpp_transcode//transcode-go/route",
+    ],
+)
+
+# A path is matched with the generated table (routes_test.go).
+go_test(
+    name = "routes_test",
+    srcs = ["routes_test.go"],
+    deps = [
+        ":shoproutes",
+        "@tpp_transcode//transcode-go/route",
+    ],
+)
+
+filegroup(
+    name = "golden_files",
+    srcs = glob(["golden/**"]),
+)
+
+# The Rust files of shop_routes_rust are the goldens' below their headers
+# (golden_test.go).
+go_test(
+    name = "golden_test",
+    srcs = ["golden_test.go"],
+    data = [
+        ":golden_files",
+        ":shop_routes_rust",
+    ],
+    env = {
+        "GENERATED": "$(rlocationpaths :shop_routes_rust)",
+        "GOLDEN": "$(rlocationpaths :golden_files)",
+    },
+    deps = ["@rules_go//go/runfiles"],
+)

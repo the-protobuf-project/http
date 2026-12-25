@@ -1,0 +1,67 @@
+name: Release (verify)
+
+# The first step of release.yaml, a reusable workflow of its own so that no
+# workflow passes 200 lines: the tag names a stamped version, and the build, the
+# tests and the conformance run pass again on the tag itself.
+on:
+  workflow_call:
+    outputs:
+      version:
+        description: The version of the tag, without the v
+        value: ${{ jobs.verify.outputs.version }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    # Gate the release on a green build so a broken tag is never published.
+    #
+    # This duplicates CI deliberately. CI ran against the commit; this runs
+    # against the tag, and the two are only the same if nothing moved in
+    # between — which is exactly the assumption a release should not make.
+    name: Verify
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      # Pinned to a commit SHA rather than a tag: a tag is mutable, and an
+      # action resolved by tag runs whatever that tag points at on the day the
+      # workflow fires. CI pins by tag because a compromised action there costs
+      # a red build; here it would sign and publish.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: v
+        name: The tag names a version, and the module is stamped with it
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          if [[ "$TAG" != v* || ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::release tag must look like v1.2.3, got '$TAG'"
+            exit 1
+          fi
+          scripts/set-version.sh --check "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: ./.github/actions/setup-kiln
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+      - name: Go
+        run: |
+          go build ./... ./transcode-go/... ./examples/music-go/...
+          go test ./... ./transcode-go/... ./examples/music-go/...
+          kiln plugin test protoc-gen-transcode
+      - name: Rust
+        run: cargo test --workspace --all-features
+      - name: Conformance
+        # The runtimes agreeing is the claim this project makes. A release that
+        # has not re-checked it is publishing an untested claim.
+        run: just conformance

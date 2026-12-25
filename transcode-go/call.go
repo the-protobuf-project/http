@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/codec"
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/codec"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
 )
 
 // Call is a resolved request, ready for a method handler.
@@ -60,6 +60,16 @@ type Call struct {
 	// Domain is the API's error domain, so a handler raising an error does not
 	// have to thread it separately.
 	Domain string
+}
+
+// WithBody returns a copy of the call whose Body is body. A call over WebSocket
+// carries one request message at a time; a handler that decodes a body from a
+// call decodes each message from the copy, with the captures and query of the
+// original.
+func (c *Call) WithBody(body []byte) *Call {
+	copied := *c
+	copied.Body = body
+	return &copied
 }
 
 // Context returns the call's context, carrying whatever the interceptors put

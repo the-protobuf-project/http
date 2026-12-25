@@ -35,6 +35,9 @@ use transcode::middleware::builtin::{
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // rustls needs a process-wide crypto provider before any config is built.
+    // ring is deprecated for want of post-quantum key exchange, which an example
+    // can do without; the alternative, aws-lc, needs a C toolchain to build.
+    #[allow(deprecated)]
     rustls::crypto::ring::default_provider()
         .install_default()
         .map_err(|_| "failed to install the rustls crypto provider")?;
@@ -67,6 +70,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         serve::tls::server_config(cert.certs.clone(), cert.key.clone_key(), &[b"http/1.1"])?;
     let quic_tls = serve::tls::server_config(cert.certs, cert.key, &[b"h3"])?;
 
+    let gateway = handler.gateway().clone();
     let mut tasks = tokio::task::JoinSet::new();
     tasks.spawn(serve::http1::serve(handler.clone(), plain));
     {
@@ -87,6 +91,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     tokio::signal::ctrl_c().await?;
     println!("\nshutting down");
+    // WebSocket calls first: each ends with its own status and Close, for which
+    // it gets a bounded time.
+    gateway.shutdown();
+    let _ = tokio::time::timeout(Duration::from_secs(5), gateway.websocket_closed()).await;
     tasks.shutdown().await;
     Ok(())
 }

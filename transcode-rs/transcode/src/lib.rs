@@ -5,7 +5,7 @@
 //! properties shape the whole crate:
 //!
 //! - **Nothing here parses protobuf.** Path templates, field paths, validation
-//!   rules and response sets are compiled by `protoc-gen-http` at build time.
+//!   rules and response sets are compiled by `protoc-gen-transcode` at build time.
 //!   This crate executes a table. Two runtimes generated from one IR therefore
 //!   cannot disagree about what a request means.
 //! - **A failed RPC is never reported as a success.** Unary responses are fully
@@ -36,4 +36,4 @@ pub mod middleware;
 pub mod route;
 pub mod stream;
 
-pub use gateway::{Call, Dispatcher, Gateway, GatewayBody, Reply, Stream};
+pub use gateway::{Call, Dispatcher, Duplex, Gateway, GatewayBody, Reply, Stream};

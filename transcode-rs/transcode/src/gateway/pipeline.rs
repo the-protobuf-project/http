@@ -6,16 +6,17 @@ use super::call::Call;
 use super::dispatch::Dispatcher;
 use super::query::Query;
 use super::reply::{Reply, encode_error};
+use super::status::{resolve_http, stamp, success_status};
 use super::stream::Stream;
 use crate::codec::{CodecRegistry, Negotiation, request_codec, response_codec};
-use crate::error::Error;
+use crate::error::{Code, Error};
 use crate::middleware::builtin::Health;
 use crate::middleware::{
     CallCx, DefaultErrorRenderer, ErrorRenderer, Extensions, Headers, Interceptor, Metadata,
     MetadataAnnotator, Options, Outcome, ResponseParts, RouteCx, Selector, Stack,
     parse_grpc_timeout,
 };
-use crate::route::{Resolution, RouteTable};
+use crate::route::{MethodInfo, Resolution, RouteTable};
 use crate::stream::Termination;
 use bytes::Bytes;
 use futures_util::FutureExt;
@@ -66,17 +67,20 @@ impl<D> std::fmt::Debug for Gateway<D> {
     }
 }
 
-struct Inner<D> {
-    table: RouteTable,
-    codecs: CodecRegistry,
-    dispatch: D,
-    domain: &'static str,
-    stack: Stack,
-    headers: Headers,
-    annotators: Vec<Arc<dyn MetadataAnnotator>>,
-    renderer: Arc<dyn ErrorRenderer>,
-    options: Options,
+pub(super) struct Inner<D> {
+    pub(super) table: RouteTable,
+    pub(super) codecs: CodecRegistry,
+    pub(super) dispatch: D,
+    pub(super) domain: &'static str,
+    pub(super) stack: Stack,
+    pub(super) headers: Headers,
+    pub(super) annotators: Vec<Arc<dyn MetadataAnnotator>>,
+    pub(super) renderer: Arc<dyn ErrorRenderer>,
+    pub(super) options: Options,
     health: Option<Health>,
+    /// The options and the shutdown state of the WebSocket calls.
+    #[cfg(feature = "websocket")]
+    pub(super) ws: super::websocket::State,
 }
 
 /// Configures a [`Gateway`]. Every setting has a default, so
@@ -126,6 +130,8 @@ impl<D: Dispatcher> Gateway<D> {
                 renderer: Arc::new(DefaultErrorRenderer),
                 options: Options::new(domain),
                 health: None,
+                #[cfg(feature = "websocket")]
+                ws: super::websocket::State::default(),
             },
         }
     }
@@ -138,6 +144,30 @@ impl<D: Dispatcher> Gateway<D> {
     /// The dispatcher calls are served by.
     pub fn dispatcher(&self) -> &D {
         &self.inner.dispatch
+    }
+
+    /// Ends every open WebSocket call with `UNAVAILABLE` (reason
+    /// `SHUTTING_DOWN`, close code of that status) and refuses new ones with
+    /// `503`. The owner calls it when it stops accepting connections, then
+    /// awaits [`Gateway::websocket_closed`].
+    #[cfg(feature = "websocket")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "websocket")))]
+    pub fn shutdown(&self) {
+        self.inner.ws.shutdown();
+    }
+
+    /// How many WebSocket calls are open.
+    #[cfg(feature = "websocket")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "websocket")))]
+    pub fn websocket_calls(&self) -> usize {
+        self.inner.ws.open()
+    }
+
+    /// Resolves when no WebSocket call is open.
+    #[cfg(feature = "websocket")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "websocket")))]
+    pub async fn websocket_closed(&self) {
+        self.inner.ws.closed().await;
     }
 
     /// Serves one request.
@@ -248,6 +278,16 @@ impl<D: Dispatcher> GatewayBuilder<D> {
         self
     }
 
+    /// Sets the WebSocket limits, timers and allowed origins (README 6.4.10,
+    /// 6.4.11).
+    #[cfg(feature = "websocket")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "websocket")))]
+    #[must_use]
+    pub fn websocket(mut self, options: super::websocket::WebSocketOptions) -> Self {
+        self.inner.ws = super::websocket::State::new(options);
+        self
+    }
+
     /// Finishes the gateway.
     pub fn build(self) -> Gateway<D> {
         Gateway {
@@ -303,8 +343,10 @@ where
             fallback.send(super::body::Event::Abort).await;
         } else {
             let err = Error::panicked(domain, "").ensure_error_info(domain);
+            let mut reply = Reply::error(&err);
+            stamp(&inner.table, &mut reply.headers, err.code);
             fallback
-                .reply(Reply::error(&err), HeaderMap::new(), content_length)
+                .reply(reply, HeaderMap::new(), content_length)
                 .await;
         }
     }
@@ -319,13 +361,14 @@ where
 /// It differs from Go's in one place: the body is read *after* the route
 /// phase, so an unauthenticated caller is rejected before it can make the
 /// server buffer a body. Every other stage runs in Go's order.
-async fn serve<D, B>(inner: &Inner<D>, request: Request<B>, sink: &mut Sink)
+async fn serve<D, B>(inner: &Arc<Inner<D>>, request: Request<B>, sink: &mut Sink)
 where
     D: Dispatcher,
     B: http_body::Body + Send + 'static,
     B::Data: Send,
     B::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
 {
+    let started = Instant::now();
     let (parts, body) = request.into_parts();
     let domain = inner.domain;
 
@@ -344,24 +387,45 @@ where
         return;
     }
 
+    // An upgrade request is routed by path among the streaming methods (6.4.2).
+    if super::upgrade::is_upgrade(&parts.headers) {
+        return super::upgrade::serve(inner, parts, started, sink).await;
+    }
+
+    // A plain request to the endpoint of channels, whatever its method, is
+    // refused as a method that only a WebSocket serves (README 6.5.1).
+    let channels = inner.table.channels();
+    if !channels.is_empty() && path == channels {
+        let http1 = parts.version <= http::Version::HTTP_11;
+        let err = Error::upgrade_required(http1, domain, "");
+        return inner.reject(sink, err, None).await;
+    }
+
     let matched = match inner.table.resolve(parts.method.as_str(), path) {
         Resolution::Matched(matched) => matched,
         Resolution::NotFound => {
             return inner
-                .reject(sink, Error::route_not_found(path, domain))
+                .reject(sink, Error::route_not_found(path, domain), None)
                 .await;
         }
         Resolution::MethodNotAllowed { allow } => {
             let err = Error::method_not_allowed(parts.method.as_str(), &allow, domain);
-            return inner.reject(sink, err).await;
+            return inner.reject(sink, err, None).await;
         }
     };
 
     let route = matched.route;
     let Some(method) = inner.table.method(route.handler) else {
         let err = Error::binding_mismatch(route.template, domain, "");
-        return inner.reject(sink, err).await;
+        return inner.reject(sink, err, None).await;
     };
+
+    // Only a WebSocket carries a stream of requests (README 6.4.2).
+    if method.client_stream {
+        let http1 = parts.version <= http::Version::HTTP_11;
+        let err = Error::upgrade_required(http1, domain, method.full_name);
+        return inner.reject(sink, err, Some(method)).await;
+    }
 
     // The path matched but a captured segment is malformed: a 400 naming the
     // field rather than a 404.
@@ -373,7 +437,7 @@ where
         Err(err) => {
             let err =
                 Error::malformed_path(err.field, err.kind.description(), domain, method.full_name);
-            return inner.reject(sink, err).await;
+            return inner.reject(sink, err, Some(method)).await;
         }
     };
 
@@ -381,7 +445,7 @@ where
         Ok(query) => query,
         Err(reserved) => {
             let err = Error::reserved_query_parameter(&reserved, domain, method.full_name);
-            return inner.reject(sink, err).await;
+            return inner.reject(sink, err, Some(method)).await;
         }
     };
 
@@ -399,7 +463,7 @@ where
     });
     let (request_codec, response_codec) = match codecs {
         Ok(codecs) => codecs,
-        Err(err) => return inner.reject(sink, *err).await,
+        Err(err) => return inner.reject(sink, *err, Some(method)).await,
     };
 
     let mut cx = CallCx {
@@ -416,7 +480,7 @@ where
             metadata: Metadata::from_headers(&parts.headers, &inner.headers),
             extensions: Extensions::new(),
         },
-        started: Instant::now(),
+        started,
         deadline: None,
     };
 
@@ -442,11 +506,7 @@ where
         Ok(status) => Outcome::Success(*status),
         Err(err) => Outcome::Failure(err),
     };
-    let completed =
-        std::panic::catch_unwind(AssertUnwindSafe(|| inner.stack.on_complete(&cx, &outcome)));
-    if completed.is_err() {
-        tracing::error!(method = method.full_name, "a completion hook panicked");
-    }
+    inner.complete(&cx, &outcome);
 }
 
 /// What binding decided, carried into the phases.
@@ -458,6 +518,16 @@ struct Bound {
 }
 
 impl<D: Dispatcher> Inner<D> {
+    /// Runs the completion phase, which cannot fail: the response is already
+    /// written, and a hook that panics is contained.
+    pub(super) fn complete(&self, cx: &CallCx<'_>, outcome: &Outcome<'_>) {
+        let completed =
+            std::panic::catch_unwind(AssertUnwindSafe(|| self.stack.on_complete(cx, outcome)));
+        if completed.is_err() {
+            tracing::error!(method = cx.route.method, "a completion hook panicked");
+        }
+    }
+
     /// Runs the phases from the route phase onwards, writing the response and
     /// returning how the call ended.
     async fn run<B>(
@@ -479,7 +549,7 @@ impl<D: Dispatcher> Inner<D> {
             annotator.annotate(cx.route.headers, &mut cx.route.metadata);
         }
         if let Err(err) = self.stack.on_route(&mut cx.route) {
-            return Err(self.fail(sink, err, cx).await);
+            return Err(self.fail(sink, err, cx, bound.method).await);
         }
 
         // The deadline is read from the metadata the route phase left, so a
@@ -496,11 +566,11 @@ impl<D: Dispatcher> Inner<D> {
 
         let body = match self.read_body(body, bound.method.full_name).await {
             Ok(body) => body,
-            Err(err) => return Err(self.fail(sink, err, cx).await),
+            Err(err) => return Err(self.fail(sink, err, cx, bound.method).await),
         };
 
         if let Err(err) = self.stack.on_request(cx) {
-            return Err(self.fail(sink, err, cx).await);
+            return Err(self.fail(sink, err, cx, bound.method).await);
         }
 
         if bound.method.server_stream {
@@ -524,8 +594,17 @@ impl<D: Dispatcher> Inner<D> {
         };
         let mut reply = match dispatched {
             Ok(reply) => reply,
-            Err(err) => return Err(self.fail(sink, err, cx).await),
+            Err(err) => return Err(self.fail(sink, err, cx, bound.method).await),
         };
+
+        // The handler's status wins when it named one; otherwise the method's
+        // success override, otherwise the default (README 5.2). Resolved before
+        // the response phase, so a hook sees the status that will be written.
+        reply.status = success_status(
+            &self.table,
+            bound.method,
+            reply.names_status().then_some(reply.status),
+        );
 
         // The response phase starts from the reply the handler produced rather
         // than an empty 200, so a hook sees the status the handler chose.
@@ -535,10 +614,11 @@ impl<D: Dispatcher> Inner<D> {
             trailers: HeaderMap::new(),
         };
         if let Err(err) = self.stack.on_response(cx, &mut parts) {
-            return Err(self.fail(sink, err, cx).await);
+            return Err(self.fail(sink, err, cx, bound.method).await);
         }
         reply.status = parts.status;
         reply.headers = parts.headers;
+        stamp(&self.table, &mut reply.headers, Code::Ok);
 
         let status = reply.status;
         sink.reply(reply, parts.trailers, self.options.write_content_length)
@@ -567,13 +647,16 @@ impl<D: Dispatcher> Inner<D> {
                 bound.method.full_name,
             );
             let result = self.dispatch.dispatch_stream(&call, &mut out).await;
-            (result, out.writer)
+            (result, out.into_writer())
         };
 
         let committed = writer.committed();
         let termination = match result {
             Ok(()) => writer.finish(),
-            Err(err) => writer.fail(self.render(err, Some(&cx.route)), encode_error),
+            Err(err) => writer.fail(
+                self.render(err, Some(bound.method), Some(&cx.route)),
+                encode_error,
+            ),
         };
 
         match termination {
@@ -596,7 +679,7 @@ impl<D: Dispatcher> Inner<D> {
                 // Nothing was written, so the status line is still ours.
                 self.renderer.observe(&error, cx);
                 sink.reply(
-                    Reply::error(&error),
+                    self.error_reply(&error),
                     HeaderMap::new(),
                     self.options.write_content_length,
                 )
@@ -604,9 +687,13 @@ impl<D: Dispatcher> Inner<D> {
                 Err(error)
             }
             Termination::Truncate { frame, error, .. } => {
-                // Trailers are not sent: on HTTP/1.1 they would end the body
-                // with the terminating chunk, which is exactly the clean close
-                // that would report this failure as a success.
+                // README 6.2 step 2 (trailers) cannot be met together with step 3
+                // (abnormal end): a trailers frame ends the body cleanly, as
+                // the terminating chunk on HTTP/1.1 and as END_STREAM on
+                // HTTP/2, after which a reset is no longer possible. The
+                // truncation is the signal that matters, so the trailers are
+                // dropped; the Go runtime drops them too (ErrAbortHandler).
+                // The in-band frame carries the same failure.
                 self.renderer.observe(&error, cx);
                 sink.send(super::body::Event::Data(Bytes::from(frame)))
                     .await;
@@ -663,18 +750,41 @@ impl<D: Dispatcher> Inner<D> {
 
     /// Normalizes a failure through the renderer: the `ErrorInfo` ensured, the
     /// `DebugInfo` stripped unless the deployment asked for it.
-    fn render(&self, mut err: Box<Error>, route: Option<&RouteCx<'_>>) -> Box<Error> {
+    ///
+    /// The status is resolved first (README 5.2), so a custom renderer sees the
+    /// final one and keeps the last word. `method` is `None` before a method
+    /// was chosen, and no override applies then.
+    pub(super) fn render(
+        &self,
+        mut err: Box<Error>,
+        method: Option<&MethodInfo>,
+        route: Option<&RouteCx<'_>>,
+    ) -> Box<Error> {
+        resolve_http(&mut err, &self.table, method);
         self.renderer.render(&mut err, route, &self.options);
         err
     }
 
+    /// An error response with the gRPC status headers.
+    fn error_reply(&self, err: &Error) -> Reply {
+        let mut reply = Reply::error(err);
+        stamp(&self.table, &mut reply.headers, err.code);
+        reply
+    }
+
     /// Renders and writes a failure from inside a call, returning it for the
     /// completion phase.
-    async fn fail(&self, sink: &mut Sink, err: Box<Error>, cx: &CallCx<'_>) -> Box<Error> {
-        let err = self.render(err, Some(&cx.route));
+    pub(super) async fn fail(
+        &self,
+        sink: &mut Sink,
+        err: Box<Error>,
+        cx: &CallCx<'_>,
+        method: &MethodInfo,
+    ) -> Box<Error> {
+        let err = self.render(err, Some(method), Some(&cx.route));
         self.renderer.observe(&err, cx);
         sink.reply(
-            Reply::error(&err),
+            self.error_reply(&err),
             HeaderMap::new(),
             self.options.write_content_length,
         )
@@ -685,10 +795,10 @@ impl<D: Dispatcher> Inner<D> {
     /// Renders and writes a failure from before a call existed — routing,
     /// binding, negotiation. There is no completion phase for these, as in Go:
     /// no method was reached.
-    async fn reject(&self, sink: &mut Sink, err: Error) {
-        let err = self.render(Box::new(err), None);
+    pub(super) async fn reject(&self, sink: &mut Sink, err: Error, method: Option<&MethodInfo>) {
+        let err = self.render(Box::new(err), method, None);
         sink.reply(
-            Reply::error(&err),
+            self.error_reply(&err),
             HeaderMap::new(),
             self.options.write_content_length,
         )

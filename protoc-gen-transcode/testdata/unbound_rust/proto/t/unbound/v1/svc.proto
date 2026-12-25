@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package t.unbound.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/unbound/v1;unboundv1";
+
+message M { string name = 1; }
+
+service Mixed {
+  rpc Bound(M) returns (M) {
+    option (google.api.http) = { get: "/v1/{name=ms/*}" };
+  }
+  rpc Unbound(M) returns (M);
+  rpc AlsoUnbound(M) returns (stream M);
+}
+
+service None {
+  rpc One(M) returns (M);
+  rpc Two(M) returns (M);
+}

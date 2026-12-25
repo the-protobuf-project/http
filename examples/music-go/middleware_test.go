@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/http/examples/music-go"
-	"github.com/the-protobuf-project/http/transcode-go"
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
-	"github.com/the-protobuf-project/http/transcode-go/middleware/builtin"
+	"github.com/the-protobuf-project/transcode/examples/music-go"
+	"github.com/the-protobuf-project/transcode/transcode-go"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware/builtin"
 )
 
 // recorder is an interceptor that records which methods reached it.

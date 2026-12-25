@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package t.multi.b.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/multi/b/v1;bv1";
+
+message B { string name = 1; }
+service BService {
+  rpc GetB(B) returns (B) { option (google.api.http) = { get: "/v1/{name=bs/*}" }; }
+}

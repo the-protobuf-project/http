@@ -104,4 +104,7 @@ impl Catalog {
 pub const FIXED_TIME: &str = "2026-08-24T12:00:00Z";
 
 mod artists;
+mod import;
 mod tracks;
+
+pub use import::{Import, parse_duration};

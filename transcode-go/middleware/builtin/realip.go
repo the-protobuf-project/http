@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // clientIPKey is the context key the resolved address is stored under.

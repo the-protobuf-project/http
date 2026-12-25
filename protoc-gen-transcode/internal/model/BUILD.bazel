@@ -1,0 +1,12 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "model",
+    srcs = [
+        "model.go",
+        "status.go",
+    ],
+    importpath = "github.com/the-protobuf-project/transcode/protoc-gen-transcode/internal/model",
+    visibility = ["//protoc-gen-transcode:__subpackages__"],
+    deps = ["//protoc-gen-transcode/internal/httprule"],
+)

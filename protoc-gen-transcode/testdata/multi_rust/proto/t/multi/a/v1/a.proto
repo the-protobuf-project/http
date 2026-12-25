@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package t.multi.a.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/multi/a/v1;av1";
+
+message A { string name = 1; }
+service AService {
+  rpc GetA(A) returns (A) { option (google.api.http) = { get: "/v1/{name=as/*}" }; }
+  rpc ListAs(A) returns (A) { option (google.api.http) = { get: "/v1/as" }; }
+}
+service AdminService {
+  rpc Reset(A) returns (A) { option (google.api.http) = { post: "/v1/admin:reset" body: "*" }; }
+}

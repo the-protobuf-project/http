@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: binding 0 (POST /v1/a): body "inner.name" names a nested field; body must name a top-level field of the message, or "*"
+protoc exit=1

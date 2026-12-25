@@ -1,0 +1,28 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "stream",
+    srcs = [
+        "doc.go",
+        "frame.go",
+        "termination.go",
+        "trailer.go",
+        "writer.go",
+    ],
+    importpath = "github.com/the-protobuf-project/transcode/transcode-go/stream",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//transcode-go/apierr",
+        "//transcode-go/codec",
+    ],
+)
+
+go_test(
+    name = "stream_test",
+    srcs = ["writer_test.go"],
+    deps = [
+        ":stream",
+        "//transcode-go/apierr",
+        "//transcode-go/codec",
+    ],
+)

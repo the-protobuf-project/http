@@ -1,0 +1,126 @@
+name: Plugin
+
+# protoc-gen-transcode is a kiln plugin. This workflow holds what is specific to it:
+# the golden cases under kiln (kiln plugin test), the same output under kiln,
+# protoc and buf, the baseline, and the repository checks (format, line limit,
+# runtime dependencies, shell). The Go and Rust tests are in ci.yaml.
+#
+# kiln comes from .github/actions/setup-kiln, the one version the plugin is
+# tested with (keep it at the version of kiln/abi/go in go.mod).
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugin-test:
+    name: kiln plugin test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: ./.github/actions/setup-kiln
+      - name: Install protoc
+        # The version of the baseline (testdata/_baseline/PROVENANCE), checked
+        # against the sha256 of its release file.
+        env:
+          PROTOC_VERSION: "37.0"
+          PROTOC_SHA256: afa8f4004b4c8f446c03359258f6819d57bf061e6a92d5d52b42949a28c6ba88
+        run: |
+          set -euo pipefail
+          zip="protoc-${PROTOC_VERSION}-linux-x86_64.zip"
+          curl -fsSL -o "$RUNNER_TEMP/$zip" "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/$zip"
+          echo "${PROTOC_SHA256}  $RUNNER_TEMP/$zip" | sha256sum --check
+          unzip -q -o "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/protoc/bin/protoc" --version
+      - name: Golden cases, under kiln and as protoc runs the plugin
+        run: kiln plugin test protoc-gen-transcode
+
+  same-output:
+    name: Same output (kiln, protoc, buf)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: ./.github/actions/setup-kiln
+      - name: Install protoc
+        # The version of the baseline (testdata/_baseline/PROVENANCE), checked
+        # against the sha256 of its release file.
+        env:
+          PROTOC_VERSION: "37.0"
+          PROTOC_SHA256: afa8f4004b4c8f446c03359258f6819d57bf061e6a92d5d52b42949a28c6ba88
+        run: |
+          set -euo pipefail
+          zip="protoc-${PROTOC_VERSION}-linux-x86_64.zip"
+          curl -fsSL -o "$RUNNER_TEMP/$zip" "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/$zip"
+          echo "${PROTOC_SHA256}  $RUNNER_TEMP/$zip" | sha256sum --check
+          unzip -q -o "$RUNNER_TEMP/$zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/protoc/bin/protoc" --version
+      - uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
+        with:
+          setup_only: true
+          version: "1.76.0"
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+      - name: Every case writes the same files
+        # google/api is exported by the script at the commit it pins.
+        env:
+          WORK: ${{ runner.temp }}/same-output
+        run: just same-output
+      - name: Baseline of the old plugin, below the header
+        run: just baseline
+
+  checks:
+    name: Format, limits, dependencies, shell
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l . )"
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt needed:"
+            echo "$unformatted"
+            exit 1
+          fi
+      - name: No hand-written file over 200 lines
+        run: bash scripts/check-lines.sh
+      - name: The runtimes do not depend on the plugin
+        run: bash scripts/runtime-deps.sh
+      - name: Shell check
+        # Pinned rather than taken from the runner image: the image moving must
+        # not turn the build red with no commit behind it.
+        env:
+          SHELLCHECK_VERSION: v0.11.0
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -sSfL "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz" \
+            | tar -xJ -C "$HOME/.local/bin" --strip-components=1 \
+              "shellcheck-${SHELLCHECK_VERSION}/shellcheck"
+          "$HOME/.local/bin/shellcheck" --version
+          "$HOME/.local/bin/shellcheck" scripts/*.sh scripts/lib/*.sh .github/workflows/*.sh

@@ -1,0 +1,32 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "middleware",
+    srcs = [
+        "context.go",
+        "doc.go",
+        "headers.go",
+        "interceptor.go",
+        "metadata.go",
+        "selector.go",
+        "stack.go",
+    ],
+    importpath = "github.com/the-protobuf-project/transcode/transcode-go/middleware",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//transcode-go/apierr",
+        "//transcode-go/route",
+    ],
+)
+
+go_test(
+    name = "middleware_test",
+    srcs = [
+        "metadata_test.go",
+        "stack_test.go",
+    ],
+    deps = [
+        ":middleware",
+        "//transcode-go/route",
+    ],
+)

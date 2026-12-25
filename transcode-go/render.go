@@ -7,13 +7,16 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
-// renderError writes any failure as an AIP-193 response.
+// renderError writes a failure that arose before a method was chosen, or that
+// names its own status, as an AIP-193 response. No override applies to it
+// (README 5.2).
 func (h *Handler) renderError(w http.ResponseWriter, err error) {
-	errorReply(h.asAPIError(err)).Write(w)
+	h.writeFailure(w, h.failure(err, nil))
 }
 
 // asAPIError normalizes any error into an [*apierr.Error].
@@ -24,7 +27,12 @@ func (h *Handler) renderError(w http.ResponseWriter, err error) {
 // instead, where an operator can.
 func (h *Handler) asAPIError(err error) *apierr.Error {
 	var failure *apierr.Error
-	if !errors.As(err, &failure) {
+	if !errors.As(err, &failure) && errors.Is(err, ws.ErrClosed) {
+		// What a send returns once the client has left: its doing, and no fault
+		// for an operator to look at.
+		failure = apierr.New(apierr.Cancelled, "The client went away.")
+	}
+	if failure == nil {
 		h.options.Logger.Error("unclassified handler error", "error", err)
 		failure = apierr.New(apierr.Internal, "Internal error.")
 	}
@@ -69,5 +77,5 @@ func (h *Handler) recoverPanic(w http.ResponseWriter) {
 	// The payload never reaches the client, and the connection is not dropped:
 	// an unwind in one handler is not a reason to fail every in-flight request
 	// sharing that connection.
-	errorReply(apierr.Panicked(h.domain, "").EnsureErrorInfo(h.domain)).Write(w)
+	h.writeFailure(w, h.failure(apierr.Panicked(h.domain, ""), nil))
 }

@@ -1,0 +1,121 @@
+PROOFS: what the old plugin computes (protokit v1.4.3) against what kiln 0.4.2 gives
+
+Cutover note: the tools/ module named below (it required protokit v1.4.3 and ran the old
+plugin's model) was removed in the cutover commit, together with plugin/ir, plugin/target and
+the old plugin module. It lives in the history up to the commit before the cutover. To get it
+back: git show <cutover-commit>^:protoc-gen-http/testdata/_baseline/tools/run.sh, or
+git restore --source=<cutover-commit>^ -- protoc-gen-http/testdata/_baseline/tools
+(git log --diff-filter=D --oneline -- protoc-gen-http/testdata/_baseline/tools finds the commit).
+classify.txt, bindings.txt and naming.json stay as the recorded output.
+
+This measures. It decides nothing, works around nothing and changes no case, golden or
+other file. Written files: classify.txt, bindings.txt, naming.json (in this directory),
+this PROOFS and tools/ (a Go module of its own).
+
+Inputs
+  proto/ (and imports/) of each of the 19 cases NAME_rust under testdata, and
+  _baseline/strict/proto: 20 inputs, 102 methods. NAME_go shares proto/ by symlink, so it is
+  not run again; literals has only literals_rust (the old Go target refuses its path
+  literals, see refusals/NOTES.txt). Files are every *.proto of proto/ (find -L), as the baseline's protoc runs
+  pass them. resource_import is given -I proto -I imports.
+
+Tools (all in tools/, module example.invalid/baseline-tools, built with GOWORK=off)
+  cmd/protoc-gen-olddump  protoc plugin. Calls protokit service.Build(plugin,
+      service.Options{Domain: "d"}) as plugin/ir/model.go of origin/main a5afefe does, and
+      writes old.json: per method service, method, Pattern.String(), Mutating, ServerStream
+      and each binding in order (HTTPMethod, Template.Raw, Verb, body as "*" or the field's
+      JSON name, response_body, Route.Source); and every string the old targets pass to
+      naming.PascalGo and naming.ScreamingSnake, with the result and where it came from.
+  cmd/compare             reads old.json, kiln's ir.json and facts.json of every case; writes
+      classify.txt, bindings.txt, naming.json. Computes the abi side of naming.json.
+  cmd/goldencheck         proves the dumped naming strings are the ones that built the goldens:
+      rebuilds the match and capture identifiers of the Go and Rust targets from old.json and
+      looks for each in golden/ of NAME_go and NAME_rust; also each Method<PascalGo(name)>.
+      A language whose NAME_go/golden or NAME_rust/golden directory does not exist is skipped
+      for that case (identifiers and method constants) and counted; the summary line says how
+      many cases have no golden at all, no Go golden and no Rust golden. A golden that exists
+      must hold every identifier: a missing one is a MISS and exit 1.
+  internal/words          MatchWords, CaptureWords, SpanWords, isVersion copied from
+      .tools/orig/plugin/target/table/ident.go (they feed the strings the targets pass);
+      run.sh checks the four functions are identical to the original.
+  internal/dump, internal/kiln   the file formats.
+  run.sh                  the whole run.
+  Versions: go1.27.5, protokit v1.4.3, abi/go v0.4.2, google.golang.org/protobuf v1.36.12,
+  genproto googleapis/api v0.0.0-20260819154853-08b0e4226688 (as the old binary was built),
+  libprotoc 37.0, kiln 0.4.2 (.tools/kiln/kiln; the kiln on PATH is 0.3.0 and is not used).
+
+Strings the old targets pass to naming (target/golang/idents.go, target/rust/idents.go, and
+table/ident.go for the words; no other call of naming exists in the old plugin)
+  Go    PascalGo(method.Name)               methodConst, only for a method with bindings
+        PascalGo(word)                      each word of MatchWords and CaptureWords; for a
+                                            route with captures also the span words, with "to"
+                                            between the two numbers (spanWords)
+  Rust  ScreamingSnake(word)                each word of MatchWords, CaptureWords, SpanWords
+  Origins in naming.json: go:method go:match go:capture go:span rust:match rust:capture rust:span.
+
+Commands (from this directory's parent, the worktree's protoc-gen-http/testdata/_baseline)
+  Rebuild and rerun everything (writes the three files into _baseline):
+    tools/run.sh
+  Into another directory:  tools/run.sh /some/dir     (scratch: WORK=.tools/work-wp5)
+  What run.sh does, per case, in the case directory:
+    protoc -I proto [-I imports] -I .tools/include \
+        --plugin=protoc-gen-olddump=WORK/bin/protoc-gen-olddump --olddump_out=WORK/cases/NAME FILES...
+    KILN_LINT_CACHE=off .tools/kiln/kiln --emit=ir-json=WORK/cases/NAME/ir.json \
+        --emit=facts=WORK/cases/NAME/facts.json -I proto [-I imports] proto/FILES...
+  then WORK/bin/compare -work WORK/cases -out OUT and WORK/bin/goldencheck.
+  Build only:  cd tools && GOWORK=off go build ./... && GOWORK=off go vet ./...
+  (go.sum comes from the module cache: GOFLAGS=-mod=mod GOPROXY=off GOSUMDB=off go mod tidy.)
+  Overrides: WORK, KILN, INCLUDE. Needs protoc and go. kiln exited 0 on all 20 inputs
+  (WORK/rc.txt); its stderr, lint warnings only, is kept in WORK/cases/NAME/kiln.out.
+
+Mapping used by classify.txt
+  class maps to Pattern when the class, each "_" part capitalised, is the Pattern
+  string: get to Get, list to List, batch_get to BatchGet, custom to Custom, and so on.
+  Mutating must be the negation of read_only. Streaming: old ServerStream against kiln's
+  server_streaming (absent is false).
+  bindings.txt compares per rule, by index: HTTP method with kiln verb, Template.Raw with
+  kiln path (the verb suffix is part of both), body, response_body. DIFF(order) means the same
+  rules in another order; DIFF(count) the lists differ in length.
+
+Checks made
+  1. tools build and go vet with GOWORK=off: run.sh does both on every run; clean.
+  2. A second run writes identical files: tools/run.sh into two scratch directories and into
+     _baseline, cmp of the three files: identical.
+  3. internal/words identical to the original (run.sh prints it).
+  4. goldencheck: 385 identifiers checked in the goldens, 0 missed; the line says "1 case
+     without golden, 1 case without a Go golden, 0 cases without a Rust golden" (strict has no
+     golden; literals has no Go golden).
+  5. The comparisons can fail: a scratch copy of the kiln side with a reordered rule list, a
+     changed verb, path and body, a dropped rule and a changed server_streaming gave DIFF for
+     each (order, verb, path, body, count, stream); an edited naming output made both
+     compare and goldencheck fail. A scratch testdata with one golden identifier removed
+     (matchFilesRest of captures_go) gave "MISS captures go ...", 1 missed, exit 1. The scratch copy was not kept.
+
+What the measurements say (the numbers are in the totals of each file)
+  classify.txt  102 methods, none only on one side. DIFF(class) 16, DIFF(mutating) 3,
+    DIFF(stream) 0; 18 methods have at least one DIFF (one has two). The 9 methods of
+    fieldnames have none.
+  bindings.txt  102 methods, 98 with bindings: 4 methods with a DIFF, all in fieldnames:
+    DIFF(body) 2, DIFF(response_body) 2; no DIFF of count, order, verb or path.
+    Every old Route.Source is "FULLNAME binding INDEX".
+  naming.json   349 inputs: 183 passed by the old targets, 179 adversarial (digits, acronyms,
+    underscores, leading digits, Go and Rust keywords, case styles, non-ASCII, empty).
+    PascalGo == naming.GoName on all 349. ScreamingSnake == naming.UpperSnake on all 349.
+    PascalGo == gonames.CamelCase on 296 and differs on 53 (listed in naming.json).
+
+Limits of the measurement
+  - literals is measured on the Rust side only: the old Go target refuses those path literals,
+    so literals_go does not exist and no Go identifier of that case is checked in a golden.
+  - body: measured with the case fieldnames. The old side writes the body as the JSON name
+    (body "book_shelf" gives "bookShelf"; body "side_shelf" with json_name "sideObj" gives
+    "sideObj") and response_body the same way ("book_shelf" gives "bookShelf", "etag_value"
+    gives "etagValue"); kiln's ir-json keeps the proto name ("book_shelf", "side_shelf",
+    "etag_value"). bindings.txt marks the 4 as DIFF. Path variables are equal on both sides:
+    the old template text and kiln's path are the proto names as written; the old Go capture
+    table uses the proto field path for its JSON value (JSON: "other_id", though json_name is
+    "otherKey"). What the old output does with response_body is not measured: no golden
+    shows it. Only these spellings are measured, one binding each.
+  - kiln's lint warnings are not looked at; only --emit output is.
+  - Only methods with bindings reach the targets' naming calls, as in table.Methods.
+  - The old side runs protogen without parameters; the real plugin passes domain= and lang=,
+    which do not enter service.Build.

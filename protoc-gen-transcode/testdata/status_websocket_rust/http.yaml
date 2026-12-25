@@ -1,0 +1,11 @@
+version: 1
+status:
+  websocket: { UNAVAILABLE: 4503 }
+  methods:
+    t.status.v1.Shop.Chat:
+      websocket: { PERMISSION_DENIED: 4403, UNAVAILABLE: 4504 }   # beats the global map
+    t.status.v1.Shop.WatchOrders:
+      websocket: { PERMISSION_DENIED: 4403 }
+    t.status.v1.Shop.Upload:
+      http: { RESOURCE_EXHAUSTED: 413 }
+      websocket: {}

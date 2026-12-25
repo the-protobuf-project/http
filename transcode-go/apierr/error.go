@@ -29,6 +29,11 @@ type Error struct {
 	// Header carries headers the failure sets directly, such as Allow on a 405.
 	// Headers derived from details are added when the error is written.
 	Header http.Header
+
+	// httpSet records that the status was named by a caller through
+	// [Error.WithHTTP], which is what lets a runtime tell a status set in code
+	// from the default of the code (README 5.2, rule 1).
+	httpSet bool
 }
 
 // New builds an error with the canonical HTTP status for code.
@@ -48,7 +53,18 @@ func (e *Error) Error() string { return e.Code.String() + ": " + e.Message }
 // mapping is not the most accurate answer.
 func (e *Error) WithHTTP(status int) *Error {
 	e.HTTP = status
+	e.httpSet = true
 	return e
+}
+
+// NamedHTTP returns the status a caller set on this error, and whether there is
+// one: a status set through [Error.WithHTTP], or an HTTP field assigned a value
+// other than the default of the code. Overrides never replace it (README 5.2).
+func (e *Error) NamedHTTP() (int, bool) {
+	if e.httpSet || e.HTTP != e.Code.HTTPStatus() {
+		return e.HTTP, true
+	}
+	return 0, false
 }
 
 // WithDetail appends one detail.
@@ -143,8 +159,17 @@ type envelopeBody struct {
 	Details []map[string]any `json:"details,omitempty"`
 }
 
+// ObjectJSON renders the error object alone, the value of the envelope's "error"
+// key. A WebSocket status frame carries it (README 6.4.5).
+func (e *Error) ObjectJSON() ([]byte, error) { return json.Marshal(e.object()) }
+
 // JSON renders the AIP-193 envelope.
 func (e *Error) JSON() ([]byte, error) {
+	return json.Marshal(envelope{Error: e.object()})
+}
+
+// object builds the error object.
+func (e *Error) object() envelopeBody {
 	details := make([]map[string]any, 0, len(e.Details))
 	for _, detail := range e.Details {
 		rendered := map[string]any{"@type": detail.TypeURL()}
@@ -157,10 +182,10 @@ func (e *Error) JSON() ([]byte, error) {
 		details = nil
 	}
 
-	return json.Marshal(envelope{Error: envelopeBody{
+	return envelopeBody{
 		Code:    e.HTTP,
 		Message: e.RenderedMessage(),
 		Status:  e.Code.String(),
 		Details: details,
-	}})
+	}
 }

@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/{inner}): path variable "inner" binds field "inner" of type message, which cannot be parsed from a path segment
+protoc exit=1

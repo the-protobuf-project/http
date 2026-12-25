@@ -53,11 +53,23 @@ vendor-protos:
     rm -rf examples/third_party/music
 
 # Build the plugin binary.
+#
+# -buildvcs=false keeps the commit out of the binary, so the header of every
+# generated file says "dev" and the committed examples do not change with each
+# commit. A release is built by release.yaml with its own -ldflags.
 [group('proto')]
 build-plugin:
-    go build -o target/protoc-gen-http ./plugin/cmd/protoc-gen-http
+    go build -buildvcs=false -o target/protoc-gen-transcode ./protoc-gen-transcode
+
+# Fail early, with a reason, when kiln cannot be found. The plugin is a kiln
+# plugin: under buf or protoc it runs kiln, which it finds through KILN or PATH
+# (the version of .github/actions/setup-kiln).
+[private]
+_need-kiln:
+    @command -v "${KILN:-kiln}" >/dev/null || { echo "kiln not found: put it on PATH or set KILN (version of .github/actions/setup-kiln)" >&2; exit 1; }
 
 # Regenerate the examples' messages and route tables from their protos.
+# Needs kiln (see _need-kiln), buf, protoc-gen-go and rustfmt.
 #
 # The output is committed, so a reviewer sees what changed in the generated
 # surface when a proto changes rather than having to run the generator to find
@@ -68,7 +80,7 @@ build-plugin:
 # Rust toolchain to generate protos would be a real burden on a CI job that only
 # wants the Go or Python output.
 [group('proto')]
-gen: build-plugin
+gen: _need-kiln build-plugin
     cd {{proto_dir}} && buf generate
     rustfmt --edition 2024 examples/music-rs/src/generated/*.rs
 
@@ -108,19 +120,23 @@ fix:
 # Test the Go runtime.
 [group('go')]
 test-go:
-    go -C transcode-go test ./...
+    go -C transcode-go test -race ./...
 
 # Test the Go example end to end: routing, the error envelope, the middleware
 # plane, and both halves of the no-false-2xx rule.
 [group('go')]
 test-example-go:
-    go -C examples/music-go test ./...
+    go -C examples/music-go test -race ./...
 
-# Test the generator, including the cross-target agreement and determinism
-# checks in plugin/target.
+# Test the plugin: the root module's tests, which run kiln (KILN or PATH).
 [group('go')]
-test-plugin:
-    go test ./plugin/...
+test-plugin: _need-kiln
+    go test -race ./...
+
+# The golden cases of protoc-gen-transcode/testdata, run by kiln itself.
+[group('go')]
+plugin-test: _need-kiln
+    kiln plugin test protoc-gen-transcode
 
 # Lint every Go module in the repository.
 #
@@ -130,14 +146,14 @@ test-plugin:
 lint-go:
     #!/usr/bin/env bash
     set -euo pipefail
-    unformatted=$(gofmt -l transcode-go plugin examples/music-go)
+    unformatted=$(gofmt -l transcode-go protoc-gen-transcode plugin examples/music-go)
     if [ -n "$unformatted" ]; then
         echo "gofmt needed:"
         echo "$unformatted"
         exit 1
     fi
     go -C transcode-go vet ./...
-    go vet ./plugin/...
+    go vet ./...
     go -C examples/music-go vet ./...
 
 # Run the Go example server.
@@ -157,6 +173,28 @@ run-go *ARGS:
 conformance:
     ./scripts/conformance.sh
 
+# No hand-written source file longer than 200 lines.
+[group('ci')]
+check-lines:
+    scripts/check-lines.sh
+
+# The runtimes must not depend on the generator side.
+[group('ci')]
+runtime-deps:
+    scripts/runtime-deps.sh
+
+# Compare the plugin's output with the recorded baseline (protoc-gen-transcode/testdata),
+# ignoring the header block. Needs protoc; CASE names narrow the run.
+[group('ci')]
+baseline *CASES: build-plugin
+    scripts/diff-baseline.sh target/protoc-gen-transcode {{CASES}}
+
+# Every case writes the same files under kiln, protoc and buf. Needs kiln,
+# protoc and buf; PROTO_INCLUDE and WORK are described in the script.
+[group('ci')]
+same-output *CASES: _need-kiln build-plugin
+    scripts/same-output.sh target/protoc-gen-transcode {{CASES}}
+
 # What CI runs.
 [group('ci')]
-ci: lint-protos lint-go check-gen lint test test-go test-example-go test-plugin conformance
+ci: lint-protos lint-go check-gen lint test test-go test-example-go test-plugin plugin-test check-lines runtime-deps same-output conformance

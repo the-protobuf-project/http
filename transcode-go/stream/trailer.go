@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // Advertised is the value of the Trailer response header.

@@ -1,11 +1,18 @@
 name: Release
 
-# Publishes a release when a semver tag is pushed.
+# Publishes a release when a semver tag is pushed: the generator, which has to
+# be on PATH before either runtime can be regenerated (the Go modules and the
+# Rust crates come from their own registries), and:
 #
-# What a consumer of this repository actually needs is the *generator*: the Go
-# modules and the Rust crates are fetched by version from their own registries,
-# but `protoc-gen-http` is a binary that has to be on PATH before either can be
-# regenerated. So that is what gets built and attached here.
+#   Bazel     the source archive of the module tpp_transcode (release_prep.sh), built
+#             by bazel-contrib's release_ruleset with SLSA provenance, and sent
+#             to the Bazel Central Registry when BCR_PUBLISH_TOKEN is set
+#             (release-bcr.yaml, .bcr/)
+#   Homebrew  the cask, once the release is published
+#
+# Before tagging: scripts/set-version.sh X.Y.Z (verify refuses an unstamped
+# tag). The release stays a draft until the binaries and the BCR attestations
+# are attached; release-finalize.yaml then publishes it, and it is immutable.
 on:
   push:
     tags: ["v*"]
@@ -21,45 +28,38 @@ concurrency:
   # slow one.
   cancel-in-progress: false
 
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
+  # Gate: a broken tag is never published. Its own file: release-verify.yaml.
   verify:
-    # Gate the release on a green build so a broken tag is never published.
-    #
-    # This duplicates CI deliberately. CI ran against the commit; this runs
-    # against the tag, and the two are only the same if nothing moved in
-    # between — which is exactly the assumption a release should not make.
     name: Verify
-    runs-on: ubuntu-latest
-    steps:
-      # Pinned to a commit SHA rather than a tag: a tag is mutable, and an
-      # action resolved by tag runs whatever that tag points at on the day the
-      # workflow fires. CI pins by tag because a compromised action there costs
-      # a red build; here it would sign and publish.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: transcode-go/go.mod
-          cache: true
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
-        with:
-          toolchain: stable
-      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-      - name: Go
-        run: |
-          go build ./transcode-go/... ./plugin/... ./examples/music-go/...
-          go test ./transcode-go/... ./plugin/... ./examples/music-go/...
-      - name: Rust
-        run: cargo test --workspace --all-features
-      - name: Conformance
-        # The runtimes agreeing is the claim this project makes. A release that
-        # has not re-checked it is publishing an untested claim.
-        run: just conformance
+    uses: ./.github/workflows/release-verify.yaml
+
+  # The BCR accepts the archive's attestation only from this workflow: it runs
+  # the Bazel tests and release_prep.sh, attests the archive and creates the
+  # draft release with it and the notes.
+  source:
+    name: Source archive tpp_transcode (bazel-contrib release_ruleset)
+    needs: verify
+    # By tag, not by commit SHA like every other action here: the BCR checks the
+    # attestations with slsa-verifier, which accepts a builder only at a tag.
+    uses: bazel-contrib/.github/.github/workflows/release_ruleset.yaml@v7.7.0
+    with:
+      tag_name: ${{ github.ref_name }}
+      release_files: |
+        tpp_transcode-*.tar.gz
+        tpp_transcode-*.tar.gz.sha256
+      bazel_test_command: >-
+        bazel test //... --repo_env=ANDROID_HOME= --test_output=errors &&
+        cd e2e && bazel test //... --repo_env=ANDROID_HOME= --test_output=errors
+      draft: true
+      prerelease: ${{ contains(needs.verify.outputs.version, '-') }}
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
 
   build:
-    name: protoc-gen-http (${{ matrix.target }})
+    name: protoc-gen-transcode (${{ matrix.target }})
     needs: verify
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -75,7 +75,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: plugin/go.mod
+          go-version-file: go.mod
           cache: true
       - name: Build
         # Cross-compiled from one runner because the generator is pure Go with
@@ -83,35 +83,32 @@ jobs:
         # would produce, and five native runners would only buy five chances for
         # a flake.
         #
-        # The version and module path are stamped in so the banner every
-        # generated file carries names the release it came from. Deriving the
-        # project link from the module path rather than the binary name is what
-        # keeps a repository rename from leaving a dead URL behind.
+        # The version is stamped in so the banner every generated file carries
+        # names the release it came from.
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: "0"
         run: |
           set -euo pipefail
-          name="protoc-gen-http"
+          name="protoc-gen-transcode"
           [ "$GOOS" = "windows" ] && name="${name}.exe"
-          module="github.com/the-protobuf-project/http/plugin"
           go build -trimpath \
-            -ldflags "-s -w -X main.version=${GITHUB_REF_NAME} -X main.modulePath=${module}" \
-            -o "dist/${name}" ./plugin/cmd/protoc-gen-http
-          tar -czf "protoc-gen-http-${GITHUB_REF_NAME}-${{ matrix.target }}.tar.gz" -C dist "$name"
+            -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" \
+            -o "dist/${name}" ./protoc-gen-transcode
+          tar -czf "protoc-gen-transcode-${GITHUB_REF_NAME}-${{ matrix.target }}.tar.gz" -C dist "$name"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: protoc-gen-http-${{ matrix.target }}
-          path: protoc-gen-http-*.tar.gz
+          name: protoc-gen-transcode-${{ matrix.target }}
+          path: protoc-gen-transcode-*.tar.gz
           if-no-files-found: error
 
   release:
-    name: Publish release
-    needs: build
+    name: Attach the binaries
+    needs: [build, source]
     runs-on: ubuntu-latest
     permissions:
-      # Creates the release, and nothing else.
+      # Adds files to the draft, and nothing else.
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -123,8 +120,7 @@ jobs:
           path: dist
           merge-multiple: true
       - name: Checksums
-        # One file rather than one per artifact: a consumer verifies the set
-        # they downloaded in a single command.
+        # One file: a consumer verifies the set in a single command.
         run: |
           cd dist
           sha256sum ./*.tar.gz > SHA256SUMS
@@ -133,18 +129,44 @@ jobs:
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           files: dist/*
+          draft: true # finalize publishes it
+          append_body: true # to the notes release_prep.sh wrote
           generate_release_notes: true
-          # A tag carrying a hyphen is a pre-release: v1.0.0-rc.1, v0.2.0-beta.
+          # A tag with a hyphen is a pre-release: v1.0.0-rc.1.
           prerelease: ${{ contains(github.ref_name, '-') }}
 
-  homebrew:
-    # Writes Casks/protoc-gen-http.rb in the-protobuf-project/homebrew-tap from
-    # this release's checksums, the step GoReleaser does for the other plugins.
-    # It runs after the release exists, so a cask never points at missing
-    # archives. HOMEBREW_TAP_GITHUB_TOKEN can push to the tap and to nothing
-    # here; without it the release still stands and the job says so.
-    name: Homebrew cask
+  # The Bazel Central Registry; skipped until BCR_PUBLISH_TOKEN is set.
+  bcr:
+    name: Bazel Central Registry
     needs: release
+    uses: ./.github/workflows/release-bcr.yaml
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    secrets:
+      BCR_PUBLISH_TOKEN: ${{ secrets.BCR_PUBLISH_TOKEN }}
+
+  # Publishes the draft once every file is there (release-finalize.yaml).
+  finalize:
+    name: Publish the GitHub release
+    needs: [verify, release, bcr]
+    if: >-
+      ${{ always() && needs.release.result == 'success' &&
+      contains(fromJSON('["success", "skipped"]'), needs.bcr.result) }}
+    uses: ./.github/workflows/release-finalize.yaml
+    with:
+      version: ${{ needs.verify.outputs.version }}
+    permissions:
+      contents: write
+
+  homebrew:
+    # Writes Casks/protoc-gen-transcode.rb in the-protobuf-project/homebrew-tap from
+    # this release's checksums, once the release is published, so a cask never
+    # points at a draft. HOMEBREW_TAP_GITHUB_TOKEN can push to the tap and to
+    # nothing here; without it the release stands and the job says so.
+    name: Homebrew cask
+    needs: finalize
     if: ${{ !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
     steps:
@@ -162,7 +184,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           gh release download "$GITHUB_REF_NAME" -p SHA256SUMS -O SHA256SUMS
           git clone -q "https://x-access-token:${TAP_TOKEN}@github.com/the-protobuf-project/homebrew-tap" tap
-          scripts/homebrew-cask.sh "$version" SHA256SUMS > tap/Casks/protoc-gen-http.rb
+          scripts/homebrew-cask.sh "$version" SHA256SUMS > tap/Casks/protoc-gen-transcode.rb
           cd tap
           ruby scripts/update_readme.rb
           if git diff --quiet; then
@@ -172,5 +194,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -qm "protoc-gen-http ${version}"
+          git commit -qm "protoc-gen-transcode ${version}"
           git push -q origin HEAD:main

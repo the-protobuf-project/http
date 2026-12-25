@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package t.customverbs.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+
+option go_package = "example.com/gen/t/customverbs/v1;customverbsv1";
+
+message Op { string name = 1; }
+message OpRequest { string name = 1; }
+
+service Ops {
+  rpc CancelOp(OpRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = { post: "/v1/{name=ops/*}:cancel" body: "*" };
+  }
+  rpc ExportOp(OpRequest) returns (Op) {
+    option (google.api.http) = { get: "/v1/{name=ops/*}:export" };
+  }
+  rpc Ping(OpRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = { custom { kind: "HEAD" path: "/v1/ping" } };
+  }
+  rpc Probe(OpRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = { custom { kind: "OPTIONS" path: "/v1/{name=ops/*}:probe" } };
+  }
+  rpc Wait(OpRequest) returns (Op) {
+    option (google.api.http) = { get: "/v1/ops:wait" };
+  }
+}

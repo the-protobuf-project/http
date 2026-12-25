@@ -1,6 +1,6 @@
 //! Compiled routes shared by the matching and resolution tests.
 //!
-//! These are written by hand in the form `protoc-gen-http` emits: `static`
+//! These are written by hand in the form `protoc-gen-transcode` emits: `static`
 //! arrays of `Match` and `Capture`, with no allocation and no parsing.
 
 use crate::route::{Capture, Match, Route, TO_END};
@@ -82,6 +82,7 @@ pub const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: usize,
 ) -> Route {
     Route {
@@ -90,6 +91,7 @@ pub const fn route(
         verb,
         captures,
         template,
+        body,
         handler,
     }
 }

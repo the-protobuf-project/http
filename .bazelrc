@@ -1,0 +1,4 @@
+# The tests of protoc-gen-transcode need the test cases in their runfiles and kiln at
+# _tools/kiln (protoc-gen-transcode/bazel/testdata.bzl); a case's proto symlink
+# points to another case's directory.
+common --allow_unresolved_symlinks

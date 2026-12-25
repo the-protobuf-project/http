@@ -5,7 +5,7 @@ package middleware
 import (
 	"fmt"
 
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
 )
 
 // entry is one registered interceptor and the methods it applies to.

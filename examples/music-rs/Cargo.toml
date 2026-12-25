@@ -1,7 +1,7 @@
 # The proof of concept: the music catalog served over HTTP by transcode.
 #
 # Not published — this exists to prove the runtime works end to end and to show
-# what protoc-gen-http must emit.
+# what protoc-gen-transcode must emit.
 
 [package]
 name = "music-example"
@@ -17,7 +17,7 @@ repository.workspace = true
 workspace = true
 
 [dependencies]
-transcode = { workspace = true, features = ["json"] }
+transcode = { workspace = true, features = ["json", "websocket"] }
 tonic = { workspace = true }
 http = { workspace = true }
 bytes = { workspace = true }

@@ -1,0 +1,57 @@
+# strict matrix on _baseline/strict/proto: GET /v1/{name}/x is shadowed by GET /v1/y/{id}
+# the parameters are one --http_opt value; protoc splits it at commas
+
+## http_opt=domain=example.com,lang=go
+| protoc-gen-http: [route] t.v1.S.M binding 0: GET "/v1/{name}/x" is shadowed by GET "/v1/y/{id}"; "/v1/y/x" reaches the latter
+| protoc exit=0
+outputs:
+  cfc61865c6cd31dffe0b2e043a9cbd57099ab685654ac2e4e33bbef8f97129fe  ./matches.go
+  9edd5ab13f592a198b22ac75523d8d4d48dc2a2acd4c24c00b30145b68a65c86  ./routes.go
+  c67c9e1f217b36e3a9b21024d592913d27059407c5d7dd7e0b78cfba4a0e6c11  ./tables.go
+
+## http_opt=domain=example.com,lang=go,strict=true
+| protoc-gen-http: [route] t.v1.S.M binding 0: GET "/v1/{name}/x" is shadowed by GET "/v1/y/{id}"; "/v1/y/x" reaches the latter
+| protoc exit=0
+outputs:
+  cfc61865c6cd31dffe0b2e043a9cbd57099ab685654ac2e4e33bbef8f97129fe  ./matches.go
+  9edd5ab13f592a198b22ac75523d8d4d48dc2a2acd4c24c00b30145b68a65c86  ./routes.go
+  c67c9e1f217b36e3a9b21024d592913d27059407c5d7dd7e0b78cfba4a0e6c11  ./tables.go
+
+## http_opt=domain=example.com,lang=go,strict=route:error
+| protoc-gen-http: [route] t.v1.S.M binding 0: GET "/v1/{name}/x" is shadowed by GET "/v1/y/{id}"; "/v1/y/x" reaches the latter
+| protoc exit=0
+outputs:
+  cfc61865c6cd31dffe0b2e043a9cbd57099ab685654ac2e4e33bbef8f97129fe  ./matches.go
+  9edd5ab13f592a198b22ac75523d8d4d48dc2a2acd4c24c00b30145b68a65c86  ./routes.go
+  c67c9e1f217b36e3a9b21024d592913d27059407c5d7dd7e0b78cfba4a0e6c11  ./tables.go
+
+## http_opt=domain=example.com,lang=go,strict=route:warn
+| protoc-gen-http: [route] t.v1.S.M binding 0: GET "/v1/{name}/x" is shadowed by GET "/v1/y/{id}"; "/v1/y/x" reaches the latter
+| protoc exit=0
+outputs:
+  cfc61865c6cd31dffe0b2e043a9cbd57099ab685654ac2e4e33bbef8f97129fe  ./matches.go
+  9edd5ab13f592a198b22ac75523d8d4d48dc2a2acd4c24c00b30145b68a65c86  ./routes.go
+  c67c9e1f217b36e3a9b21024d592913d27059407c5d7dd7e0b78cfba4a0e6c11  ./tables.go
+
+## http_opt=domain=example.com,lang=go,strict=aip:error
+| protoc-gen-http: [route] t.v1.S.M binding 0: GET "/v1/{name}/x" is shadowed by GET "/v1/y/{id}"; "/v1/y/x" reaches the latter
+| protoc exit=0
+outputs:
+  cfc61865c6cd31dffe0b2e043a9cbd57099ab685654ac2e4e33bbef8f97129fe  ./matches.go
+  9edd5ab13f592a198b22ac75523d8d4d48dc2a2acd4c24c00b30145b68a65c86  ./routes.go
+  c67c9e1f217b36e3a9b21024d592913d27059407c5d7dd7e0b78cfba4a0e6c11  ./tables.go
+
+## http_opt=domain=example.com,lang=go,strict=banana
+| protoc-gen-http: [route] t.v1.S.M binding 0: GET "/v1/{name}/x" is shadowed by GET "/v1/y/{id}"; "/v1/y/x" reaches the latter
+| protoc exit=0
+outputs:
+  cfc61865c6cd31dffe0b2e043a9cbd57099ab685654ac2e4e33bbef8f97129fe  ./matches.go
+  9edd5ab13f592a198b22ac75523d8d4d48dc2a2acd4c24c00b30145b68a65c86  ./routes.go
+  c67c9e1f217b36e3a9b21024d592913d27059407c5d7dd7e0b78cfba4a0e6c11  ./tables.go
+
+## http_opt=domain=example.com,lang=go,strict=route:error,aip:warn
+| protoc-gen-http: no such flag -aip:warn
+| --http_out: protoc-gen-http: Plugin failed with status code 1.
+| protoc exit=1
+outputs:
+  (none)

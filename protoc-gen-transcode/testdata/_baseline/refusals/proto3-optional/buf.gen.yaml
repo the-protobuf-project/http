@@ -1,0 +1,7 @@
+version: v2
+plugins:
+  - local: protoc-gen-http
+    out: gen
+    opt:
+      - domain=example.com
+      - lang=go

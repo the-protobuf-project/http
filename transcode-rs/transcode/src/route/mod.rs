@@ -1,7 +1,7 @@
 //! The route executor.
 //!
 //! This module contains no parser. A `google.api.http` template is parsed and
-//! compiled by `protoc-gen-http` at build time; what reaches the runtime is the
+//! compiled by `protoc-gen-transcode` at build time; what reaches the runtime is the
 //! flattened result — a positional sequence of [`Match`] segments plus the
 //! [`Capture`] spans that slice values out of a matched path. Matching is a
 //! positional walk with no backtracking, because the compiler guarantees a
@@ -28,7 +28,7 @@ mod table;
 mod tests;
 
 pub use decode::{CaptureError, DecodeError, decode_segment};
-pub use method::MethodInfo;
+pub use method::{CODES, CodeTable, MethodInfo};
 pub use route::Route;
 pub use segment::{Capture, Match, TO_END};
 pub use split::split_path;

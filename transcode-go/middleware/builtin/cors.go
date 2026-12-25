@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // defaultMaxAge is how long a browser may cache a preflight, in seconds.

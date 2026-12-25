@@ -100,6 +100,12 @@ pub fn decode<M: Payload>(entry: &CodecEntry, body: &[u8]) -> Result<M, CodecErr
     }
 }
 
+/// Whether the entry's messages are binary rather than text, which decides
+/// the kind of a WebSocket message (README 6.4.4).
+pub(crate) fn is_binary(entry: &CodecEntry) -> bool {
+    Family::of(entry) == Family::Proto
+}
+
 /// How a codec entry's messages are serialized, as distinct from how they are
 /// framed.
 ///

@@ -1,0 +1,4 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/{name=a/{id}}): invalid path template: a variable may not contain another variable
+	/v1/{name=a/{id}}
+	            ^
+protoc exit=1

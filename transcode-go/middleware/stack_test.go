@@ -6,8 +6,8 @@ package middleware_test
 import (
 	"testing"
 
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
 )
 
 // hook implements every phase, so a selection test can see it in each.

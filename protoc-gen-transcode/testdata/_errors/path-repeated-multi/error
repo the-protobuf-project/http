@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: binding 0 (GET /v1/{tags=**}): path variable "tags" binds repeated field "tags"; a path variable must bind a non-repeated field
+protoc exit=1

@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package t.streaming.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/streaming/v1;streamingv1";
+
+message WatchRequest { string name = 1; }
+message Event { string name = 1; }
+
+service Watcher {
+  rpc Watch(WatchRequest) returns (stream Event) {
+    option (google.api.http) = { get: "/v1/{name=things/*}:watch" };
+  }
+  rpc Tail(WatchRequest) returns (stream Event) {
+    option (google.api.http) = { post: "/v1/tail" body: "*" };
+  }
+  rpc Once(WatchRequest) returns (Event) {
+    option (google.api.http) = { get: "/v1/{name=things/*}" };
+  }
+}

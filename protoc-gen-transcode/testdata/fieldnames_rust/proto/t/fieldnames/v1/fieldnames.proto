@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package t.fieldnames.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/fieldnames/v1;fieldnamesv1";
+
+message Shelf { string display_name = 1; string shelf_label = 2 [json_name = "label"]; }
+message Request {
+  string shelf_id = 1;
+  string shelf_name = 2;
+  string tag_code = 3 [json_name = "tagCode"];
+  string other_id = 4 [json_name = "otherKey"];
+  Shelf book_shelf = 5;
+  Shelf side_shelf = 6 [json_name = "sideObj"];
+}
+message Reply { Shelf book_shelf = 1; string etag_value = 2; }
+
+service Shelves {
+  rpc BodySnake(Request) returns (Reply) {
+    option (google.api.http) = { post: "/v1/bodysnake" body: "book_shelf" };
+  }
+  rpc BodyJson(Request) returns (Reply) {
+    option (google.api.http) = { post: "/v1/bodyjson" body: "side_shelf" };
+  }
+  rpc PathPlain(Request) returns (Reply) {
+    option (google.api.http) = { get: "/v1/plain/{shelf_id}" };
+  }
+  rpc PathPattern(Request) returns (Reply) {
+    option (google.api.http) = { get: "/v1/{shelf_name=shelves/*}/pattern" };
+  }
+  rpc PathNested(Request) returns (Reply) {
+    option (google.api.http) = { get: "/v1/nested/{book_shelf.display_name}" };
+  }
+  rpc PathJson(Request) returns (Reply) {
+    option (google.api.http) = { get: "/v1/json/{other_id}" };
+  }
+  rpc PathNestedJson(Request) returns (Reply) {
+    option (google.api.http) = { get: "/v1/nestedjson/{side_shelf.shelf_label}" };
+  }
+  rpc ResponseSnake(Request) returns (Reply) {
+    option (google.api.http) = { get: "/v1/responsesnake" response_body: "book_shelf" };
+  }
+  rpc ResponseJson(Request) returns (Reply) {
+    option (google.api.http) = { get: "/v1/responsejson" response_body: "etag_value" };
+  }
+}

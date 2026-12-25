@@ -6,7 +6,7 @@
 #
 # One frontend, two targets, one IR. The Rust and Go tables are emitted from the
 # same build of the same service IR, which is what the cross-target agreement
-# test in plugin/target holds them to.
+# test in protoc-gen-transcode holds them to.
 version: v2
 managed:
   enabled: true
@@ -21,7 +21,7 @@ managed:
     # than published anywhere, so the go_package in the protos — which names a
     # module that does not exist — is overridden here.
     - file_option: go_package_prefix
-      value: github.com/the-protobuf-project/http/examples/music-go/gen
+      value: github.com/the-protobuf-project/transcode/examples/music-go/gen
 plugins:
   # The messages themselves. protoc-gen-go emits the structs and protojson
   # marshals them, so the JSON mapping in README §4.1 — 64-bit integers as
@@ -32,16 +32,18 @@ plugins:
     opt:
       - paths=source_relative
 
-  - local: ../../target/protoc-gen-http
+  - local: ../../target/protoc-gen-transcode
     out: ../music-rs/src/generated
     opt:
       # The API's error domain. Stamped into every AIP-193 ErrorInfo and not
       # derivable from the protos, which declare no such thing.
       - domain=music.example.com
       - lang=rust
-  - local: ../../target/protoc-gen-http
+      - config=http.yaml
+  - local: ../../target/protoc-gen-transcode
     out: ../music-go/routes
     opt:
       - domain=music.example.com
       - lang=go
+      - config=http.yaml
       - package=routes

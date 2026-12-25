@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package t.aipdiag.v1;
+
+import "google/api/annotations.proto";
+import "google/api/resource.proto";
+
+option go_package = "example.com/gen/t/aipdiag/v1;aipdiagv1";
+
+message Shelf {
+  option (google.api.resource) = { type: "aipdiag.example.com/Shelf" pattern: "shelves/{shelf" };
+  string name = 1;
+}
+message Bin {
+  option (google.api.resource) = { type: "aipdiag.example.com/Bin" pattern: "bins/{bin}/" };
+  string name = 1;
+}
+message Crate {
+  option (google.api.resource) = { type: "aipdiag.example.com/Crate" pattern: "crates//{crate}" };
+  string name = 1;
+}
+message GetShelfRequest { string name = 1; }
+
+service Shelves {
+  rpc GetShelf(GetShelfRequest) returns (Shelf) {
+    option (google.api.http) = { get: "/v1/{name=shelves/*}" };
+  }
+}

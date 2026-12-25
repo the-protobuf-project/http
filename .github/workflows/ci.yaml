@@ -74,7 +74,7 @@ jobs:
           setup_only: true
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: transcode-go/go.mod
+          go-version-file: go.mod
           cache: true
       - name: Install api-linter
         run: go install github.com/googleapis/api-linter/cmd/api-linter@latest
@@ -86,8 +86,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
+          toolchain: stable
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Format
@@ -105,23 +106,26 @@ jobs:
         run: cargo test --workspace --all-features
 
   go:
+    # go vet and go test -race in every Go module: the root (the plugin),
+    # transcode-go and examples/music-go. The plugin's tests run kiln.
     name: Go
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: transcode-go/go.mod
+          go-version-file: go.mod
           cache: true
+      - uses: ./.github/actions/setup-kiln
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       - name: Lint
         run: just lint-go
       - name: Runtime
         run: just test-go
       - name: Generator
-        # Includes the cross-target agreement and determinism checks: that the
-        # Rust and Go tables describe the same API in the same order, and that
-        # generating twice is byte-identical.
+        # The root module: the plugin's tests, including the cross-target
+        # agreement and determinism checks (Rust and Go tables describe the same
+        # API in the same order; generating twice is byte-identical).
         run: just test-plugin
       - name: Example
         run: just test-example-go
@@ -139,10 +143,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: plugin/go.mod
+          go-version-file: go.mod
           cache: true
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/setup-kiln
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
+          toolchain: stable
           components: rustfmt
       - uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
         with:
@@ -168,28 +174,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: transcode-go/go.mod
+          go-version-file: go.mod
           cache: true
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
-      - name: Shell check
-        # The conformance run is a shell script that decides whether a release
-        # is safe; it is held to the same bar as the code it checks.
-        #
-        # The version is pinned rather than taken from the runner image. A bare
-        # `shellcheck` is whatever ubuntu-latest happens to ship, and that
-        # drifts underneath the repository: the image moving is enough to turn
-        # the build red with no commit behind it, and a developer on a newer
-        # release cannot reproduce the failure locally. Pinning makes the two
-        # answer the same question.
-        env:
-          SHELLCHECK_VERSION: v0.11.0
-        run: |
-          mkdir -p "$HOME/.local/bin"
-          curl -sSfL "https://github.com/koalaman/shellcheck/releases/download/${SHELLCHECK_VERSION}/shellcheck-${SHELLCHECK_VERSION}.linux.x86_64.tar.xz" \
-            | tar -xJ -C "$HOME/.local/bin" --strip-components=1 \
-              "shellcheck-${SHELLCHECK_VERSION}/shellcheck"
-          "$HOME/.local/bin/shellcheck" --version
-          "$HOME/.local/bin/shellcheck" scripts/conformance.sh scripts/lib/compare.sh
+      # The shell scripts, conformance.sh included, are shellchecked in
+      # plugin.yaml.
       - run: just conformance

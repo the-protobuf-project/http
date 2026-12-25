@@ -1,0 +1,1 @@
+domain=music.example.com,lang=go,package=routes,config=testdata/status_websocket_rust/http.yaml

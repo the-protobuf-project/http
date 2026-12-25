@@ -9,7 +9,7 @@ use crate::middleware::MethodPattern;
 /// runs *around* a call — a tracing span, a selector, an `ErrorInfo` — needs to
 /// know which method it is, and this is where it finds out.
 ///
-/// Emitted by `protoc-gen-http` as a `static` slice in handler-index order, so
+/// Emitted by `protoc-gen-transcode` as a `static` slice in handler-index order, so
 /// `METHODS[route.handler]` is the method a route serves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MethodInfo {
@@ -23,10 +23,26 @@ pub struct MethodInfo {
     pub pattern: MethodPattern,
     /// Whether the method changes state.
     pub mutating: bool,
-    /// Whether the method streams its response.
-    ///
-    /// There is no client-stream counterpart: the generator rejects a
-    /// `google.api.http` rule on a client-streaming method, because HTTP has no
-    /// honest mapping for one.
+    /// Whether the method streams its response. Served over HTTP (README 6.1)
+    /// and over WebSocket (6.4).
     pub server_stream: bool,
+    /// Whether the method streams its request. Such a method is served over
+    /// WebSocket only (README 6.4): with `server_stream` too it is
+    /// bidirectional, without it client streaming, and a plain HTTP request to
+    /// either is refused with `426` or `501` (6.4.2).
+    pub client_stream: bool,
+    /// The success status override (README 5.2, 5.5); `0` means none.
+    pub success: u16,
+    /// The index of the method's table in the route table's status tables
+    /// (README 5.5); `0` is the table of every method with none of its own.
+    pub status: u8,
 }
+
+/// The number of gRPC status codes: `OK` (0) and the 16 error codes.
+pub const CODES: usize = 17;
+
+/// Maps the gRPC codes `0..=16` to a number for one set of methods: to HTTP
+/// statuses (README 5.2), where entry `0` is the default success status, or to
+/// WebSocket close codes (README 6.4.8), where entry `0` is `1000`. The runtime
+/// reads these numbers and never `http.yaml`.
+pub type CodeTable = [u16; CODES];

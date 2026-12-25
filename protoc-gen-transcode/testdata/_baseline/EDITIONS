@@ -1,0 +1,28 @@
+EDITIONS: editions cases and the case each one re-spells
+
+An edition case holds the protos of an existing proto2 or proto3 case written as
+edition "2023" or "2024" with file-level features, so every field resolves as it did there.
+Its golden/ is a copy of the mirror's golden/ (cp -R), header included, never edited; the
+same params as the mirror. The old plugin refuses editions under protoc, so these are for
+the new plugin only (see PROVENANCE).
+
+Case                    Mirror     Features set in the file
+edition2023_proto3_*    query_*    features.field_presence = IMPLICIT
+edition2024_proto3_*    query_*    features.field_presence = IMPLICIT
+edition2023_proto2_*    proto2_*   enum_type = CLOSED, repeated_field_encoding = EXPANDED,
+                                   utf8_validation = NONE; "required" is
+                                   [features.field_presence = LEGACY_REQUIRED], "optional" is
+                                   the edition default (EXPLICIT)
+edition2024_proto2_*    proto2_*   as edition2023_proto2_*
+(* is rust and go.) Package, file name, service, message and field names equal the mirror's.
+
+Proof, per case (kiln 0.4.2, run in NAME_rust/proto and in the mirror's proto, with
+-I . -I .tools/include):
+  kiln --emit=ir-json . | jq -S 'walk(if type=="object" then del(.syntax,.edition,.span,.at,.line,.column,.offset) | (if has("options") then .options |= map(select(.name!="features")) | (if .options==[] then del(.options) else . end) else . end) else . end)'
+  kiln --emit=facts .   | the same jq
+  diff MIRROR EDITION
+Removed: syntax, edition, spans and positions (span, at, line, column, offset). Also removed:
+the entries named "features" of the options lists: the file-level and field-level feature
+options are the edition spelling itself and have no counterpart in the mirror.
+Result: the remaining diff is empty for all four cases, for ir-json and for facts.
+Both protoc 37.0 and kiln 0.4.2 compile all four.

@@ -5,7 +5,7 @@ package transcode
 import (
 	"log/slog"
 
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // defaultMaxRequestBody is the body limit a handler starts with: 4 MiB, which
@@ -32,6 +32,9 @@ type Options struct {
 	// Logger records failures the client's view of cannot show — a panic, and a
 	// stream that failed after committing its status.
 	Logger *slog.Logger
+
+	// WebSocket tunes the WebSocket transport (README 6.4).
+	WebSocket WebSocketOptions
 }
 
 // Option configures a handler.

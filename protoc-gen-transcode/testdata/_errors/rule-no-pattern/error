@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: the rule declares no pattern (get, post, put, patch, delete, or custom)
+protoc exit=1

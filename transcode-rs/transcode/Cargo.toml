@@ -1,6 +1,6 @@
 # The Rust runtime: an AIP-native HTTP/JSON surface over a gRPC service.
 #
-# Executes a route table compiled by protoc-gen-http. Parses no protobuf, reads
+# Executes a route table compiled by protoc-gen-transcode. Parses no protobuf, reads
 # no descriptors, and interprets no path templates.
 
 [package]
@@ -48,8 +48,24 @@ tls = ["dep:rustls", "dep:tokio-rustls", "dep:rustls-pemfile"]
 # generate rather than silently skipping the constraint.
 cel = []
 
+# Serve client-streaming and bidirectional methods, and server-streaming ones
+# beside HTTP, over WebSocket (README 6.4). Without it the crate spawns nothing
+# and needs no runtime: such a method answers 426 or 501, and an upgrade request
+# to a streaming method answers 501 WEBSOCKET_NOT_BUILT.
+#
+# The caller must serve the connection with upgrades enabled (hyper's
+# `http1::Builder::serve_connection(..).with_upgrades()`).
+websocket = [
+    "dep:tokio",
+    "dep:tokio-tungstenite",
+    "dep:hyper",
+    "dep:hyper-util",
+    "futures-util/sink",
+    "serde_json/raw_value",
+]
+
 # Everything, for testing and for the reference binary.
-full = ["json", "proto", "http3", "tls", "cel"]
+full = ["json", "proto", "http3", "tls", "cel", "websocket"]
 
 [dependencies]
 # --- always required -----------------------------------------------------
@@ -79,9 +95,13 @@ quinn = { workspace = true, optional = true }
 rustls = { workspace = true, optional = true }
 tokio-rustls = { workspace = true, optional = true }
 rustls-pemfile = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true, features = ["time", "sync", "io-util"] }
+tokio-tungstenite = { workspace = true, optional = true }
+hyper = { workspace = true, optional = true }
+hyper-util = { workspace = true, optional = true }
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "time", "sync", "io-util", "test-util"] }
 tokio-test = { workspace = true }
 # The codec tests stand in for generated messages, which carry their own
 # protojson Serialize impls.

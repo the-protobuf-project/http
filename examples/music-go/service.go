@@ -2,14 +2,14 @@ package music
 
 // service.go is the dispatcher: the method index to a handler.
 //
-// This is the shape protoc-gen-http will emit per service once the Go target
+// This is the shape protoc-gen-transcode will emit per service once the Go target
 // generates handlers as well as the table. Writing it by hand first fixes what
 // the generator has to produce, and proves the runtime works end to end.
 
 import (
-	"github.com/the-protobuf-project/http/examples/music-go/routes"
-	"github.com/the-protobuf-project/http/transcode-go"
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/examples/music-go/routes"
+	"github.com/the-protobuf-project/transcode/transcode-go"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // Service serves the music catalog over the generated route table.
@@ -78,4 +78,22 @@ func (s *Service) DispatchStream(call *transcode.Call, out *transcode.Stream) er
 		return s.watchTracks(call, out)
 	}
 	return apierr.BindingMismatch(call.Route.Template, routes.Domain, call.Method.FullName)
+}
+
+// DispatchDuplex implements [transcode.DuplexDispatcher].
+func (s *Service) DispatchDuplex(call *transcode.Call, conn *transcode.Duplex) error {
+	if call.Handler == routes.MethodImportTracks {
+		return s.importTracks(call, conn)
+	}
+	return apierr.BindingMismatch(call.Route.Template, routes.Domain, call.Method.FullName)
+}
+
+// BindUpgrade implements [transcode.UpgradeBinder]: a bad query parameter is
+// refused before the 101, with its own HTTP status.
+func (s *Service) BindUpgrade(call *transcode.Call) error {
+	if call.Handler == routes.MethodWatchTracks {
+		_, err := watchFailure(call)
+		return err
+	}
+	return call.RejectUnknownQuery()
 }

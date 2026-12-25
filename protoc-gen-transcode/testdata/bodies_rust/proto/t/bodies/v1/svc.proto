@@ -1,0 +1,26 @@
+syntax = "proto3";
+
+package t.bodies.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/gen/t/bodies/v1;bodiesv1";
+
+message Item { string name = 1; string note = 2; }
+message CreateRequest { string parent = 1; Item item = 2; }
+message Reply { Item item = 1; string etag = 2; }
+
+service Items {
+  rpc Star(CreateRequest) returns (Reply) {
+    option (google.api.http) = { post: "/v1/star" body: "*" };
+  }
+  rpc Create(CreateRequest) returns (Reply) {
+    option (google.api.http) = { post: "/v1/{parent=shops/*}/items" body: "item" };
+  }
+  rpc Fetch(CreateRequest) returns (Reply) {
+    option (google.api.http) = { get: "/v1/{parent=shops/*}/fetch" response_body: "item" };
+  }
+  rpc Both(CreateRequest) returns (Reply) {
+    option (google.api.http) = { put: "/v1/{parent=shops/*}/both" body: "item" response_body: "item" };
+  }
+}

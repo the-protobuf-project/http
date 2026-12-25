@@ -9,6 +9,7 @@ package music.v1;
 import "google/api/field_behavior.proto";
 import "google/api/field_info.proto";
 import "google/api/resource.proto";
+import "google/protobuf/duration.proto";
 import "google/protobuf/field_mask.proto";
 import "music/v1/music.proto";
 
@@ -188,4 +189,33 @@ message WatchTracksRequest {
 message WatchTracksResponse {
   // The track that was added or changed.
   Track track = 1;
+}
+
+// Request for ImportTracks.
+//
+// Each message of the stream carries one track. The artist is not repeated in
+// them: it is named once, by the URL.
+message ImportTracksRequest {
+  // The artist to add the tracks to. Bound from the URL for every message, so
+  // a message that sets it is refused.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {child_type: "music.example.com/Track"}
+  ];
+
+  // One track to import. Its `name` is assigned by the server, as CreateTrack
+  // does when the client sets none, and a `name` the client sets is ignored.
+  Track track = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Response for ImportTracks.
+//
+// Sent once, after the client has finished sending tracks.
+message ImportTracksResponse {
+  // How many tracks were imported. Zero when the stream carried none.
+  int32 track_count = 1;
+
+  // The combined running time of the imported tracks. A track with no duration
+  // adds nothing, so this is zero when the stream carried none.
+  google.protobuf.Duration total_duration = 2;
 }

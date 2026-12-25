@@ -6,7 +6,7 @@
 //! `int64` rendered as a JSON **string** per README §4.1
 //!
 //! Writing them by hand is what lets the runtime be proved end to end before
-//! `protoc-gen-http` exists. Every choice here is one the generator will make.
+//! `protoc-gen-transcode` exists. Every choice here is one the generator will make.
 
 use serde::{Deserialize, Serialize};
 

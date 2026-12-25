@@ -6,7 +6,7 @@ package codec_test
 import (
 	"testing"
 
-	"github.com/the-protobuf-project/http/transcode-go/codec"
+	"github.com/the-protobuf-project/transcode/transcode-go/codec"
 )
 
 // registry is a two-codec registry: JSON default, SSE streaming-only.

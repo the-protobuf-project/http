@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-websocket-unary/http.yaml: key status.methods.t.status.v1.Shop.GetOrder.websocket: value a mapping: a unary method is never served over WebSocket, so this could never take effect
+protoc exit=1

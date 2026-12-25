@@ -1,0 +1,172 @@
+ACCEPTED: the differences between the new plugin (protoc-gen-http on kiln 0.4.2) and the old one
+(protokit v1.4.3, baseline in PROVENANCE) that were looked at and accepted
+
+Proof: scripts/diff-baseline.sh with the old binary, on the 37 old cases (SKIP the ten new-plugin-only ones),
+reports DIFF for exactly the cases below that have lines, and nothing else below the header. The edition cases
+are copies of their mirror's golden/, so they carry the mirror's lines. Format of a line:
+CASE FILE:LINE METHOD | before | after | reason   (LINE counts the file with its header)
+
+1. Golden lines changed: the pattern constant of 16 methods and the mutating value of 3 (_baseline/classify.txt, DIFF)
+additional_bindings_go tables.go:51 additional.v1.Things.GetThing | Pattern:      route.PatternCustom, | Pattern:      route.PatternGet, | kiln fact aip.method_class; old: protokit guess from the method name
+additional_bindings_go tables.go:52 additional.v1.Things.GetThing | Mutating:     true, | Mutating:     false, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+additional_bindings_rust mod.rs:84 GetThing | Method::GetThing => true, | Method::GetThing => false, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+additional_bindings_rust mod.rs:116 additional.v1.Things.GetThing | pattern: MethodPattern::Custom, | pattern: MethodPattern::Get, | kiln fact aip.method_class; old: protokit guess from the method name
+additional_bindings_rust mod.rs:117 additional.v1.Things.GetThing | mutating: true, | mutating: false, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+bodies_go tables.go:63 bodies.v1.Items.Create | Pattern:      route.PatternCreate, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+bodies_rust mod.rs:138 bodies.v1.Items.Create | pattern: MethodPattern::Create, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:111 classify.v1.Library.BatchGetBooks | Pattern:      route.PatternBatchGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:119 classify.v1.Library.BatchCreateBooks | Pattern:      route.PatternBatchCreate, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:127 classify.v1.Library.ListBooks | Pattern:      route.PatternList, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:135 classify.v1.Library.GetBookTitle | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:151 classify.v1.Library.Getaway | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:159 classify.v1.Library.Listen | Pattern:      route.PatternList, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:191 classify.v1.Library.UndeleteBook | Pattern:      route.PatternUndelete, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_go tables.go:199 classify.v1.Library.ListBooksOk | Pattern:      route.PatternList, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:246 classify.v1.Library.BatchGetBooks | pattern: MethodPattern::BatchGet, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:254 classify.v1.Library.BatchCreateBooks | pattern: MethodPattern::BatchCreate, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:262 classify.v1.Library.ListBooks | pattern: MethodPattern::List, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:270 classify.v1.Library.GetBookTitle | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:286 classify.v1.Library.Getaway | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:294 classify.v1.Library.Listen | pattern: MethodPattern::List, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:326 classify.v1.Library.UndeleteBook | pattern: MethodPattern::Undelete, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+classify_rust mod.rs:334 classify.v1.Library.ListBooksOk | pattern: MethodPattern::List, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+custom_verbs_go tables.go:74 customverbs.v1.Ops.Ping | Mutating:     false, | Mutating:     true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+custom_verbs_rust mod.rs:101 Ping | Method::Ping => false, | Method::Ping => true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+custom_verbs_rust mod.rs:154 customverbs.v1.Ops.Ping | mutating: false, | mutating: true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+defaults_go tables.go:51 defaults.v1.Defaults.GetM | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+defaults_rust mod.rs:116 defaults.v1.Defaults.GetM | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+dirparam_go sub/dir/tables.go:49 dirparam.v1.Dir.GetM | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+dirparam_rust sub/dir/mod.rs:109 dirparam.v1.Dir.GetM | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+edition2023_proto2_go tables.go:59 proto2.v1.Entries.CreateEntry | Pattern:      route.PatternCreate, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+edition2023_proto2_rust mod.rs:124 proto2.v1.Entries.CreateEntry | pattern: MethodPattern::Create, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+edition2024_proto2_go tables.go:59 proto2.v1.Entries.CreateEntry | Pattern:      route.PatternCreate, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+edition2024_proto2_rust mod.rs:124 proto2.v1.Entries.CreateEntry | pattern: MethodPattern::Create, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_go tables.go:55 multi.a.v1.AService.GetA | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_go tables.go:63 multi.a.v1.AService.ListAs | Pattern:      route.PatternList, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_go tables.go:79 multi.b.v1.BService.GetB | Pattern:      route.PatternGet, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_rust mod.rs:130 multi.a.v1.AService.GetA | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_rust mod.rs:138 multi.a.v1.AService.ListAs | pattern: MethodPattern::List, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+multi_rust mod.rs:154 multi.b.v1.BService.GetB | pattern: MethodPattern::Get, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+proto2_go tables.go:59 proto2.v1.Entries.CreateEntry | Pattern:      route.PatternCreate, | Pattern:      route.PatternCustom, | kiln fact aip.method_class; old: protokit guess from the method name
+proto2_rust mod.rs:124 proto2.v1.Entries.CreateEntry | pattern: MethodPattern::Create, | pattern: MethodPattern::Custom, | kiln fact aip.method_class; old: protokit guess from the method name
+verbs_go tables.go:104 verbs.v1.Verbs.F | Mutating:     false, | Mutating:     true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+verbs_rust mod.rs:119 F | Method::F => false, | Method::F => true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+verbs_rust mod.rs:199 verbs.v1.Verbs.F | mutating: false, | mutating: true, | kiln fact aip.read_only (mutating = not read_only); old: protokit guess
+
+2. Header of every golden: unchanged. The header the new plugin writes is the old one, byte for byte, in all 135 files
+   of the cases that were changed (the six files of optional_* were not touched, see below). The old golden's
+   header was already that of the Go formatter for Go and unchanged for Rust.
+   Version: a build from a checkout (a VCS pseudo-version or "+dirty") stamps "dev", and no "v" is added to a
+   release version; kiln plugin test builds the binary itself, so a stamped pseudo-version would change every header.
+
+   Seen and not taken: the first draft of optional_go (tables.go) and optional_rust (mod.rs) named its methods Get
+   and Create and showed two lines each, the pattern of Things.Get (Get -> Custom) and Things.Create (Create ->
+   Custom). Reason: no resource noun, so the old plugin guessed the class from the name prefix and kiln's
+   aip.method_class says custom from the shape; nothing to do with "optional", and the kind is covered by
+   bodies (Items.Create) and defaults (GetM). The case was renamed (Fetch, Add) instead; no golden carries the lines.
+
+3. Dropped, with the reason
+   - "[aip]" line of stderr (aip_diag_go, aip_diag_rust: "protoc-gen-http: [aip] aipdiag.example.com/Shelf: resource
+     pattern \"shelves/{shelf\" has a malformed variable at position 1"): kiln does not report it as a finding
+     today: kiln 0.4.2's rule core::0122::resource-collection-identifiers stops on that malformed pattern with "did
+     not finish" (kiln issue drafted), so the user gets no clear message about it until kiln fixes that. The stderr
+     test compares without "[aip]" lines.
+   - go_package: _errors/param-no-go-package is no longer an error. The old text came from protogen; the plugin
+     does not read go_package and the generated files do not use it.
+   - paths=: _errors/param-paths-bogus is no longer an error. paths=, module=, annotate_code= and M...= are
+     accepted and ignored. Any other unknown parameter is still refused ("no such flag -NAME").
+   - Nested additional_bindings: _errors/rule-nested-additional is no longer an error ("t.v1.S.M:
+     additional_bindings[0] declares its own additional_bindings, which is not allowed"): kiln's graph does not
+     carry a binding that is nested in another. Lost until kiln reports it (kiln issue pending).
+   - Editions and proto3 optional: the old plugin was refused by protoc for them; the new one declares both.
+     The cases edition20*_* and optional_* are new-plugin only (PROVENANCE 6).
+   - How errors reach the user: the message is the response's error, as the old plugin's was; a parameter error
+     keeps its wording.
+
+4. Added lines: the table contract of README 5.2, 5.5 and 6.4 (P1). Only additions: git diff --numstat of every
+   golden, e2e/golden and the example tables has 0 deleted lines; no existing line changed or moved. No behaviour:
+   every method gets the defaults. Reason: the generated tables carry, from now on, the effective status mapping, so
+   the Go and Rust runtimes read the same numbers and never http.yaml (5.5).
+   Go, tables.go of each of the 23 Go cases, after "ServerStream:" of each method (98 lines in all):
+     ClientStream: false,     Success:      0,     Status:       0,
+   Go, tables.go, once per file, after the Methods table: "var Statuses = []route.StatusTable{ {HTTP: [17]uint16{200,
+   499, ...}, Close: [17]uint16{1000, 4001, ...}} }" with its doc comment, and "const StatusHeaders = true" with its
+   doc comment.
+   Rust, mod.rs of each of the 24 Rust cases, after "server_stream:" of each MethodInfo (108 lines in all):
+     client_stream: false,    success: 0,    status: 0,
+   Rust, mod.rs, once per file, after METHODS: "pub static STATUSES: &[transcode::route::StatusTable]" (one table of
+   http: [200, 499, ...] and close: [1000, 4001, ...]) and "pub const STATUS_HEADERS: bool = true;", each with its
+   doc comment. The import line is not touched (the new lines use the full path).
+   Files: 22 tables.go + 1 sub/dir/tables.go, 23 mod.rs + 1 sub/dir/mod.rs. matches.* and routes.* are unchanged.
+   e2e/golden/rust/mod.rs.golden and examples/music-{go,rs} follow the same lines (music-rs after rustfmt, where the
+   table is wrapped by rustfmt).
+
+5. Changed line: the generated table is wired to the status tables (WP2b step 3, one commit of its own).
+   Proof: git diff --numstat of every golden of the 47 case directories that existed before (23 Go, 24 Rust), of e2e/golden/rust/mod.rs.golden and of
+   the example tables shows, per file, exactly one hunk: Go files "3 1" (one line becomes three: gofmt breaks a one-line
+   function body longer than 100 columns), Rust files "1 1". Nothing else of any of them changed; the 18 new cases
+   (item 7) are new files.
+   Go, tables.go of each of the 23 Go cases (22 tables.go + sub/dir/tables.go), before:
+     func NewTable() *route.Table { return route.NewTable(Routes, Methods) }
+   after:
+     func NewTable() *route.Table {
+     	return route.NewTable(Routes, Methods).WithStatus(Statuses, StatusHeaders)
+     }
+   Rust, mod.rs of each of the 24 Rust cases (23 mod.rs + sub/dir/mod.rs), before (doc comment of METHODS):
+     /// `RouteTable::with_methods` beside [`ROUTES`].
+   after:
+     /// `RouteTable::with_methods` beside [`ROUTES`], then `with_statuses` with [`STATUSES`] and [`STATUS_HEADERS`].
+   Reason: the generated tables carried Statuses and StatusHeaders since item 4 but never gave them to the runtime's table.
+   Go has a generated constructor, so it passes them (route.Table.WithStatus). Rust has none: the application builds
+   RouteTable::with_methods(ROUTES, METHODS) itself, so the only generated line that can say how to pass them is the doc
+   comment above; the application calls with_statuses(STATUSES, STATUS_HEADERS). Behaviour: none today (the runtimes do
+   not read the tables yet); the defaults are unchanged.
+   Files: the same line in e2e/golden/rust/mod.rs.golden, examples/music-go/routes/tables.go (copied from the golden of
+   music_go: the header and the other lines are equal), examples/music-rs/src/generated/mod.rs.
+
+6. Moved, not deleted: _errors/rule-client-stream (WP2b step 4). The old plugin refused every rule on a client-streaming
+   method: "t.v1.S.M: client streaming cannot be transcoded; remove the google.api.http rule or the stream keyword".
+   The new plugin lifts that (README 6, 6.4): the case moved to _baseline/refused/rule-client-stream with its error file
+   unchanged (errors.sh still runs the old binary over it). Its input, a GET rule with no body on a client-streaming
+   method, is still refused, for the reason of README 6.4.6, by the new case _errors/stream-no-body-client. The
+   generating twins are stream_client_{go,rust}, stream_bidi_{go,rust}, stream_post_{go,rust}.
+
+7. New cases that only the new plugin runs (WP2b, step 5): see PROVENANCE 8. They have no stderr/NAME.txt of the old plugin.
+   Generator note: Rust mod.rs.tmpl still says of is_streaming "There is no client-stream counterpart: the service IR rejects a
+   google.api.http rule on a client-streaming method". The sentence is now untrue; it is left as it is because
+   changing it would change the golden of every Rust case (item 5 allows one line). To correct with the next planned change of the
+   Rust template.
+
+8. (Accepted by the owner.) Added lines: whether a binding declares a body (README 6.4.6). Only additions: git diff --numstat of the 65 routes.go and
+   routes.rs goldens shows 0 deleted lines. Reason: a server-streaming call over WebSocket waits for one request message
+   exactly when its rule has a body, and the HTTP method does not say so (a POST rule may have none).
+   Go, routes.go, after "Template:" of each route:   Body:     true,   (or false)
+   Rust, routes.rs, a parameter "body: bool" of the const fn route, its field in the literal, and its value in each row.
+   Also e2e/golden/rust/routes.rs.golden, in the same way.
+   The values were not taken from the plugin: they were derived from kiln --emit=ir-json of each case's protos (the "body"
+   of the rule with the same verb and path) and inserted into the goldens; the plugin then reproduced all 65 cases.
+   Behaviour: none for a call over plain HTTP.
+
+9. (The split was accepted by the owner.) One file per transport, asked for by the owner. Go: tables.go, routes.go and
+   matches.go became http.go and websocket.go. Rust: routes.rs and matches.rs became http.rs and websocket.rs, and mod.rs
+   is now only the facade. The public names and paths are the old ones, plus CloseCodes / CLOSE_CODES. Below the header:
+   - Moved: the text of the three files, in the order tables, routes, matches (Rust: mod, routes, matches).
+   - Changed: Statuses holds the HTTP rows only, and the close-code rows moved to CloseCodes in websocket.*, same numbers
+     and order; Go NewTable passes both; Rust match and capture statics are private to http.rs.
+   - Corrected: the Rust doc of is_streaming, which said a rule on a client-streaming method is refused (see item 7).
+   The new goldens were made by a script that moved the old goldens' text and never ran the plugin; the plugin then
+   reproduced all 65 cases. Items 1 to 8 name the files as they were called before this.
+   - _errors/target-go-*: the message of the four cases quotes the refused file, http.go now. Their stored errors are
+     unchanged; the test asks for the same refusal and for every line the stored matches.go has after its import.
+
+10. New key websocket.channels in http.yaml (README 6.5.1), asked for by the owner. No golden of an API without the key
+   changes. The one stored error that lists the known top-level keys, config-unknown-key-top (a case of the new plugin,
+   the old one has no config), names the new key: "(have: version, status)" became "(have: version, status, websocket)".
+   The goldens of channels_go and channels_rust are those of status_websocket_* with the new lines written by hand.
+
+11. The project was renamed, asked for by the owner: the repository the-protobuf-project/http is
+   the-protobuf-project/transcode, and protoc-gen-http is protoc-gen-transcode. In the goldens of the cases only the names
+   were replaced, by a script that never ran the plugin; the plugin then reproduced all cases. What changes in them:
+   the header (the plugin's name and the last line) and, in Go, the import path of the runtime.
+   The records of the old plugin (_baseline, except this file, and _errors) still say protoc-gen-http and --http_out,
+   because that is what it wrote; the tests that read them know both names.

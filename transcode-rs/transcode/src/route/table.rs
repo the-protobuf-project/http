@@ -1,9 +1,9 @@
 //! The route table and its resolution rules.
 
-use super::{CaptureError, MethodInfo, Route, split_path};
+use super::{CaptureError, CodeTable, MethodInfo, Route, split_path};
 use std::borrow::Cow;
 
-/// A compiled route table, emitted by `protoc-gen-http` already sorted
+/// A compiled route table, emitted by `protoc-gen-transcode` already sorted
 /// most-specific-first.
 ///
 /// The generator has already rejected any table containing an unresolvable
@@ -25,6 +25,22 @@ pub struct RouteTable {
     /// The method table, in handler-index order. Empty for a table built with
     /// [`RouteTable::new`], which predates it.
     methods: &'static [MethodInfo],
+
+    /// The HTTP status tables `MethodInfo::status` indexes into (README 5.5).
+    /// Empty means the defaults of README 5.2.
+    statuses: &'static [CodeTable],
+
+    /// The close-code tables `MethodInfo::status` indexes into. Empty means the
+    /// defaults of README 6.4.8.
+    close_codes: &'static [CodeTable],
+
+    /// Whether the gRPC status headers are off (README 5.2); stored negated so
+    /// the default is on.
+    no_status_headers: bool,
+
+    /// The path of the WebSocket channels endpoint (README 6.5.1); empty when
+    /// it is off.
+    channels: &'static str,
 }
 
 /// What one path matched.
@@ -95,7 +111,60 @@ impl RouteTable {
             routes,
             has_verb_routes: routes.iter().any(|r| !r.verb.is_empty()),
             methods,
+            statuses: &[],
+            close_codes: &[],
+            no_status_headers: false,
+            channels: "",
         }
+    }
+
+    /// Names the path of the WebSocket channels endpoint (README 6.5.1). The
+    /// generator has already checked that no binding matches it, and writes it
+    /// into the generated file, so the runtime never reads the YAML.
+    #[must_use]
+    pub fn with_channels(mut self, path: &'static str) -> Self {
+        self.channels = path;
+        self
+    }
+
+    /// The path of the channels endpoint, compared exactly; empty means off.
+    pub fn channels(&self) -> &'static str {
+        self.channels
+    }
+
+    /// Sets the HTTP status tables and whether the gRPC status headers are on
+    /// (README 5.2, 5.5).
+    ///
+    /// Zero-value rule: a table without status tables means the defaults of
+    /// README 5.2, and the status headers are on.
+    #[must_use]
+    pub fn with_statuses(mut self, statuses: &'static [CodeTable], headers: bool) -> Self {
+        self.statuses = statuses;
+        self.no_status_headers = !headers;
+        self
+    }
+
+    /// Sets the WebSocket close-code tables (README 6.4.8). Without them the
+    /// defaults apply.
+    #[must_use]
+    pub fn with_close_codes(mut self, close_codes: &'static [CodeTable]) -> Self {
+        self.close_codes = close_codes;
+        self
+    }
+
+    /// The status tables, entry 0 first; empty means the defaults.
+    pub fn statuses(&self) -> &'static [CodeTable] {
+        self.statuses
+    }
+
+    /// The close-code tables, entry 0 first; empty means the defaults.
+    pub fn close_codes(&self) -> &'static [CodeTable] {
+        self.close_codes
+    }
+
+    /// Whether the gRPC status headers are on (README 5.2).
+    pub fn status_headers(&self) -> bool {
+        !self.no_status_headers
     }
 
     /// Resolves an HTTP method and path against the table.
@@ -144,6 +213,43 @@ impl RouteTable {
         } else {
             Resolution::MethodNotAllowed { allow }
         }
+    }
+
+    /// Resolves an upgrade request: the path against the bindings of streaming
+    /// methods only, the HTTP method ignored (README 6.4.2).
+    ///
+    /// An upgrade request is a `GET`, but the binding of a streaming method may
+    /// name another HTTP method, and the request cannot carry the right one. The
+    /// generator refuses two streaming bindings that overlap by path, so the
+    /// first match is the only one. `None` means no streaming binding matches
+    /// and the request is routed as an ordinary `GET`.
+    pub fn resolve_streaming<'a>(&self, path: &'a str) -> Option<RouteMatch<'a>> {
+        if self.has_verb_routes {
+            let (segments, verb) = split_path(path, true);
+            if !verb.is_empty()
+                && let Some(found) = self.scan_streaming(segments, verb)
+            {
+                return Some(found);
+            }
+        }
+        let (segments, _) = split_path(path, false);
+        self.scan_streaming(segments, "")
+    }
+
+    /// The first route that matches the path and serves a streaming method.
+    fn scan_streaming<'a>(&self, segments: Vec<&'a str>, verb: &'a str) -> Option<RouteMatch<'a>> {
+        let route = self.routes.iter().find(|route| {
+            route.matches(&segments, verb)
+                && self
+                    .methods
+                    .get(route.handler)
+                    .is_some_and(|m| m.server_stream || m.client_stream)
+        })?;
+        Some(RouteMatch {
+            route,
+            segments,
+            verb,
+        })
     }
 
     /// The routes in the table, in scan order.

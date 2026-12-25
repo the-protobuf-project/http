@@ -14,6 +14,7 @@
 //!
 //! See README §5 for the normative shape.
 
+mod channel;
 mod code;
 mod details;
 // Named for the type it defines; the parent module is the public facade, the
@@ -23,6 +24,7 @@ mod error;
 mod headers;
 mod originated;
 mod status;
+mod websocket;
 
 #[cfg(test)]
 mod tests;

@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // defaultSlowThreshold is the latency above which a successful call is worth

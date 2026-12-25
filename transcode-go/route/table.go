@@ -3,7 +3,7 @@ package route
 // table.go is the route table itself: what it holds and how a request is
 // scanned against it.
 
-// Table is a compiled route table, emitted by protoc-gen-http already sorted
+// Table is a compiled route table, emitted by protoc-gen-transcode already sorted
 // most-specific-first.
 //
 // The generator has already rejected any table containing an unresolvable
@@ -22,6 +22,22 @@ type Table struct {
 	// that decides whether a trailing ":" in a path is worth treating as a verb
 	// at all, and that question is asked on every request.
 	hasVerbRoutes bool
+
+	// statuses are the HTTP status tables Method.Status indexes into. Empty
+	// means the defaults of README 5.2.
+	statuses []CodeTable
+
+	// closeCodes are the close-code tables Method.Status indexes into. Empty
+	// means the defaults of README 6.4.8.
+	closeCodes []CodeTable
+
+	// noStatusHeaders turns the gRPC status headers off; stored negated so the
+	// zero value is the default, on (README 5.2).
+	noStatusHeaders bool
+
+	// channels is the path of the channel endpoint (README 6.5.1); empty means
+	// the endpoint is off.
+	channels string
 }
 
 // NewTable builds a table over a generated route slice and its method table.

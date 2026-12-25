@@ -1,0 +1,2 @@
+--http_out: testdata/_errors/config-unknown-key-status/http.yaml: key status.hedaers: value false: unknown key (have: headers, http, websocket, methods)
+protoc exit=1

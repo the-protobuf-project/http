@@ -1,0 +1,2 @@
+--http_out: t.v1.S.M: client streaming cannot be transcoded; remove the google.api.http rule or the stream keyword
+protoc exit=1

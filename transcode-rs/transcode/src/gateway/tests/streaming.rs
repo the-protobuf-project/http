@@ -17,7 +17,12 @@ async fn a_clean_stream_is_a_json_array_with_ok_trailers() {
     let messages = reply.json();
     assert_eq!(messages.as_array().unwrap().len(), 2);
     assert_eq!(messages[1]["name"], "artists/coltrane");
-    assert_eq!(reply.trailers.unwrap()["grpc-status"], "0");
+    let trailers = reply.trailers.unwrap();
+    assert_eq!(trailers["grpc-status"], "0");
+    assert!(
+        !trailers.contains_key("grpc-message"),
+        "a clean stream carries no message"
+    );
 }
 
 #[tokio::test]
@@ -42,6 +47,14 @@ async fn a_failure_after_commit_truncates_the_body() {
     let failure = loop {
         match body.frame().await {
             Some(Ok(frame)) => {
+                // A trailers frame ends a body cleanly on HTTP/1.1 (terminating
+                // chunk) and on HTTP/2 (END_STREAM), so yielding one before
+                // the failure would report it as a success. Go cannot deliver
+                // them here either: ErrAbortHandler discards them.
+                assert!(
+                    !frame.is_trailers(),
+                    "a failed stream yielded trailers, which would end it cleanly"
+                );
                 if let Ok(chunk) = frame.into_data() {
                     data.extend_from_slice(&chunk);
                 }

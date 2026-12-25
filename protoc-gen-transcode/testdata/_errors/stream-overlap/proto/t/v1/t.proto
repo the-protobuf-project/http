@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package t.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "example.com/t/v1;tv1";
+
+message Req { string name = 1; Inner inner = 2; }
+message Inner { string name = 1; }
+message Res { string id = 1; }
+
+service S {
+  rpc Watch(Req) returns (stream Res) {
+    option (google.api.http) = {
+      get: "/v1/events"
+    };
+  }
+  rpc Push(stream Req) returns (Res) {
+    option (google.api.http) = {
+      post: "/v1/events"
+      body: "*"
+    };
+  }
+}
