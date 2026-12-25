@@ -1,6 +1,6 @@
 //! The route table and its resolution rules.
 
-use super::{CaptureError, MethodInfo, Route, StatusTable, split_path};
+use super::{CaptureError, CodeTable, MethodInfo, Route, split_path};
 use std::borrow::Cow;
 
 /// A compiled route table, emitted by `protoc-gen-http` already sorted
@@ -26,9 +26,13 @@ pub struct RouteTable {
     /// [`RouteTable::new`], which predates it.
     methods: &'static [MethodInfo],
 
-    /// The status tables `MethodInfo::status` indexes into (README 5.5). Empty
-    /// means the defaults of README 5.2 and 6.4.8.
-    statuses: &'static [StatusTable],
+    /// The HTTP status tables `MethodInfo::status` indexes into (README 5.5).
+    /// Empty means the defaults of README 5.2.
+    statuses: &'static [CodeTable],
+
+    /// The close-code tables `MethodInfo::status` indexes into. Empty means the
+    /// defaults of README 6.4.8.
+    close_codes: &'static [CodeTable],
 
     /// Whether the gRPC status headers are off (README 5.2); stored negated so
     /// the default is on.
@@ -104,25 +108,39 @@ impl RouteTable {
             has_verb_routes: routes.iter().any(|r| !r.verb.is_empty()),
             methods,
             statuses: &[],
+            close_codes: &[],
             no_status_headers: false,
         }
     }
 
-    /// Sets the status tables and whether the gRPC status headers are on
-    /// (README 5.2, 5.5). No behaviour reads them yet.
+    /// Sets the HTTP status tables and whether the gRPC status headers are on
+    /// (README 5.2, 5.5).
     ///
     /// Zero-value rule: a table without status tables means the defaults of
-    /// README 5.2 and 6.4.8, and the status headers are on.
+    /// README 5.2, and the status headers are on.
     #[must_use]
-    pub fn with_statuses(mut self, statuses: &'static [StatusTable], headers: bool) -> Self {
+    pub fn with_statuses(mut self, statuses: &'static [CodeTable], headers: bool) -> Self {
         self.statuses = statuses;
         self.no_status_headers = !headers;
         self
     }
 
+    /// Sets the WebSocket close-code tables (README 6.4.8). Without them the
+    /// defaults apply.
+    #[must_use]
+    pub fn with_close_codes(mut self, close_codes: &'static [CodeTable]) -> Self {
+        self.close_codes = close_codes;
+        self
+    }
+
     /// The status tables, entry 0 first; empty means the defaults.
-    pub fn statuses(&self) -> &'static [StatusTable] {
+    pub fn statuses(&self) -> &'static [CodeTable] {
         self.statuses
+    }
+
+    /// The close-code tables, entry 0 first; empty means the defaults.
+    pub fn close_codes(&self) -> &'static [CodeTable] {
+        self.close_codes
     }
 
     /// Whether the gRPC status headers are on (README 5.2).

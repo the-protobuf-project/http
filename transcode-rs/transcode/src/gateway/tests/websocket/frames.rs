@@ -5,7 +5,7 @@ use super::super::wsfix::{CODECS, Hub, METHODS, ROUTES, builder, hub};
 use super::super::wsrig::{BINARY, TEXT, connect, upgrade};
 use super::{artist, chat, open_chat, recording};
 use crate::codec::CodecRegistry;
-use crate::route::{CODES, RouteTable, StatusTable};
+use crate::route::{CODES, CodeTable, RouteTable};
 use serde_json::json;
 
 #[tokio::test]
@@ -327,20 +327,18 @@ async fn each_code_closes_with_its_number_and_a_status_frame() {
 
 #[tokio::test]
 async fn an_override_moves_the_close_code_and_the_envelope_status() {
-    let mut table = StatusTable {
-        http: [0; CODES],
-        close: [0; CODES],
-    };
-    for i in 0..CODES {
-        table.http[i] = crate::error::Code::from_i32(i as i32).http_status();
-        table.close[i] = 4000 + i as u16;
-    }
-    table.close[0] = 1000;
-    table.close[14] = 4503;
-    table.http[6] = 422;
-    let tables: &'static [StatusTable] = Box::leak(Box::new([table]));
+    let mut statuses: CodeTable =
+        std::array::from_fn(|i| crate::error::Code::from_i32(i as i32).http_status());
+    let mut closes: CodeTable = std::array::from_fn(|i| 4000 + i as u16);
+    closes[0] = 1000;
+    closes[14] = 4503;
+    statuses[6] = 422;
+    let statuses: &'static [CodeTable] = Box::leak(Box::new([statuses]));
+    let closes: &'static [CodeTable] = Box::leak(Box::new([closes]));
     let gateway = crate::gateway::Gateway::builder(
-        RouteTable::with_methods(ROUTES, METHODS).with_statuses(tables, true),
+        RouteTable::with_methods(ROUTES, METHODS)
+            .with_statuses(statuses, true)
+            .with_close_codes(closes),
         CodecRegistry::new(CODECS),
         Hub,
         DOMAIN,
@@ -444,19 +442,17 @@ async fn a_second_response_fails_the_call_and_the_first_is_dropped() {
 
 #[tokio::test]
 async fn a_panic_keeps_its_500_when_internal_is_overridden() {
-    let mut table = StatusTable {
-        http: [0; CODES],
-        close: [0; CODES],
-    };
-    for i in 0..CODES {
-        table.http[i] = crate::error::Code::from_i32(i as i32).http_status();
-        table.close[i] = 4000 + i as u16;
-    }
-    table.http[13] = 502;
-    table.close[13] = 4513;
-    let tables: &'static [StatusTable] = Box::leak(Box::new([table]));
+    let mut statuses: CodeTable =
+        std::array::from_fn(|i| crate::error::Code::from_i32(i as i32).http_status());
+    let mut closes: CodeTable = std::array::from_fn(|i| 4000 + i as u16);
+    statuses[13] = 502;
+    closes[13] = 4513;
+    let statuses: &'static [CodeTable] = Box::leak(Box::new([statuses]));
+    let closes: &'static [CodeTable] = Box::leak(Box::new([closes]));
     let gateway = crate::gateway::Gateway::builder(
-        RouteTable::with_methods(ROUTES, METHODS).with_statuses(tables, true),
+        RouteTable::with_methods(ROUTES, METHODS)
+            .with_statuses(statuses, true)
+            .with_close_codes(closes),
         CodecRegistry::new(CODECS),
         Hub,
         DOMAIN,

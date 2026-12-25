@@ -16,8 +16,10 @@ import (
 	"github.com/the-protobuf-project/http/protoc-gen-http/internal/table"
 )
 
-// Generate renders the model as three Rust files: the module facade, the shared
-// match sequences, and the route table itself.
+// Generate renders the model as one Rust file per transport, behind the module
+// facade mod.rs: http.rs, with the methods, the routes and the statuses, and
+// websocket.rs, with the close codes. All are always written, so a build that
+// names its outputs can rely on them.
 //
 // dir is the output directory, relative to the plugin's output root; empty
 // means the files sit beside the protos.
@@ -38,8 +40,8 @@ func Generate(m *model.Model, dir, pkg string) ([]table.File, error) {
 		template string
 	}{
 		{"mod.rs", "mod.rs.tmpl"},
-		{"matches.rs", "matches.rs.tmpl"},
-		{"routes.rs", "routes.rs.tmpl"},
+		{"http.rs", "http.rs.tmpl"},
+		{"websocket.rs", "websocket.rs.tmpl"},
 	} {
 		var buf bytes.Buffer
 		if err := render(&buf, out.template, data); err != nil {

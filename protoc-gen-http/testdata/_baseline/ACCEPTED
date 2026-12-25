@@ -137,7 +137,7 @@ verbs_rust mod.rs:199 verbs.v1.Verbs.F | mutating: false, | mutating: true, | ki
    changing it would change the golden of every Rust case (item 5 allows one line). To correct with the next planned change of the
    Rust template.
 
-8. Added lines: whether a binding declares a body (README 6.4.6). Only additions: git diff --numstat of the 65 routes.go and
+8. (Accepted by the owner.) Added lines: whether a binding declares a body (README 6.4.6). Only additions: git diff --numstat of the 65 routes.go and
    routes.rs goldens shows 0 deleted lines. Reason: a server-streaming call over WebSocket waits for one request message
    exactly when its rule has a body, and the HTTP method does not say so (a POST rule may have none).
    Go, routes.go, after "Template:" of each route:   Body:     true,   (or false)
@@ -146,3 +146,15 @@ verbs_rust mod.rs:199 verbs.v1.Verbs.F | mutating: false, | mutating: true, | ki
    The values were not taken from the plugin: they were derived from kiln --emit=ir-json of each case's protos (the "body"
    of the rule with the same verb and path) and inserted into the goldens; the plugin then reproduced all 65 cases.
    Behaviour: none for a call over plain HTTP.
+
+9. (The split was accepted by the owner.) One file per transport, asked for by the owner. Go: tables.go, routes.go and
+   matches.go became http.go and websocket.go. Rust: routes.rs and matches.rs became http.rs and websocket.rs, and mod.rs
+   is now only the facade. The public names and paths are the old ones, plus CloseCodes / CLOSE_CODES. Below the header:
+   - Moved: the text of the three files, in the order tables, routes, matches (Rust: mod, routes, matches).
+   - Changed: Statuses holds the HTTP rows only, and the close-code rows moved to CloseCodes in websocket.*, same numbers
+     and order; Go NewTable passes both; Rust match and capture statics are private to http.rs.
+   - Corrected: the Rust doc of is_streaming, which said a rule on a client-streaming method is refused (see item 7).
+   The new goldens were made by a script that moved the old goldens' text and never ran the plugin; the plugin then
+   reproduced all 65 cases. Items 1 to 8 name the files as they were called before this.
+   - _errors/target-go-*: the message of the four cases quotes the refused file, http.go now. Their stored errors are
+     unchanged; the test asks for the same refusal and for every line the stored matches.go has after its import.

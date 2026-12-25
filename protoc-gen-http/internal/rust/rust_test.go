@@ -35,12 +35,12 @@ func sample() *model.Model {
 	}
 }
 
-func TestRendersTheThreeFiles(t *testing.T) {
+func TestRendersOneFilePerTransport(t *testing.T) {
 	files, err := Generate(sample(), "out/", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"out/mod.rs", "out/matches.rs", "out/routes.rs"}
+	want := []string{"out/mod.rs", "out/http.rs", "out/websocket.rs"}
 	if len(files) != len(want) {
 		t.Fatalf("got %d files, want %d", len(files), len(want))
 	}

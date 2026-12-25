@@ -78,12 +78,12 @@ func TestTargetsAgree(t *testing.T) {
 	for name, p := range pairs(t) {
 		t.Run(name, func(t *testing.T) {
 			g, r := generated(t, p[0]), generated(t, p[1])
-			dir := strings.TrimSuffix(firstKey(g, "tables.go"), "tables.go")
+			dir := strings.TrimSuffix(firstKey(g, "http.go"), "http.go")
 			rdir := strings.TrimSuffix(firstKey(r, "mod.rs"), "mod.rs")
-			sameList(t, "routes", firsts(templates, g[dir+"routes.go"]), firsts(templates, r[rdir+"routes.rs"]))
-			sameList(t, "methods", firsts(methodsGo, g[dir+"tables.go"]), firsts(methodsRust, r[rdir+"mod.rs"]))
-			n := len(firsts(methodsGo, g[dir+"tables.go"]))
-			sameList(t, "mutability", mutability(mutatingGo, g[dir+"tables.go"], n), mutability(mutatingRust, r[rdir+"mod.rs"], n))
+			sameList(t, "routes", firsts(templates, g[dir+"http.go"]), firsts(templates, r[rdir+"http.rs"]))
+			sameList(t, "methods", firsts(methodsGo, g[dir+"http.go"]), firsts(methodsRust, r[rdir+"http.rs"]))
+			n := len(firsts(methodsGo, g[dir+"http.go"]))
+			sameList(t, "mutability", mutability(mutatingGo, g[dir+"http.go"], n), mutability(mutatingRust, r[rdir+"http.rs"], n))
 		})
 	}
 }
@@ -99,7 +99,7 @@ func firstKey(files map[string]string, suffix string) string {
 }
 
 // mutability lists "Method=answer" for the first n matches of re, which in
-// mod.rs are the method-by-method answers of mutating() (the later ones are
+// http.rs are the method-by-method answers of mutating() (the later ones are
 // other questions asked of each method, in the same shape).
 func mutability(re *regexp.Regexp, src string, n int) []string {
 	var out []string

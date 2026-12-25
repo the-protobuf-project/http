@@ -15,7 +15,9 @@
 //!                                                  encode ─► 406 / 500
 //! ```
 
-use crate::generated::{CODECS, DOMAIN, METHODS, Method, ROUTES, STATUS_HEADERS, STATUSES};
+use crate::generated::{
+    CLOSE_CODES, CODECS, DOMAIN, METHODS, Method, ROUTES, STATUS_HEADERS, STATUSES,
+};
 use crate::store::Catalog;
 use http::{Request, Response};
 use std::sync::Arc;
@@ -124,7 +126,9 @@ impl Handler {
     #[must_use]
     pub fn builder(catalog: Arc<Catalog>) -> GatewayBuilder<Service> {
         Gateway::builder(
-            RouteTable::with_methods(ROUTES, METHODS).with_statuses(STATUSES, STATUS_HEADERS),
+            RouteTable::with_methods(ROUTES, METHODS)
+                .with_statuses(STATUSES, STATUS_HEADERS)
+                .with_close_codes(CLOSE_CODES),
             CodecRegistry::new(CODECS),
             Service::new(catalog),
             DOMAIN,

@@ -871,6 +871,8 @@ generator). Without it every default of 5.2 and 6.4.8 applies and
 `status.headers` is on. The file is a build input, like the protos. The
 **effective** mapping it describes is written into both generated tables, per
 method: the 17 HTTP statuses, the 17 close codes (6.4.8) and the success status.
+The generated code is one file per transport: `http` holds the methods, the
+routes and the statuses, `websocket` the close codes. Both are always written.
 The Go and Rust runtimes read those numbers and never the file, so they agree by
 construction, and the cross-target agreement check compares the tables.
 

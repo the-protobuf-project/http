@@ -142,7 +142,7 @@ func TestRoutingAndNamedGatewayFailuresAreNotOverridden(t *testing.T) {
 func TestNotFoundRouteStaysDefaultUnderAGlobalOverride(t *testing.T) {
 	table := fixtureTable(true, true)
 	all := table.Statuses()
-	all[0].HTTP[5] = 410 // NOT_FOUND moved for every method
+	all[0][5] = 410 // NOT_FOUND moved for every method
 	h := newHandler(table, failWith(code(apierr.NotFound)))
 
 	if got := get(t, h, "/nowhere").StatusCode; got != 404 {

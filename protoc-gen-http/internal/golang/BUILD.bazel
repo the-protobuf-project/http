@@ -10,9 +10,8 @@ go_library(
         "view.go",
     ],
     embedsrcs = [
-        "templates/matches.go.tmpl",
-        "templates/routes.go.tmpl",
-        "templates/tables.go.tmpl",
+        "templates/http.go.tmpl",
+        "templates/websocket.go.tmpl",
     ],
     importpath = "github.com/the-protobuf-project/http/protoc-gen-http/internal/golang",
     visibility = ["//protoc-gen-http:__subpackages__"],

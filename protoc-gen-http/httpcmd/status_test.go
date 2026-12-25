@@ -16,8 +16,8 @@ import (
 // What a table says of each method and of the whole API, in both languages
 // (README 5.5: the Go and Rust tables carry the same effective mapping).
 var (
-	goTables   = regexp.MustCompile(`(?m)^\t\t(HTTP|Close):\s+\[17\]uint16\{([^}]*)\}`)
-	rustTables = regexp.MustCompile(`(?m)^\s+(http|close): \[([^\]]*)\]`)
+	goTables   = regexp.MustCompile(`(?m)^\t\{(\d[^}]*)\},$`)
+	rustTables = regexp.MustCompile(`(?m)^    \[(\d[^\]]*)\],$`)
 
 	goPerMethod   = regexp.MustCompile(`ClientStream:\s+(\w+),\n\s+Success:\s+(\d+),\n\s+Status:\s+(\d+),`)
 	rustPerMethod = regexp.MustCompile(`client_stream: (\w+),\n\s+success: (\d+),\n\s+status: (\d+),`)
@@ -43,15 +43,15 @@ func TestStatusesAgree(t *testing.T) {
 	for name, p := range pairs(t) {
 		t.Run(name, func(t *testing.T) {
 			g, r := generated(t, p[0]), generated(t, p[1])
-			gs, rs := g[strings.TrimSuffix(firstKey(g, "tables.go"), "tables.go")+"tables.go"],
-				r[strings.TrimSuffix(firstKey(r, "mod.rs"), "mod.rs")+"mod.rs"]
-			rs = rs[strings.Index(rs, "pub static STATUSES"):]
-			tables := all(goTables, gs)
-			if len(tables) < 2 {
-				t.Fatalf("go has %d table rows, want at least one table", len(tables))
+			gs, rs := g[firstKey(g, "http.go")], r[firstKey(r, "http.rs")]
+			statuses := all(goTables, gs)
+			closes := all(goTables, g[firstKey(g, "websocket.go")])
+			if len(statuses) == 0 || len(statuses) != len(closes) {
+				t.Fatalf("go has %d status and %d close-code tables, want as many of each", len(statuses), len(closes))
 			}
-			sameList(t, "tables", tables, all(rustTables, rs))
-			sameList(t, "per method", all(goPerMethod, gs), all(rustPerMethod, r[strings.TrimSuffix(firstKey(r, "mod.rs"), "mod.rs")+"mod.rs"]))
+			sameList(t, "statuses", statuses, all(rustTables, rs))
+			sameList(t, "close codes", closes, all(rustTables, r[firstKey(r, "websocket.rs")]))
+			sameList(t, "per method", all(goPerMethod, gs), all(rustPerMethod, rs))
 			sameList(t, "headers", all(goHeaders, gs), all(rustHeaders, rs))
 		})
 	}

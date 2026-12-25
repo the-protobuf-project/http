@@ -14,9 +14,8 @@ proto_library(
 http_compile(
     name = "shop_routes_go",
     outs = [
-        "go/matches.go",
-        "go/routes.go",
-        "go/tables.go",
+        "go/http.go",
+        "go/websocket.go",
     ],
     params = "lang=go,domain=shop.example.com,package=shoproutes,dir=go",
     proto = ":shop_proto",
@@ -25,9 +24,9 @@ http_compile(
 http_compile(
     name = "shop_routes_rust",
     outs = [
-        "rust/matches.rs",
+        "rust/http.rs",
         "rust/mod.rs",
-        "rust/routes.rs",
+        "rust/websocket.rs",
     ],
     params = "lang=rust,domain=shop.example.com,dir=rust",
     proto = ":shop_proto",

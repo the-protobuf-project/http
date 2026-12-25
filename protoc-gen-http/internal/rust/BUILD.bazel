@@ -10,9 +10,9 @@ go_library(
         "view.go",
     ],
     embedsrcs = [
-        "templates/matches.rs.tmpl",
         "templates/mod.rs.tmpl",
-        "templates/routes.rs.tmpl",
+        "templates/http.rs.tmpl",
+        "templates/websocket.rs.tmpl",
     ],
     importpath = "github.com/the-protobuf-project/http/protoc-gen-http/internal/rust",
     visibility = ["//protoc-gen-http:__subpackages__"],

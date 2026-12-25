@@ -16,8 +16,9 @@ import (
 	"github.com/the-protobuf-project/http/protoc-gen-http/internal/table"
 )
 
-// Generate renders the model as three Go files: the method and codec tables,
-// the shared match sequences and capture spans, and the route table itself.
+// Generate renders the model as one Go file per transport: http.go, with the
+// methods, the routes and the statuses, and websocket.go, with the close codes.
+// Both are always written, so a build that names its outputs can rely on them.
 //
 // dir is the output directory, relative to the plugin's output root; empty
 // means the files sit beside the protos.
@@ -40,9 +41,8 @@ func Generate(m *model.Model, dir, pkg string) ([]table.File, error) {
 		name     string
 		template string
 	}{
-		{"tables.go", "tables.go.tmpl"},
-		{"matches.go", "matches.go.tmpl"},
-		{"routes.go", "routes.go.tmpl"},
+		{"http.go", "http.go.tmpl"},
+		{"websocket.go", "websocket.go.tmpl"},
 	} {
 		var buf bytes.Buffer
 		if err := render(&buf, out.template, data); err != nil {

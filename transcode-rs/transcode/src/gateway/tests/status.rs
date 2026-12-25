@@ -5,7 +5,7 @@ use super::fixtures::{CODECS, Catalog, DOMAIN, GET_ARTIST, METHODS, ROUTES, coll
 use crate::codec::CodecRegistry;
 use crate::error::{Code, Error, Result};
 use crate::gateway::{Call, Dispatcher, Gateway, Reply, call_status};
-use crate::route::{CODES, MethodInfo, RouteTable, StatusTable};
+use crate::route::{CODES, CodeTable, MethodInfo, RouteTable};
 use http::StatusCode;
 
 /// The 17 defaults of README 5.2, by gRPC number.
@@ -13,37 +13,31 @@ const HTTP: [u16; CODES] = [
     200, 499, 500, 400, 504, 404, 409, 403, 429, 400, 409, 400, 501, 500, 503, 500, 401,
 ];
 
-/// A table of the defaults with some entries replaced.
-const fn table(http: &[(usize, u16)], close: &[(usize, u16)]) -> StatusTable {
-    let mut out = StatusTable {
-        http: HTTP,
-        close: [0; CODES],
-    };
+/// A table with some entries replaced.
+const fn table(mut out: CodeTable, changes: &[(usize, u16)]) -> CodeTable {
     let mut i = 0;
-    while i < CODES {
-        out.close[i] = 4000 + i as u16;
-        i += 1;
-    }
-    out.close[0] = 1000;
-    let mut i = 0;
-    while i < http.len() {
-        out.http[http[i].0] = http[i].1;
-        i += 1;
-    }
-    let mut i = 0;
-    while i < close.len() {
-        out.close[close[i].0] = close[i].1;
+    while i < changes.len() {
+        out[changes[i].0] = changes[i].1;
         i += 1;
     }
     out
 }
 
+/// The 17 defaults of README 6.4.8.
+const CLOSE: CodeTable = [
+    1000, 4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009, 4010, 4011, 4012, 4013, 4014, 4015,
+    4016,
+];
+
 /// Entry 0 is the global map (`NOT_FOUND` to 410, `INVALID_ARGUMENT` to 422);
 /// entry 1 is the one of a method (`NOT_FOUND` to 451, over the global map).
-static TABLES: &[StatusTable] = &[
-    table(&[(5, 410), (3, 422)], &[(14, 4503)]),
-    table(&[(5, 451), (3, 422)], &[(5, 4404)]),
+static TABLES: &[CodeTable] = &[
+    table(HTTP, &[(5, 410), (3, 422)]),
+    table(HTTP, &[(5, 451), (3, 422)]),
 ];
+
+/// The close codes of the same two entries.
+static CLOSES: &[CodeTable] = &[table(CLOSE, &[(14, 4503)]), table(CLOSE, &[(5, 4404)])];
 
 const fn method(base: MethodInfo, success: u16, status: u8) -> MethodInfo {
     MethodInfo {
@@ -64,7 +58,7 @@ static NO_CONTENT: [MethodInfo; 3] = [method(METHODS[0], 204, 0), METHODS[1], ME
 
 fn gateway_with<D: Dispatcher>(
     methods: &'static [MethodInfo],
-    tables: &'static [StatusTable],
+    tables: &'static [CodeTable],
     headers: bool,
     dispatch: D,
 ) -> Gateway<D> {
@@ -91,7 +85,7 @@ impl Dispatcher for Fails {
     }
 }
 
-fn failing(make: fn() -> Error, tables: &'static [StatusTable]) -> Gateway<Fails> {
+fn failing(make: fn() -> Error, tables: &'static [CodeTable]) -> Gateway<Fails> {
     gateway_with(&METHODS_STATIC, tables, true, Fails(make))
 }
 
@@ -136,7 +130,9 @@ async fn a_per_method_override_beats_the_global_one() {
 
 #[tokio::test]
 async fn call_status_reads_the_method_table() {
-    let route = RouteTable::with_methods(ROUTES, &OVERRIDDEN).with_statuses(TABLES, true);
+    let route = RouteTable::with_methods(ROUTES, &OVERRIDDEN)
+        .with_statuses(TABLES, true)
+        .with_close_codes(CLOSES);
     let err = Error::new(Code::NotFound, "x");
     let get = call_status(&route, &OVERRIDDEN[GET_ARTIST], Err(&err));
     assert_eq!((get.http.as_u16(), get.close), (451, 4404));

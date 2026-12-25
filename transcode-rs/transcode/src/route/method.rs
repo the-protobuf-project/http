@@ -41,18 +41,8 @@ pub struct MethodInfo {
 /// The number of gRPC status codes: `OK` (0) and the 16 error codes.
 pub const CODES: usize = 17;
 
-/// The effective mapping of one set of methods, indexed by gRPC code number
-/// `0..=16` (README 5.2, 5.5 and 6.4.8). The runtime reads these numbers and
-/// never `http.yaml`.
-///
-/// Zero-value rule: a route table without status tables means the defaults of
-/// README 5.2 and 6.4.8, and the status headers are on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct StatusTable {
-    /// The HTTP status of each code (README 5.2). `http[0]` is the default
-    /// success status.
-    pub http: [u16; CODES],
-    /// The WebSocket close code of each code (README 6.4.8). `close[0]` is
-    /// `1000`.
-    pub close: [u16; CODES],
-}
+/// Maps the gRPC codes `0..=16` to a number for one set of methods: to HTTP
+/// statuses (README 5.2), where entry `0` is the default success status, or to
+/// WebSocket close codes (README 6.4.8), where entry `0` is `1000`. The runtime
+/// reads these numbers and never `http.yaml`.
+pub type CodeTable = [u16; CODES];

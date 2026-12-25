@@ -23,9 +23,13 @@ type Table struct {
 	// at all, and that question is asked on every request.
 	hasVerbRoutes bool
 
-	// statuses are the status tables Method.Status indexes into. Empty means
-	// the defaults of README 5.2 and 6.4.8.
-	statuses []StatusTable
+	// statuses are the HTTP status tables Method.Status indexes into. Empty
+	// means the defaults of README 5.2.
+	statuses []CodeTable
+
+	// closeCodes are the close-code tables Method.Status indexes into. Empty
+	// means the defaults of README 6.4.8.
+	closeCodes []CodeTable
 
 	// noStatusHeaders turns the gRPC status headers off; stored negated so the
 	// zero value is the default, on (README 5.2).

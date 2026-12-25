@@ -66,7 +66,7 @@ func streamTable() *route.Table {
 		{Name: "PostOnly", FullName: "t.v1.S.PostOnly"},
 		{Name: "Sink", FullName: "t.v1.S.Sink", ClientStream: true},
 	})
-	return table.WithStatus(tables(), true)
+	return table.WithStatus(statusTables(), true).WithCloseCodes(closeTables())
 }
 
 // funcs are the handlers a test gives the fixture dispatcher.

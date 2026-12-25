@@ -4,7 +4,7 @@
 //! `http.yaml`, so the Go and Rust runtimes agree by construction.
 
 use crate::error::{Code, Error};
-use crate::route::{CODES, MethodInfo, RouteTable, StatusTable};
+use crate::route::{CodeTable, MethodInfo, RouteTable};
 use http::{HeaderMap, HeaderName, HeaderValue, StatusCode};
 
 /// How a call ended, in every form a transport needs.
@@ -15,8 +15,8 @@ pub struct CallStatus {
     /// The HTTP status the call has or would have had: the success status for
     /// `Ok`, the resolved status of the failure otherwise.
     pub http: StatusCode,
-    /// The WebSocket close code (README 6.4.8): `close[code]` of the method's
-    /// table, `1000` for `Ok`.
+    /// The WebSocket close code (README 6.4.8) of the method's table, `1000` for
+    /// `Ok`.
     pub close: u16,
     /// The README 5.1 error object with its status resolved, so its envelope
     /// `code` is [`CallStatus::http`]; `None` for `Ok`.
@@ -68,10 +68,10 @@ pub(crate) fn resolve_http(err: &mut Error, table: &RouteTable, method: Option<&
             "ignoring a status set on a failed call outside 400-599"
         );
     }
-    let default = default_table().http[index];
+    let default = err.code.http_status();
     let wanted = method
-        .and_then(|m| status_table(table, m))
-        .map_or(default, |t| t.http[index]);
+        .and_then(|m| table_of(table.statuses(), m))
+        .map_or(default, |t| t[index]);
     let wanted = if (400..=599).contains(&wanted) {
         wanted
     } else {
@@ -93,7 +93,7 @@ pub(crate) fn success_status(
     let wanted = if method.success != 0 {
         method.success
     } else {
-        status_table(table, method).map_or(200, |t| t.http[0])
+        table_of(table.statuses(), method).map_or(200, |t| t[0])
     };
     StatusCode::from_u16(wanted)
         .ok()
@@ -117,11 +117,10 @@ pub(crate) fn stamp(table: &RouteTable, headers: &mut HeaderMap, code: Code) {
 }
 
 fn close_code(table: &RouteTable, method: &MethodInfo, index: usize) -> u16 {
-    let wanted = status_table(table, method).map_or(0, |t| t.close[index]);
-    if wanted != 0 {
-        wanted
-    } else {
-        default_table().close[index]
+    match table_of(table.close_codes(), method).map_or(0, |t| t[index]) {
+        0 if index == 0 => 1000,
+        0 => 4000 + index as u16,
+        wanted => wanted,
     }
 }
 
@@ -134,22 +133,7 @@ fn code_index(code: Code) -> usize {
     }
 }
 
-/// The method's table, or `None` when the route table has none (the defaults).
-fn status_table(table: &RouteTable, method: &MethodInfo) -> Option<&'static StatusTable> {
-    let tables = table.statuses();
+/// The method's table, or `None` when there are none (the defaults).
+fn table_of(tables: &'static [CodeTable], method: &MethodInfo) -> Option<&'static CodeTable> {
     tables.get(usize::from(method.status)).or(tables.first())
-}
-
-/// The defaults of README 5.2 and 6.4.8.
-fn default_table() -> StatusTable {
-    let mut out = StatusTable {
-        http: [0; CODES],
-        close: [0; CODES],
-    };
-    for i in 0..CODES {
-        out.http[i] = Code::from_i32(i as i32).http_status();
-        out.close[i] = 4000 + i as u16;
-    }
-    out.close[0] = 1000;
-    out
 }

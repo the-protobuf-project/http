@@ -34,15 +34,23 @@ func defaultClose() [route.Codes]uint16 {
 	return out
 }
 
-// tables returns two status tables: 0 moves FAILED_PRECONDITION to 412 and
+// statusTables and closeTables are two tables each: 0 moves FAILED_PRECONDITION to 412 and
 // INVALID_ARGUMENT to 422 and UNAVAILABLE's close code to 4503; 1 also moves
 // ALREADY_EXISTS to 422 and its close code to 4409.
-func tables() []route.StatusTable {
-	global := route.StatusTable{HTTP: defaultHTTP, Close: defaultClose()}
-	global.HTTP[9], global.HTTP[3], global.Close[14] = 412, 422, 4503
+func statusTables() []route.CodeTable {
+	global := route.CodeTable(defaultHTTP)
+	global[9], global[3] = 412, 422
 	method := global
-	method.HTTP[6], method.Close[6] = 422, 4409
-	return []route.StatusTable{global, method}
+	method[6] = 422
+	return []route.CodeTable{global, method}
+}
+
+func closeTables() []route.CodeTable {
+	global := route.CodeTable(defaultClose())
+	global[14] = 4503
+	method := global
+	method[6] = 4409
+	return []route.CodeTable{global, method}
 }
 
 // fixtureTable builds the route table; withTables false leaves it with none.
@@ -62,7 +70,7 @@ func fixtureTable(withTables, headers bool) *route.Table {
 		{Name: "Empty", FullName: "t.v1.S.Empty", Success: 204},
 	})
 	if withTables {
-		table.WithStatus(tables(), headers)
+		table.WithStatus(statusTables(), headers).WithCloseCodes(closeTables())
 	} else {
 		table.WithStatus(nil, headers)
 	}
