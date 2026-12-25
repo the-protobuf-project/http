@@ -37,6 +37,7 @@ deployment already does about TLS, timeouts and shutdown.
 | `route` | The executor for a compiled table — positional matching, capture spans, the `%2F` rule, and resolution to one of `Matched` / `MethodNotAllowed` / `NotFound`. No parser: templates are compiled by the generator. |
 | `codec` | The codec table and content negotiation — `?alt=`, `Accept` with quality values, and the four stream framings. |
 | `apierr` | The AIP-193 error model: canonical codes, `google.rpc` details, the envelope, and the header projections (`Retry-After`, `Link`, `WWW-Authenticate`). |
+| `ws` | RFC 6455, the server side, by hand: the handshake, frames with masking and fragmentation, UTF-8 and size checks, control frames, bounded send and receive, and the closing handshake. It knows nothing of transcoding (README 6.4). |
 | `stream` | Server streaming and the no-false-2xx rule: the state machine, the framings, the trailers, and the termination a transport must act on. |
 | `middleware` | The message plane — `Interceptor` phases, `Selector`, `Stack`, and the header/metadata mapping. |
 | `middleware/builtin` | The interceptors that ship: Recovery, Deadline, Auth, RateLimit, RealIP, Validate, Idempotency, Logging, Metrics, Health, CORS. |

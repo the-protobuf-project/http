@@ -32,6 +32,9 @@ type Options struct {
 	// Logger records failures the client's view of cannot show — a panic, and a
 	// stream that failed after committing its status.
 	Logger *slog.Logger
+
+	// WebSocket tunes the WebSocket transport (README 6.4).
+	WebSocket WebSocketOptions
 }
 
 // Option configures a handler.

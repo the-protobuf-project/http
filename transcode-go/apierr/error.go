@@ -159,8 +159,17 @@ type envelopeBody struct {
 	Details []map[string]any `json:"details,omitempty"`
 }
 
+// ObjectJSON renders the error object alone, the value of the envelope's "error"
+// key. A WebSocket status frame carries it (README 6.4.5).
+func (e *Error) ObjectJSON() ([]byte, error) { return json.Marshal(e.object()) }
+
 // JSON renders the AIP-193 envelope.
 func (e *Error) JSON() ([]byte, error) {
+	return json.Marshal(envelope{Error: e.object()})
+}
+
+// object builds the error object.
+func (e *Error) object() envelopeBody {
 	details := make([]map[string]any, 0, len(e.Details))
 	for _, detail := range e.Details {
 		rendered := map[string]any{"@type": detail.TypeURL()}
@@ -173,10 +182,10 @@ func (e *Error) JSON() ([]byte, error) {
 		details = nil
 	}
 
-	return json.Marshal(envelope{Error: envelopeBody{
+	return envelopeBody{
 		Code:    e.HTTP,
 		Message: e.RenderedMessage(),
 		Status:  e.Code.String(),
 		Details: details,
-	}})
+	}
 }

@@ -32,6 +32,12 @@ type Route struct {
 	// never parsed; parsing happens once, in the generator.
 	Template string
 
+	// Body reports whether the binding declares a request body. Over a
+	// WebSocket it decides whether a server-streaming call waits for one
+	// message (README 6.4.6). False is also what a table that predates the field
+	// holds.
+	Body bool
+
 	// Handler indexes the generated method table, which is how a match becomes
 	// a call without a map lookup on a string.
 	Handler int

@@ -31,13 +31,13 @@ type Method struct {
 	// decides whether the status line may be written when the response opens
 	// and whether a streaming-only codec such as SSE is a legal choice.
 	//
-	// There is no client-stream counterpart: HTTP transcoding has no honest
-	// mapping for one, so the generator rejects the binding rather than
-	// emitting a handler that cannot work.
+	// A server-streaming method is served over HTTP (README 6.1) and over
+	// WebSocket (6.4).
 	ServerStream bool
 
-	// ClientStream reports whether the method streams its request. The
-	// generator still refuses a binding on such a method (README 6.4).
+	// ClientStream reports whether the method streams its request, which is a
+	// client-streaming or a bidirectional method. It is served over WebSocket
+	// only; a plain HTTP request to it is refused (README 6.4.2).
 	ClientStream bool
 
 	// Success is the method's success status override (README 5.2, 5.5); 0

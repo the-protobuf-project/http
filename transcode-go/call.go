@@ -62,6 +62,16 @@ type Call struct {
 	Domain string
 }
 
+// WithBody returns a copy of the call whose Body is body. A call over WebSocket
+// carries one request message at a time; a handler that decodes a body from a
+// call decodes each message from the copy, with the captures and query of the
+// original.
+func (c *Call) WithBody(body []byte) *Call {
+	copied := *c
+	copied.Body = body
+	return &copied
+}
+
 // Context returns the call's context, carrying whatever the interceptors put
 // there — an authenticated identity, a resolved client address, a trace span.
 //

@@ -22,6 +22,10 @@ type Stream struct {
 	// response is the transport being written to.
 	response http.ResponseWriter
 
+	// sess is the call when the transport is a WebSocket, nil over HTTP. The
+	// handler is the same: a Stream written for SSE serves both.
+	sess *session
+
 	// encode renders the AIP-193 envelope with the negotiated codec, used only
 	// when a stream fails after committing.
 	encode func(*apierr.Error) []byte
@@ -35,6 +39,9 @@ type Stream struct {
 // authorization, validation, quota and not-found — the overwhelming majority of
 // real failures.
 func (s *Stream) Send(encoded []byte) error {
+	if s.sess != nil {
+		return s.sess.send(encoded)
+	}
 	first := !s.writer.Committed()
 	frame := s.writer.Message(encoded)
 
@@ -54,6 +61,9 @@ func (s *Stream) Send(encoded []byte) error {
 // A handler calls it on an idle timer: an SSE connection that is merely waiting
 // looks identical to one that has died, and intermediaries reap it.
 func (s *Stream) Keepalive() {
+	if s.sess != nil {
+		return // The connection pings on its own.
+	}
 	frame := s.writer.Keepalive()
 	if len(frame) == 0 || !s.writer.Committed() {
 		return
@@ -62,6 +72,15 @@ func (s *Stream) Keepalive() {
 	// next Send reports properly.
 	_, _ = s.response.Write(frame)
 	s.flush()
+}
+
+// SetTrailer sets a response trailer, which the status frame of a WebSocket call
+// carries under its metadata name (README 6.4.5). Over HTTP it does nothing: the
+// trailers of a stream are the gRPC status trailers.
+func (s *Stream) SetTrailer(name, value string) {
+	if s.sess != nil {
+		s.sess.setTrailer(name, value)
+	}
 }
 
 // flush pushes buffered bytes to the client.
