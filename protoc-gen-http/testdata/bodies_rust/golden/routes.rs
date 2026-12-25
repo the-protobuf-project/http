@@ -31,6 +31,7 @@ const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: Method,
 ) -> Route {
     Route {
@@ -39,6 +40,7 @@ const fn route(
         verb,
         captures,
         template,
+        body,
         handler: handler as usize,
     }
 }
@@ -51,6 +53,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_PARENT_1_3,
         "/v1/{parent=shops/*}/both",
+        true,
         Method::Both,
     ),
     route(
@@ -59,6 +62,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_PARENT_1_3,
         "/v1/{parent=shops/*}/items",
+        true,
         Method::Create,
     ),
     route(
@@ -67,6 +71,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_PARENT_1_3,
         "/v1/{parent=shops/*}/fetch",
+        false,
         Method::Fetch,
     ),
     route(
@@ -75,6 +80,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/star",
+        true,
         Method::Star,
     ),
 ];

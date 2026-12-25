@@ -94,6 +94,8 @@ type routeData struct {
 	Verb string
 	// Template is the original template text, for diagnostics.
 	Template string
+	// Body is whether the binding declares a request body (README 6.4.6).
+	Body bool
 	// Handler is the method constant this route dispatches to.
 	Handler string
 }

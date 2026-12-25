@@ -16,6 +16,7 @@ var Routes = []route.Route{
 		Verb:     {{ printf "%q" .Verb }},
 		Captures: {{ .CaptureIdent }},
 		Template: {{ printf "%q" .Template }},
+		Body:     {{ .Body }},
 		Handler:  {{ .Handler }},
 	},
 {{- end }}

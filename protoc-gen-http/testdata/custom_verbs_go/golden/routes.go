@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "cancel",
 		Captures: captureName1To3,
 		Template: "/v1/{name=ops/*}:cancel",
+		Body:     true,
 		Handler:  MethodCancelOp,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "export",
 		Captures: captureName1To3,
 		Template: "/v1/{name=ops/*}:export",
+		Body:     false,
 		Handler:  MethodExportOp,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "probe",
 		Captures: captureName1To3,
 		Template: "/v1/{name=ops/*}:probe",
+		Body:     false,
 		Handler:  MethodProbe,
 	},
 	{
@@ -50,6 +53,7 @@ var Routes = []route.Route{
 		Verb:     "wait",
 		Captures: noCaptures,
 		Template: "/v1/ops:wait",
+		Body:     false,
 		Handler:  MethodWait,
 	},
 	{
@@ -58,6 +62,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/ping",
+		Body:     false,
 		Handler:  MethodPing,
 	},
 }

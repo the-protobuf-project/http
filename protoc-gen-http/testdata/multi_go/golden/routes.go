@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=as/*}",
+		Body:     false,
 		Handler:  MethodGetA,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=bs/*}",
+		Body:     false,
 		Handler:  MethodGetB,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "reset",
 		Captures: noCaptures,
 		Template: "/v1/admin:reset",
+		Body:     true,
 		Handler:  MethodReset,
 	},
 	{
@@ -50,6 +53,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/as",
+		Body:     false,
 		Handler:  MethodListAs,
 	},
 }

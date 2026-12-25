@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=ms/*}",
+		Body:     false,
 		Handler:  MethodGetM,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/ms",
+		Body:     true,
 		Handler:  MethodMakeM,
 	},
 }

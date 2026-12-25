@@ -35,6 +35,7 @@ const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: Method,
 ) -> Route {
     Route {
@@ -43,6 +44,7 @@ const fn route(
         verb,
         captures,
         template,
+        body,
         handler: handler as usize,
     }
 }
@@ -55,6 +57,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_3,
         "/v1/{name=books/*}/title",
+        false,
         Method::GetBookTitle,
     ),
     route(
@@ -63,6 +66,7 @@ pub static ROUTES: &[Route] = &[
         "delete",
         CAP_NAME_1_3,
         "/v1/{name=books/*}:delete",
+        false,
         Method::DeleteBook,
     ),
     route(
@@ -71,6 +75,7 @@ pub static ROUTES: &[Route] = &[
         "undelete",
         CAP_NAME_1_3,
         "/v1/{name=books/*}:undelete",
+        true,
         Method::UndeleteBook,
     ),
     route(
@@ -79,6 +84,7 @@ pub static ROUTES: &[Route] = &[
         "update",
         CAP_NAME_1_3,
         "/v1/{name=books/*}:update",
+        true,
         Method::UpdateBook,
     ),
     route(
@@ -87,6 +93,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_3,
         "/v1/{name=books/*}",
+        true,
         Method::GetBook,
     ),
     route(
@@ -95,6 +102,7 @@ pub static ROUTES: &[Route] = &[
         "batchCreate",
         NONE,
         "/v1/books:batchCreate",
+        true,
         Method::BatchCreateBooks,
     ),
     route(
@@ -103,6 +111,7 @@ pub static ROUTES: &[Route] = &[
         "batchGet",
         NONE,
         "/v1/books:batchGet",
+        true,
         Method::BatchGetBooks,
     ),
     route(
@@ -111,6 +120,7 @@ pub static ROUTES: &[Route] = &[
         "create",
         NONE,
         "/v1/books:create",
+        false,
         Method::CreateBook,
     ),
     route(
@@ -119,6 +129,7 @@ pub static ROUTES: &[Route] = &[
         "count",
         NONE,
         "/v1/books:count",
+        false,
         Method::GetBookCount,
     ),
     route(
@@ -127,6 +138,7 @@ pub static ROUTES: &[Route] = &[
         "search",
         NONE,
         "/v1/books:search",
+        false,
         Method::SearchBooks,
     ),
     route(
@@ -135,6 +147,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/creator",
+        true,
         Method::Creator,
     ),
     route(
@@ -143,6 +156,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/deleted",
+        false,
         Method::Deleted,
     ),
     route(
@@ -151,6 +165,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/getaway",
+        false,
         Method::Getaway,
     ),
     route(
@@ -159,6 +174,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/books",
+        false,
         Method::ListBooks,
     ),
     route(
@@ -167,6 +183,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/booksok",
+        false,
         Method::ListBooksOk,
     ),
     route(
@@ -175,6 +192,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/listen",
+        false,
         Method::Listen,
     ),
 ];

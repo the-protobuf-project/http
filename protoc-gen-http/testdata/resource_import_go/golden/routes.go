@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To5,
 		Template: "/v1/{name=tenants/*/gadgets/*}",
+		Body:     false,
 		Handler:  MethodGetGadget,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=tenants/*}",
+		Body:     false,
 		Handler:  MethodGetTenant,
 	},
 }

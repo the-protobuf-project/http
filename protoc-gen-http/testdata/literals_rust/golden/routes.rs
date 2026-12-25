@@ -37,6 +37,7 @@ const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: Method,
 ) -> Route {
     Route {
@@ -45,6 +46,7 @@ const fn route(
         verb,
         captures,
         template,
+        body,
         handler: handler as usize,
     }
 }
@@ -57,6 +59,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_3,
         "/v1/{name=book-shelves/*}",
+        false,
         Method::CaptureHyphen,
     ),
     route(
@@ -65,6 +68,7 @@ pub static ROUTES: &[Route] = &[
         "batch-get",
         NONE,
         "/v1/books:batch-get",
+        false,
         Method::VerbHyphen,
     ),
     route(
@@ -73,6 +77,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/body-json",
+        false,
         Method::BodyJson,
     ),
     route(
@@ -81,6 +86,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/2fa",
+        false,
         Method::Digit,
     ),
     route(
@@ -89,6 +95,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/a.b",
+        false,
         Method::Dot,
     ),
     route(
@@ -97,6 +104,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/fn",
+        false,
         Method::KwFn,
     ),
     route(
@@ -105,6 +113,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/type",
+        false,
         Method::KwType,
     ),
     route(
@@ -113,6 +122,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/snake_case",
+        false,
         Method::Snake,
     ),
     route(
@@ -121,6 +131,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/a~b",
+        false,
         Method::Tilde,
     ),
     route(
@@ -129,6 +140,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/UPPER",
+        false,
         Method::Upper,
     ),
 ];

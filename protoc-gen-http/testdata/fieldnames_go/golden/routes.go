@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureShelfName1To3,
 		Template: "/v1/{shelf_name=shelves/*}/pattern",
+		Body:     false,
 		Handler:  MethodPathPattern,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureOtherID2To3,
 		Template: "/v1/json/{other_id}",
+		Body:     false,
 		Handler:  MethodPathJson,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureBookShelfDisplayName2To3,
 		Template: "/v1/nested/{book_shelf.display_name}",
+		Body:     false,
 		Handler:  MethodPathNested,
 	},
 	{
@@ -50,6 +53,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureSideShelfShelfLabel2To3,
 		Template: "/v1/nestedjson/{side_shelf.shelf_label}",
+		Body:     false,
 		Handler:  MethodPathNestedJson,
 	},
 	{
@@ -58,6 +62,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureShelfID2To3,
 		Template: "/v1/plain/{shelf_id}",
+		Body:     false,
 		Handler:  MethodPathPlain,
 	},
 	{
@@ -66,6 +71,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/bodyjson",
+		Body:     true,
 		Handler:  MethodBodyJson,
 	},
 	{
@@ -74,6 +80,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/bodysnake",
+		Body:     true,
 		Handler:  MethodBodySnake,
 	},
 	{
@@ -82,6 +89,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/responsejson",
+		Body:     false,
 		Handler:  MethodResponseJson,
 	},
 	{
@@ -90,6 +98,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/responsesnake",
+		Body:     false,
 		Handler:  MethodResponseSnake,
 	},
 }

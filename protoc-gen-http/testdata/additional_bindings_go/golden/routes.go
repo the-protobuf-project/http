@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To5,
 		Template: "/v1/{name=shelves/*/things/*}",
+		Body:     false,
 		Handler:  MethodGetThing,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=things/*}",
+		Body:     false,
 		Handler:  MethodGetThing,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureKey2To3,
 		Template: "/v1/lookup/{key}",
+		Body:     false,
 		Handler:  MethodLookup,
 	},
 	{
@@ -50,6 +53,7 @@ var Routes = []route.Route{
 		Verb:     "lookup",
 		Captures: noCaptures,
 		Template: "/v1/things:lookup",
+		Body:     true,
 		Handler:  MethodGetThing,
 	},
 	{
@@ -58,6 +62,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/lookup",
+		Body:     true,
 		Handler:  MethodLookup,
 	},
 }

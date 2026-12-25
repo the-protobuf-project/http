@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "count",
 		Captures: captureParent1To3,
 		Template: "/v1/{parent=shelves/*}/books:count",
+		Body:     false,
 		Handler:  MethodCountBooks,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "upload",
 		Captures: captureParent1To3,
 		Template: "/v1/{parent=shelves/*}/books:upload",
+		Body:     true,
 		Handler:  MethodUploadBooks,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureParent1To3,
 		Template: "/v1/{parent=shelves/*}/books",
+		Body:     true,
 		Handler:  MethodUploadBooks,
 	},
 }

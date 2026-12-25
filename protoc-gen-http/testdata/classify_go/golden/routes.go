@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=books/*}/title",
+		Body:     false,
 		Handler:  MethodGetBookTitle,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "delete",
 		Captures: captureName1To3,
 		Template: "/v1/{name=books/*}:delete",
+		Body:     false,
 		Handler:  MethodDeleteBook,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "undelete",
 		Captures: captureName1To3,
 		Template: "/v1/{name=books/*}:undelete",
+		Body:     true,
 		Handler:  MethodUndeleteBook,
 	},
 	{
@@ -50,6 +53,7 @@ var Routes = []route.Route{
 		Verb:     "update",
 		Captures: captureName1To3,
 		Template: "/v1/{name=books/*}:update",
+		Body:     true,
 		Handler:  MethodUpdateBook,
 	},
 	{
@@ -58,6 +62,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=books/*}",
+		Body:     true,
 		Handler:  MethodGetBook,
 	},
 	{
@@ -66,6 +71,7 @@ var Routes = []route.Route{
 		Verb:     "batchCreate",
 		Captures: noCaptures,
 		Template: "/v1/books:batchCreate",
+		Body:     true,
 		Handler:  MethodBatchCreateBooks,
 	},
 	{
@@ -74,6 +80,7 @@ var Routes = []route.Route{
 		Verb:     "batchGet",
 		Captures: noCaptures,
 		Template: "/v1/books:batchGet",
+		Body:     true,
 		Handler:  MethodBatchGetBooks,
 	},
 	{
@@ -82,6 +89,7 @@ var Routes = []route.Route{
 		Verb:     "create",
 		Captures: noCaptures,
 		Template: "/v1/books:create",
+		Body:     false,
 		Handler:  MethodCreateBook,
 	},
 	{
@@ -90,6 +98,7 @@ var Routes = []route.Route{
 		Verb:     "count",
 		Captures: noCaptures,
 		Template: "/v1/books:count",
+		Body:     false,
 		Handler:  MethodGetBookCount,
 	},
 	{
@@ -98,6 +107,7 @@ var Routes = []route.Route{
 		Verb:     "search",
 		Captures: noCaptures,
 		Template: "/v1/books:search",
+		Body:     false,
 		Handler:  MethodSearchBooks,
 	},
 	{
@@ -106,6 +116,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/creator",
+		Body:     true,
 		Handler:  MethodCreator,
 	},
 	{
@@ -114,6 +125,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/deleted",
+		Body:     false,
 		Handler:  MethodDeleted,
 	},
 	{
@@ -122,6 +134,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/getaway",
+		Body:     false,
 		Handler:  MethodGetaway,
 	},
 	{
@@ -130,6 +143,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/books",
+		Body:     false,
 		Handler:  MethodListBooks,
 	},
 	{
@@ -138,6 +152,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/booksok",
+		Body:     false,
 		Handler:  MethodListBooksOk,
 	},
 	{
@@ -146,6 +161,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/listen",
+		Body:     false,
 		Handler:  MethodListen,
 	},
 }

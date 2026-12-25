@@ -30,6 +30,7 @@ const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: Method,
 ) -> Route {
     Route {
@@ -38,6 +39,7 @@ const fn route(
         verb,
         captures,
         template,
+        body,
         handler: handler as usize,
     }
 }
@@ -50,6 +52,7 @@ pub static ROUTES: &[Route] = &[
         "cancel",
         CAP_NAME_1_3,
         "/v1/{name=ops/*}:cancel",
+        true,
         Method::CancelOp,
     ),
     route(
@@ -58,6 +61,7 @@ pub static ROUTES: &[Route] = &[
         "export",
         CAP_NAME_1_3,
         "/v1/{name=ops/*}:export",
+        false,
         Method::ExportOp,
     ),
     route(
@@ -66,6 +70,7 @@ pub static ROUTES: &[Route] = &[
         "probe",
         CAP_NAME_1_3,
         "/v1/{name=ops/*}:probe",
+        false,
         Method::Probe,
     ),
     route(
@@ -74,6 +79,7 @@ pub static ROUTES: &[Route] = &[
         "wait",
         NONE,
         "/v1/ops:wait",
+        false,
         Method::Wait,
     ),
     route(
@@ -82,6 +88,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/ping",
+        false,
         Method::Ping,
     ),
 ];

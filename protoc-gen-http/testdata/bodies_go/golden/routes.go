@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureParent1To3,
 		Template: "/v1/{parent=shops/*}/both",
+		Body:     true,
 		Handler:  MethodBoth,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureParent1To3,
 		Template: "/v1/{parent=shops/*}/items",
+		Body:     true,
 		Handler:  MethodCreate,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureParent1To3,
 		Template: "/v1/{parent=shops/*}/fetch",
+		Body:     false,
 		Handler:  MethodFetch,
 	},
 	{
@@ -50,6 +53,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/star",
+		Body:     true,
 		Handler:  MethodStar,
 	},
 }

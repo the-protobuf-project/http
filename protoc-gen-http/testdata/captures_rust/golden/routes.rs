@@ -36,6 +36,7 @@ const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: Method,
 ) -> Route {
     Route {
@@ -44,6 +45,7 @@ const fn route(
         verb,
         captures,
         template,
+        body,
         handler: handler as usize,
     }
 }
@@ -56,6 +58,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_5,
         "/v1/{name=orgs/*/docs/*}",
+        false,
         Method::Multi,
     ),
     route(
@@ -64,6 +67,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_ITEM_ID_ITEM_SLUG_2_3,
         "/v1/items/{item.id}/slugs/{item.slug}",
+        false,
         Method::Nested,
     ),
     route(
@@ -72,6 +76,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_PARENT_ID_1_3,
         "/v1/{parent=teams/*}/docs/{id}",
+        false,
         Method::Two,
     ),
     route(
@@ -80,6 +85,7 @@ pub static ROUTES: &[Route] = &[
         "download",
         CAP_FILE_1_END,
         "/v1/{file=files/**}:download",
+        false,
         Method::Files,
     ),
     route(
@@ -88,6 +94,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_PATH_2_END,
         "/v1/blobs/{path=**}",
+        false,
         Method::Wild,
     ),
 ];

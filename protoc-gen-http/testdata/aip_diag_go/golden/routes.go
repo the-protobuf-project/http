@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=shelves/*}",
+		Body:     false,
 		Handler:  MethodGetShelf,
 	},
 }

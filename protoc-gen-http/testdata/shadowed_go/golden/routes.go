@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/stars/lit",
+		Body:     false,
 		Handler:  MethodLit,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/things/special",
+		Body:     false,
 		Handler:  MethodSpecific,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName2To3,
 		Template: "/v1/things/{name}",
+		Body:     true,
 		Handler:  MethodDup,
 	},
 	{
@@ -50,6 +53,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName2To3,
 		Template: "/v1/stars/{name=*}",
+		Body:     false,
 		Handler:  MethodStar,
 	},
 	{
@@ -58,6 +62,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName2To3,
 		Template: "/v1/things/{name}",
+		Body:     false,
 		Handler:  MethodWild,
 	},
 	{
@@ -66,6 +71,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1ToEnd,
 		Template: "/v1/{name=**}",
+		Body:     false,
 		Handler:  MethodCatch,
 	},
 }

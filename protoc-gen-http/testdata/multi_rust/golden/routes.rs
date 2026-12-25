@@ -31,6 +31,7 @@ const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: Method,
 ) -> Route {
     Route {
@@ -39,6 +40,7 @@ const fn route(
         verb,
         captures,
         template,
+        body,
         handler: handler as usize,
     }
 }
@@ -51,6 +53,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_3,
         "/v1/{name=as/*}",
+        false,
         Method::GetA,
     ),
     route(
@@ -59,6 +62,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_3,
         "/v1/{name=bs/*}",
+        false,
         Method::GetB,
     ),
     route(
@@ -67,6 +71,7 @@ pub static ROUTES: &[Route] = &[
         "reset",
         NONE,
         "/v1/admin:reset",
+        true,
         Method::Reset,
     ),
     route(
@@ -75,6 +80,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/as",
+        false,
         Method::ListAs,
     ),
 ];

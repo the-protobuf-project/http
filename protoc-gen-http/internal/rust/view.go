@@ -87,6 +87,7 @@ func newFile(m *model.Model) (*fileData, error) {
 			CaptureIdent: captureName,
 			Verb:         entry.Binding.Verb,
 			Template:     entry.Binding.Route.Template.Raw,
+			Body:         entry.Binding.Body != nil,
 			Variant:      data.Methods[variant].Variant,
 		})
 	}

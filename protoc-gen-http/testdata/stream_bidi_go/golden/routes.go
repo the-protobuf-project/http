@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureRoom1To3,
 		Template: "/v1/{room=rooms/*}/live",
+		Body:     true,
 		Handler:  MethodTalk,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "talk",
 		Captures: captureRoom1To3,
 		Template: "/v1/{room=rooms/*}:talk",
+		Body:     true,
 		Handler:  MethodTalk,
 	},
 }

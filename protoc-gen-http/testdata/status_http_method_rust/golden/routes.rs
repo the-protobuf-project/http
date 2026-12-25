@@ -32,6 +32,7 @@ const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: Method,
 ) -> Route {
     Route {
@@ -40,6 +41,7 @@ const fn route(
         verb,
         captures,
         template,
+        body,
         handler: handler as usize,
     }
 }
@@ -52,6 +54,7 @@ pub static ROUTES: &[Route] = &[
         "upload",
         CAP_PARENT_1_3,
         "/v1/{parent=shops/*}/orders:upload",
+        true,
         Method::Upload,
     ),
     route(
@@ -60,6 +63,7 @@ pub static ROUTES: &[Route] = &[
         "cancel",
         CAP_NAME_1_3,
         "/v1/{name=orders/*}:cancel",
+        true,
         Method::CancelOrder,
     ),
     route(
@@ -68,6 +72,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_3,
         "/v1/{name=orders/*}",
+        false,
         Method::GetOrder,
     ),
     route(
@@ -76,6 +81,7 @@ pub static ROUTES: &[Route] = &[
         "watch",
         NONE,
         "/v1/orders:watch",
+        false,
         Method::WatchOrders,
     ),
     route(
@@ -84,6 +90,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/chat",
+        true,
         Method::Chat,
     ),
     route(
@@ -92,6 +99,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/orders",
+        true,
         Method::CreateOrder,
     ),
 ];

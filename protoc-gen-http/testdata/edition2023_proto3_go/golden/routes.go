@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "find",
 		Captures: captureName1To3,
 		Template: "/v1/{name=things/*}:find",
+		Body:     false,
 		Handler:  MethodFind,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/query",
+		Body:     false,
 		Handler:  MethodQuery,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/submit",
+		Body:     true,
 		Handler:  MethodSubmit,
 	},
 }

@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "watch",
 		Captures: captureName1To3,
 		Template: "/v1/{name=things/*}:watch",
+		Body:     false,
 		Handler:  MethodWatch,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=things/*}",
+		Body:     false,
 		Handler:  MethodOnce,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/tail",
+		Body:     true,
 		Handler:  MethodTail,
 	},
 }

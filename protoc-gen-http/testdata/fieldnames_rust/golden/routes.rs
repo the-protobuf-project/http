@@ -40,6 +40,7 @@ const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: Method,
 ) -> Route {
     Route {
@@ -48,6 +49,7 @@ const fn route(
         verb,
         captures,
         template,
+        body,
         handler: handler as usize,
     }
 }
@@ -60,6 +62,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_SHELF_NAME_1_3,
         "/v1/{shelf_name=shelves/*}/pattern",
+        false,
         Method::PathPattern,
     ),
     route(
@@ -68,6 +71,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_OTHER_ID_2_3,
         "/v1/json/{other_id}",
+        false,
         Method::PathJson,
     ),
     route(
@@ -76,6 +80,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_BOOK_SHELF_DISPLAY_NAME_2_3,
         "/v1/nested/{book_shelf.display_name}",
+        false,
         Method::PathNested,
     ),
     route(
@@ -84,6 +89,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_SIDE_SHELF_SHELF_LABEL_2_3,
         "/v1/nestedjson/{side_shelf.shelf_label}",
+        false,
         Method::PathNestedJson,
     ),
     route(
@@ -92,6 +98,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_SHELF_ID_2_3,
         "/v1/plain/{shelf_id}",
+        false,
         Method::PathPlain,
     ),
     route(
@@ -100,6 +107,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/bodyjson",
+        true,
         Method::BodyJson,
     ),
     route(
@@ -108,6 +116,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/bodysnake",
+        true,
         Method::BodySnake,
     ),
     route(
@@ -116,6 +125,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/responsejson",
+        false,
         Method::ResponseJson,
     ),
     route(
@@ -124,6 +134,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/responsesnake",
+        false,
         Method::ResponseSnake,
     ),
 ];

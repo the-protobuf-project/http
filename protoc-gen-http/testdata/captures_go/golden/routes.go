@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To5,
 		Template: "/v1/{name=orgs/*/docs/*}",
+		Body:     false,
 		Handler:  MethodMulti,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureItemIDItemSlug2To3,
 		Template: "/v1/items/{item.id}/slugs/{item.slug}",
+		Body:     false,
 		Handler:  MethodNested,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureParentID1To3,
 		Template: "/v1/{parent=teams/*}/docs/{id}",
+		Body:     false,
 		Handler:  MethodTwo,
 	},
 	{
@@ -50,6 +53,7 @@ var Routes = []route.Route{
 		Verb:     "download",
 		Captures: captureFile1ToEnd,
 		Template: "/v1/{file=files/**}:download",
+		Body:     false,
 		Handler:  MethodFiles,
 	},
 	{
@@ -58,6 +62,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: capturePath2ToEnd,
 		Template: "/v1/blobs/{path=**}",
+		Body:     false,
 		Handler:  MethodWild,
 	},
 }

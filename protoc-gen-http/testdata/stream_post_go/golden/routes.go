@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "tail",
 		Captures: captureName1To3,
 		Template: "/v1/{name=feeds/*}:tail",
+		Body:     true,
 		Handler:  MethodTail,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/tail",
+		Body:     true,
 		Handler:  MethodTail,
 	},
 }

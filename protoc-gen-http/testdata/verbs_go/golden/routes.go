@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=a/*}",
+		Body:     false,
 		Handler:  MethodA,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=b/*}",
+		Body:     true,
 		Handler:  MethodB,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=d/*}",
+		Body:     false,
 		Handler:  MethodD,
 	},
 	{
@@ -50,6 +53,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=e/*}",
+		Body:     true,
 		Handler:  MethodE,
 	},
 	{
@@ -58,6 +62,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=h/*}",
+		Body:     true,
 		Handler:  MethodH,
 	},
 	{
@@ -66,6 +71,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/c",
+		Body:     true,
 		Handler:  MethodC,
 	},
 	{
@@ -74,6 +80,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/f",
+		Body:     false,
 		Handler:  MethodF,
 	},
 	{
@@ -82,6 +89,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/g",
+		Body:     false,
 		Handler:  MethodG,
 	},
 }

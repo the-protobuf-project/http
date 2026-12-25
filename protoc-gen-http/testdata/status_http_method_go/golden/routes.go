@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "upload",
 		Captures: captureParent1To3,
 		Template: "/v1/{parent=shops/*}/orders:upload",
+		Body:     true,
 		Handler:  MethodUpload,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "cancel",
 		Captures: captureName1To3,
 		Template: "/v1/{name=orders/*}:cancel",
+		Body:     true,
 		Handler:  MethodCancelOrder,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=orders/*}",
+		Body:     false,
 		Handler:  MethodGetOrder,
 	},
 	{
@@ -50,6 +53,7 @@ var Routes = []route.Route{
 		Verb:     "watch",
 		Captures: noCaptures,
 		Template: "/v1/orders:watch",
+		Body:     false,
 		Handler:  MethodWatchOrders,
 	},
 	{
@@ -58,6 +62,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/chat",
+		Body:     true,
 		Handler:  MethodChat,
 	},
 	{
@@ -66,6 +71,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/orders",
+		Body:     true,
 		Handler:  MethodCreateOrder,
 	},
 }

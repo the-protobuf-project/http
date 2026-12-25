@@ -33,6 +33,7 @@ const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: Method,
 ) -> Route {
     Route {
@@ -41,6 +42,7 @@ const fn route(
         verb,
         captures,
         template,
+        body,
         handler: handler as usize,
     }
 }
@@ -53,6 +55,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/stars/lit",
+        false,
         Method::Lit,
     ),
     route(
@@ -61,6 +64,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/things/special",
+        false,
         Method::Specific,
     ),
     route(
@@ -69,6 +73,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_2_3,
         "/v1/things/{name}",
+        true,
         Method::Dup,
     ),
     route(
@@ -77,6 +82,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_2_3,
         "/v1/stars/{name=*}",
+        false,
         Method::Star,
     ),
     route(
@@ -85,6 +91,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_2_3,
         "/v1/things/{name}",
+        false,
         Method::Wild,
     ),
     route(
@@ -93,6 +100,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_END,
         "/v1/{name=**}",
+        false,
         Method::Catch,
     ),
 ];
