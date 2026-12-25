@@ -35,6 +35,9 @@ use transcode::middleware::builtin::{
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     // rustls needs a process-wide crypto provider before any config is built.
+    // ring is deprecated for want of post-quantum key exchange, which an example
+    // can do without; the alternative, aws-lc, needs a C toolchain to build.
+    #[allow(deprecated)]
     rustls::crypto::ring::default_provider()
         .install_default()
         .map_err(|_| "failed to install the rustls crypto provider")?;
