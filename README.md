@@ -1266,6 +1266,107 @@ is not from a browser and is not refused for it.
 | 6.4.10 Ping interval, idle timeout, write timeout, backpressure | U |
 | 6.4.11 bearer subprotocol, Origin | C |
 
+### 6.5 WebSocket channels
+
+*Proposed: neither the runtimes nor the generator implement this yet.*
+
+A socket of 6.4 carries one call. A page that watches ten things then needs ten
+sockets, ten handshakes and ten sign-ins. A channel connection is one WebSocket
+that carries many calls at once. Each call is a **channel**: it has its own
+request, middleware, deadline, flow control and status, and it ends without
+ending the others.
+
+**6.5.1 Endpoint.** Off unless `http.yaml` names a path:
+
+```yaml
+websocket:
+  channels: /v1/channels
+```
+
+The path is literal. The generator MUST fail the build when a binding matches it,
+and writes it into the generated `websocket` file, so the runtimes never read the
+YAML (5.5). The upgrade follows 6.4.3 steps 2 to 4 (handshake, Origin,
+subprotocol). The subprotocol is `transcode.v1.channels.json`; it MUST be
+offered, and the bearer subprotocol of 6.4.11 MAY be offered with it. A plain
+HTTP request to the path is refused as in 6.4.2. A binary message is a protocol
+error: a proto form is left for when that codec is generated.
+
+**6.5.2 Frames.** Every text message is a JSON object with `channel`, an integer,
+and exactly one other key.
+
+| Key | Direction | Meaning |
+| --- | --- | --- |
+| `open` | client | start a call |
+| `message` | both | one request or response message, as in 6.4.5 |
+| `end` | client | no more requests |
+| `cancel` | client | give the call up |
+| `credit` | both | the other side may send this many more messages |
+| `status` | server | the last frame of the channel, with `error` and `trailers` beside it as in 6.4.5 |
+
+```json
+{"channel": 1, "open": {"path": "/v1/artists/miles/tracks:watch", "credit": 32,
+                        "metadata": {"grpc-timeout": "30S"}}}
+{"channel": 1, "message": {"track": {"title": "So What"}}}
+{"channel": 1, "status": {"code": 0, "name": "OK"}}
+```
+
+The client chooses channel numbers from 1 to 2147483647, each larger than the
+last, and never reuses one. A frame for a channel that has ended is ignored: the
+client may have sent it before it saw `status`. A frame for a channel that was
+never opened, or an `open` whose number is not larger, is a protocol error.
+
+**6.5.3 Opening.** `path` is the path and query of the URL that 6.4 would use. It
+is routed by 6.4.2, bound by 6.4.6 and checked in the order of 6.4.3 from step 5,
+so a method behaves the same on a channel and on a socket of its own, and a
+handler cannot tell them apart. Unary methods are refused, as they are there. A
+refusal is a `status` frame, with the HTTP status the call would have had as
+`error.code`; it ends that channel only.
+
+Middleware runs once per channel. It sees the headers of the upgrade request with
+`metadata` laid over them. `metadata` MAY replace `authorization`. It MUST NOT set
+`host`, `origin`, `cookie`, a forwarding header (`forwarded`, `x-forwarded-*`,
+`x-real-ip`), a `sec-*` header or a hop-by-hop header, all of which describe the
+connection: that is `INVALID_ARGUMENT`. The deadline of section 7 starts at
+`open`.
+
+**6.5.4 Flow control.** The channels share one TCP connection, so the gateway
+cannot stop reading for a slow one without stopping all of them. Each side
+therefore sends `message` frames on a channel only while it has credit.
+
+- The client starts with 16. The gateway grants more as the handler takes
+  messages. A message beyond the credit ends the channel with
+  `INVALID_ARGUMENT`, reason `CREDIT_EXCEEDED`.
+- The gateway starts with the `credit` of `open`, 16 by default. At zero the
+  handler's send waits, as it does for a full queue in 6.4.10.
+- Only `message` counts, so a status is never held back.
+- Messages received and not yet taken by handlers are limited to 16 MiB for the
+  connection. The channel whose message would pass it ends with
+  `RESOURCE_EXHAUSTED`, reason `BUFFER_FULL`.
+- The gateway writes waiting channels in turn, one message each. A message is
+  never interleaved with another (RFC 6455 5.4), so a large one delays the rest.
+
+**6.5.5 Ending.** A channel gets exactly one `status`, after which the gateway
+sends nothing on it. `cancel` cancels the call and is answered with `CANCELLED`,
+unless another status was already decided. An undecodable `message` or a frame
+after `end` ends the channel as in 6.4.9.
+
+A channel's status never closes the connection, so the close codes of 6.4.8 are
+not used here. The connection closes with:
+
+| Close | When |
+| --- | --- |
+| `1000` | the client closed, or no channel was open for the idle timeout |
+| `1001` | shutdown, after every channel got `UNAVAILABLE`; or a silent client (6.4.10) |
+| `1002` | a framing error, or a frame that is not an object of 6.5.2 with a valid `channel` |
+| `1003`, `1007`, `1009` | as in 6.4.9 |
+
+When the connection ends, every open call is cancelled. A client MUST treat a
+channel that got no `status` as failed, as 6.4.7 says of a connection.
+
+**6.5.6 Limits.** Those of 6.4.10 apply to the connection. At most 100 channels
+are open at once, a gateway option; one more is refused with
+`RESOURCE_EXHAUSTED`, reason `TOO_MANY_CHANNELS`.
+
 ## 7. Metadata and deadlines
 
 By default `Foo-Bar` becomes `grpcgateway-foo-bar`, `Grpc-Metadata-Foo` becomes
