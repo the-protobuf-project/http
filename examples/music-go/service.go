@@ -79,3 +79,21 @@ func (s *Service) DispatchStream(call *transcode.Call, out *transcode.Stream) er
 	}
 	return apierr.BindingMismatch(call.Route.Template, routes.Domain, call.Method.FullName)
 }
+
+// DispatchDuplex implements [transcode.DuplexDispatcher].
+func (s *Service) DispatchDuplex(call *transcode.Call, conn *transcode.Duplex) error {
+	if call.Handler == routes.MethodImportTracks {
+		return s.importTracks(call, conn)
+	}
+	return apierr.BindingMismatch(call.Route.Template, routes.Domain, call.Method.FullName)
+}
+
+// BindUpgrade implements [transcode.UpgradeBinder]: a bad query parameter is
+// refused before the 101, with its own HTTP status.
+func (s *Service) BindUpgrade(call *transcode.Call) error {
+	if call.Handler == routes.MethodWatchTracks {
+		_, err := watchFailure(call)
+		return err
+	}
+	return call.RejectUnknownQuery()
+}

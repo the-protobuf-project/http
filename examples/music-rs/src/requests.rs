@@ -63,3 +63,36 @@ pub struct WatchTracksResponse {
     /// The track that was added or changed.
     pub track: crate::model::Track,
 }
+
+/// One message of the `ImportTracks` stream.
+///
+/// `parent` is bound by the URL. It is read so that a message that sets it is
+/// refused by name rather than as an unknown field.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ImportTracksRequest {
+    /// The artist, which a message must not name.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub parent: String,
+
+    /// The track to import.
+    #[serde(default)]
+    pub track: Track,
+}
+
+/// Response for `ImportTracks`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportTracksResponse {
+    /// How many tracks were imported, omitted at zero as protojson omits it.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub track_count: i32,
+
+    /// Their combined running time, a protojson `Duration`.
+    pub total_duration: String,
+}
+
+/// Whether an `int32` is at its default.
+fn is_zero(v: &i32) -> bool {
+    *v == 0
+}

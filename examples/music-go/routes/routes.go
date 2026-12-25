@@ -26,6 +26,7 @@ var Routes = []route.Route{
 		Verb:     "withdraw",
 		Captures: captureName1To5,
 		Template: "/v1/{name=artists/*/tracks/*}:withdraw",
+		Body:     true,
 		Handler:  MethodWithdrawTrack,
 	},
 	{
@@ -34,6 +35,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To5,
 		Template: "/v1/{name=artists/*/tracks/*}",
+		Body:     false,
 		Handler:  MethodDeleteTrack,
 	},
 	{
@@ -42,6 +44,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To5,
 		Template: "/v1/{name=artists/*/tracks/*}",
+		Body:     false,
 		Handler:  MethodGetTrack,
 	},
 	{
@@ -50,7 +53,17 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureTrackName1To5,
 		Template: "/v1/{track.name=artists/*/tracks/*}",
+		Body:     true,
 		Handler:  MethodUpdateTrack,
+	},
+	{
+		Method:   "POST",
+		Segments: matchArtistsAnyTracks,
+		Verb:     "import",
+		Captures: captureParent1To3,
+		Template: "/v1/{parent=artists/*}/tracks:import",
+		Body:     true,
+		Handler:  MethodImportTracks,
 	},
 	{
 		Method:   "GET",
@@ -58,6 +71,7 @@ var Routes = []route.Route{
 		Verb:     "watch",
 		Captures: captureParent1To3,
 		Template: "/v1/{parent=artists/*}/tracks:watch",
+		Body:     false,
 		Handler:  MethodWatchTracks,
 	},
 	{
@@ -66,6 +80,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureParent1To3,
 		Template: "/v1/{parent=artists/*}/tracks",
+		Body:     true,
 		Handler:  MethodCreateTrack,
 	},
 	{
@@ -74,6 +89,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureParent1To3,
 		Template: "/v1/{parent=artists/*}/tracks",
+		Body:     false,
 		Handler:  MethodListTracks,
 	},
 	{
@@ -82,6 +98,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=artists/*}",
+		Body:     false,
 		Handler:  MethodDeleteArtist,
 	},
 	{
@@ -90,6 +107,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureName1To3,
 		Template: "/v1/{name=artists/*}",
+		Body:     false,
 		Handler:  MethodGetArtist,
 	},
 	{
@@ -98,6 +116,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: captureArtistName1To3,
 		Template: "/v1/{artist.name=artists/*}",
+		Body:     true,
 		Handler:  MethodUpdateArtist,
 	},
 	{
@@ -106,6 +125,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/artists",
+		Body:     true,
 		Handler:  MethodCreateArtist,
 	},
 	{
@@ -114,6 +134,7 @@ var Routes = []route.Route{
 		Verb:     "",
 		Captures: noCaptures,
 		Template: "/v1/artists",
+		Body:     false,
 		Handler:  MethodListArtists,
 	},
 }

@@ -20,6 +20,11 @@ import (
 // rule that is only tested by unit tests is a rule no transport is held to.
 const FailAfter = "failAfter"
 
+// FailCode is a query parameter that picks the gRPC code of that failure, by
+// number, UNAVAILABLE when absent. It is how the conformance script sees every
+// code as an HTTP status, as a WebSocket close code and in the envelope.
+const FailCode = "failCode"
+
 // watchTracks serves GET /v1/{parent=artists/*}/tracks:watch.
 //
 // The stream's headers are not written when it opens: they go out with the
@@ -30,7 +35,8 @@ func (s *Service) watchTracks(call *transcode.Call, out *transcode.Stream) error
 	if err != nil {
 		return err
 	}
-	if err := call.RejectUnknownQuery(FailAfter); err != nil {
+	failure, err := watchFailure(call)
+	if err != nil {
 		return err
 	}
 
@@ -47,7 +53,7 @@ func (s *Service) watchTracks(call *transcode.Call, out *transcode.Stream) error
 
 	for i, track := range tracks {
 		if fails && i >= failAfter {
-			return call.Errorf(apierr.Unavailable, "The catalog became unavailable mid-stream.")
+			return failure
 		}
 		encoded, err := marshal.Marshal(&musicv1.WatchTracksResponse{Track: track})
 		if err != nil {
@@ -61,7 +67,31 @@ func (s *Service) watchTracks(call *transcode.Call, out *transcode.Stream) error
 	}
 
 	if fails {
-		return call.Errorf(apierr.Unavailable, "The catalog became unavailable mid-stream.")
+		return failure
 	}
 	return nil
+}
+
+// watchFailure checks the query of a watch and returns the failure it asks for,
+// which is used only when [FailAfter] is set.
+func watchFailure(call *transcode.Call) (failure, invalid error) {
+	if err := call.RejectUnknownQuery(FailAfter, FailCode); err != nil {
+		return nil, err
+	}
+	if _, err := queryInt(call, FailAfter); err != nil {
+		return nil, err
+	}
+	number, err := queryInt(call, FailCode)
+	if err != nil {
+		return nil, err
+	}
+	if !call.Query.Has(FailCode) || apierr.Code(number) == apierr.Unavailable {
+		return call.Errorf(apierr.Unavailable, "The catalog became unavailable mid-stream."), nil
+	}
+	if number < 1 || number > 16 {
+		return nil, call.Invalid(apierr.FieldViolation{
+			Field: FailCode, Description: "Expected a gRPC code from 1 to 16.", Reason: "INVALID_VALUE",
+		})
+	}
+	return call.Errorf(apierr.Code(number), "The stream failed, as asked."), nil
 }

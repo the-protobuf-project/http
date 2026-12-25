@@ -27,6 +27,7 @@ const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: Method,
 ) -> Route {
     Route {
@@ -35,6 +36,7 @@ const fn route(
         verb,
         captures,
         template,
+        body,
         handler: handler as usize,
     }
 }
@@ -47,6 +49,7 @@ pub static ROUTES: &[Route] = &[
         "withdraw",
         CAP_NAME_1_5,
         "/v1/{name=artists/*/tracks/*}:withdraw",
+        true,
         Method::WithdrawTrack,
     ),
     route(
@@ -55,6 +58,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_5,
         "/v1/{name=artists/*/tracks/*}",
+        false,
         Method::DeleteTrack,
     ),
     route(
@@ -63,6 +67,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_5,
         "/v1/{name=artists/*/tracks/*}",
+        false,
         Method::GetTrack,
     ),
     route(
@@ -71,7 +76,17 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_TRACK_NAME_1_5,
         "/v1/{track.name=artists/*/tracks/*}",
+        true,
         Method::UpdateTrack,
+    ),
+    route(
+        "POST",
+        M_ARTISTS_ANY_TRACKS,
+        "import",
+        CAP_PARENT_1_3,
+        "/v1/{parent=artists/*}/tracks:import",
+        true,
+        Method::ImportTracks,
     ),
     route(
         "GET",
@@ -79,6 +94,7 @@ pub static ROUTES: &[Route] = &[
         "watch",
         CAP_PARENT_1_3,
         "/v1/{parent=artists/*}/tracks:watch",
+        false,
         Method::WatchTracks,
     ),
     route(
@@ -87,6 +103,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_PARENT_1_3,
         "/v1/{parent=artists/*}/tracks",
+        true,
         Method::CreateTrack,
     ),
     route(
@@ -95,6 +112,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_PARENT_1_3,
         "/v1/{parent=artists/*}/tracks",
+        false,
         Method::ListTracks,
     ),
     route(
@@ -103,6 +121,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_3,
         "/v1/{name=artists/*}",
+        false,
         Method::DeleteArtist,
     ),
     route(
@@ -111,6 +130,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_NAME_1_3,
         "/v1/{name=artists/*}",
+        false,
         Method::GetArtist,
     ),
     route(
@@ -119,6 +139,7 @@ pub static ROUTES: &[Route] = &[
         "",
         CAP_ARTIST_NAME_1_3,
         "/v1/{artist.name=artists/*}",
+        true,
         Method::UpdateArtist,
     ),
     route(
@@ -127,6 +148,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/artists",
+        true,
         Method::CreateArtist,
     ),
     route(
@@ -135,6 +157,7 @@ pub static ROUTES: &[Route] = &[
         "",
         NONE,
         "/v1/artists",
+        false,
         Method::ListArtists,
     ),
 ];

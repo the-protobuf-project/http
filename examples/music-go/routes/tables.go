@@ -57,6 +57,8 @@ const (
 	MethodWithdrawTrack = 10
 	// MethodWatchTracks is `GET /v1/{parent=artists/*}/tracks:watch`.
 	MethodWatchTracks = 11
+	// MethodImportTracks is `POST /v1/{parent=artists/*}/tracks:import with body: "*"`.
+	MethodImportTracks = 12
 )
 
 // Methods is the method table, in handler-index order.
@@ -193,6 +195,17 @@ var Methods = []route.Method{
 		Mutating:     false,
 		ServerStream: true,
 		ClientStream: false,
+		Success:      0,
+		Status:       0,
+	},
+	{
+		Name:         "ImportTracks",
+		FullName:     "music.v1.TrackService.ImportTracks",
+		Service:      "music.v1.TrackService",
+		Pattern:      route.PatternCustom,
+		Mutating:     true,
+		ServerStream: false,
+		ClientStream: true,
 		Success:      0,
 		Status:       0,
 	},

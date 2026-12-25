@@ -35,7 +35,11 @@ pub async fn serve(handler: Handler, addr: SocketAddr) -> std::io::Result<()> {
                 async move { Ok::<_, std::convert::Infallible>(handle(&handler, peer, req).await) }
             });
 
-            if let Err(err) = http1::Builder::new().serve_connection(io, service).await {
+            // With upgrades, or a WebSocket call (README §6.4) is refused.
+            let connection = http1::Builder::new()
+                .serve_connection(io, service)
+                .with_upgrades();
+            if let Err(err) = connection.await {
                 tracing::debug!(%peer, ?err, "connection closed");
             }
         });

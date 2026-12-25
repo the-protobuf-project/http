@@ -15,6 +15,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	reflect "reflect"
 	sync "sync"
@@ -861,11 +862,129 @@ func (x *WatchTracksResponse) GetTrack() *Track {
 	return nil
 }
 
+// Request for ImportTracks.
+//
+// Each message of the stream carries one track. The artist is not repeated in
+// them: it is named once, by the URL.
+type ImportTracksRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The artist to add the tracks to. Bound from the URL for every message, so
+	// a message that sets it is refused.
+	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
+	// One track to import. Its `name` is assigned by the server, as CreateTrack
+	// does when the client sets none, and a `name` the client sets is ignored.
+	Track         *Track `protobuf:"bytes,2,opt,name=track,proto3" json:"track,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImportTracksRequest) Reset() {
+	*x = ImportTracksRequest{}
+	mi := &file_music_v1_music_requests_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImportTracksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImportTracksRequest) ProtoMessage() {}
+
+func (x *ImportTracksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_music_v1_music_requests_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImportTracksRequest.ProtoReflect.Descriptor instead.
+func (*ImportTracksRequest) Descriptor() ([]byte, []int) {
+	return file_music_v1_music_requests_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *ImportTracksRequest) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
+}
+
+func (x *ImportTracksRequest) GetTrack() *Track {
+	if x != nil {
+		return x.Track
+	}
+	return nil
+}
+
+// Response for ImportTracks.
+//
+// Sent once, after the client has finished sending tracks.
+type ImportTracksResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// How many tracks were imported. Zero when the stream carried none.
+	TrackCount int32 `protobuf:"varint,1,opt,name=track_count,json=trackCount,proto3" json:"track_count,omitempty"`
+	// The combined running time of the imported tracks. A track with no duration
+	// adds nothing, so this is zero when the stream carried none.
+	TotalDuration *durationpb.Duration `protobuf:"bytes,2,opt,name=total_duration,json=totalDuration,proto3" json:"total_duration,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ImportTracksResponse) Reset() {
+	*x = ImportTracksResponse{}
+	mi := &file_music_v1_music_requests_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ImportTracksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ImportTracksResponse) ProtoMessage() {}
+
+func (x *ImportTracksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_music_v1_music_requests_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ImportTracksResponse.ProtoReflect.Descriptor instead.
+func (*ImportTracksResponse) Descriptor() ([]byte, []int) {
+	return file_music_v1_music_requests_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ImportTracksResponse) GetTrackCount() int32 {
+	if x != nil {
+		return x.TrackCount
+	}
+	return 0
+}
+
+func (x *ImportTracksResponse) GetTotalDuration() *durationpb.Duration {
+	if x != nil {
+		return x.TotalDuration
+	}
+	return nil
+}
+
 var File_music_v1_music_requests_proto protoreflect.FileDescriptor
 
 const file_music_v1_music_requests_proto_rawDesc = "" +
 	"\n" +
-	"\x1dmusic/v1/music_requests.proto\x12\bmusic.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\x1a\x14music/v1/music.proto\"H\n" +
+	"\x1dmusic/v1/music_requests.proto\x12\bmusic.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/api/field_info.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a google/protobuf/field_mask.proto\x1a\x14music/v1/music.proto\"H\n" +
 	"\x10GetArtistRequest\x124\n" +
 	"\x04name\x18\x01 \x01(\tB \xe0A\x02\xfaA\x1a\n" +
 	"\x18music.example.com/ArtistR\x04name\"w\n" +
@@ -921,7 +1040,14 @@ const file_music_v1_music_requests_proto_rawDesc = "" +
 	"\x12WatchTracksRequest\x127\n" +
 	"\x06parent\x18\x01 \x01(\tB\x1f\xe0A\x02\xfaA\x19\x12\x17music.example.com/TrackR\x06parent\"<\n" +
 	"\x13WatchTracksResponse\x12%\n" +
-	"\x05track\x18\x01 \x01(\v2\x0f.music.v1.TrackR\x05trackB\xb0\x01\n" +
+	"\x05track\x18\x01 \x01(\v2\x0f.music.v1.TrackR\x05track\"z\n" +
+	"\x13ImportTracksRequest\x127\n" +
+	"\x06parent\x18\x01 \x01(\tB\x1f\xe0A\x02\xfaA\x19\x12\x17music.example.com/TrackR\x06parent\x12*\n" +
+	"\x05track\x18\x02 \x01(\v2\x0f.music.v1.TrackB\x03\xe0A\x02R\x05track\"y\n" +
+	"\x14ImportTracksResponse\x12\x1f\n" +
+	"\vtrack_count\x18\x01 \x01(\x05R\n" +
+	"trackCount\x12@\n" +
+	"\x0etotal_duration\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\rtotalDurationB\xb0\x01\n" +
 	"\fcom.music.v1B\x12MusicRequestsProtoP\x01ZKgithub.com/the-protobuf-project/http/examples/music-go/gen/music/v1;musicv1\xa2\x02\x03MXX\xaa\x02\bMusic.V1\xca\x02\bMusic\\V1\xe2\x02\x14Music\\V1\\GPBMetadata\xea\x02\tMusic::V1b\x06proto3"
 
 var (
@@ -936,7 +1062,7 @@ func file_music_v1_music_requests_proto_rawDescGZIP() []byte {
 	return file_music_v1_music_requests_proto_rawDescData
 }
 
-var file_music_v1_music_requests_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_music_v1_music_requests_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_music_v1_music_requests_proto_goTypes = []any{
 	(*GetArtistRequest)(nil),      // 0: music.v1.GetArtistRequest
 	(*ListArtistsRequest)(nil),    // 1: music.v1.ListArtistsRequest
@@ -953,25 +1079,30 @@ var file_music_v1_music_requests_proto_goTypes = []any{
 	(*WithdrawTrackRequest)(nil),  // 12: music.v1.WithdrawTrackRequest
 	(*WatchTracksRequest)(nil),    // 13: music.v1.WatchTracksRequest
 	(*WatchTracksResponse)(nil),   // 14: music.v1.WatchTracksResponse
-	(*Artist)(nil),                // 15: music.v1.Artist
-	(*fieldmaskpb.FieldMask)(nil), // 16: google.protobuf.FieldMask
-	(*Track)(nil),                 // 17: music.v1.Track
+	(*ImportTracksRequest)(nil),   // 15: music.v1.ImportTracksRequest
+	(*ImportTracksResponse)(nil),  // 16: music.v1.ImportTracksResponse
+	(*Artist)(nil),                // 17: music.v1.Artist
+	(*fieldmaskpb.FieldMask)(nil), // 18: google.protobuf.FieldMask
+	(*Track)(nil),                 // 19: music.v1.Track
+	(*durationpb.Duration)(nil),   // 20: google.protobuf.Duration
 }
 var file_music_v1_music_requests_proto_depIdxs = []int32{
-	15, // 0: music.v1.ListArtistsResponse.artists:type_name -> music.v1.Artist
-	15, // 1: music.v1.CreateArtistRequest.artist:type_name -> music.v1.Artist
-	15, // 2: music.v1.UpdateArtistRequest.artist:type_name -> music.v1.Artist
-	16, // 3: music.v1.UpdateArtistRequest.update_mask:type_name -> google.protobuf.FieldMask
-	17, // 4: music.v1.ListTracksResponse.tracks:type_name -> music.v1.Track
-	17, // 5: music.v1.CreateTrackRequest.track:type_name -> music.v1.Track
-	17, // 6: music.v1.UpdateTrackRequest.track:type_name -> music.v1.Track
-	16, // 7: music.v1.UpdateTrackRequest.update_mask:type_name -> google.protobuf.FieldMask
-	17, // 8: music.v1.WatchTracksResponse.track:type_name -> music.v1.Track
-	9,  // [9:9] is the sub-list for method output_type
-	9,  // [9:9] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	17, // 0: music.v1.ListArtistsResponse.artists:type_name -> music.v1.Artist
+	17, // 1: music.v1.CreateArtistRequest.artist:type_name -> music.v1.Artist
+	17, // 2: music.v1.UpdateArtistRequest.artist:type_name -> music.v1.Artist
+	18, // 3: music.v1.UpdateArtistRequest.update_mask:type_name -> google.protobuf.FieldMask
+	19, // 4: music.v1.ListTracksResponse.tracks:type_name -> music.v1.Track
+	19, // 5: music.v1.CreateTrackRequest.track:type_name -> music.v1.Track
+	19, // 6: music.v1.UpdateTrackRequest.track:type_name -> music.v1.Track
+	18, // 7: music.v1.UpdateTrackRequest.update_mask:type_name -> google.protobuf.FieldMask
+	19, // 8: music.v1.WatchTracksResponse.track:type_name -> music.v1.Track
+	19, // 9: music.v1.ImportTracksRequest.track:type_name -> music.v1.Track
+	20, // 10: music.v1.ImportTracksResponse.total_duration:type_name -> google.protobuf.Duration
+	11, // [11:11] is the sub-list for method output_type
+	11, // [11:11] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_music_v1_music_requests_proto_init() }
@@ -986,7 +1117,7 @@ func file_music_v1_music_requests_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_music_v1_music_requests_proto_rawDesc), len(file_music_v1_music_requests_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

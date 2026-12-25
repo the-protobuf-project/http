@@ -77,6 +77,11 @@ func main() {
 	logger.Info("shutting down", "grace", shutdownGrace)
 	timeout, cancel := context.WithTimeout(context.Background(), shutdownGrace)
 	defer cancel()
+	// WebSocket calls first, and separately: net/http no longer owns their
+	// connections, so its Shutdown neither ends them nor waits for them.
+	if err := handler.Shutdown(timeout); err != nil {
+		logger.Error("websocket shutdown failed", "error", err)
+	}
 	if err := server.Shutdown(timeout); err != nil {
 		logger.Error("shutdown failed", "error", err)
 	}

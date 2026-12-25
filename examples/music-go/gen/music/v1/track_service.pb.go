@@ -32,7 +32,7 @@ var File_music_v1_track_service_proto protoreflect.FileDescriptor
 
 const file_music_v1_track_service_proto_rawDesc = "" +
 	"\n" +
-	"\x1cmusic/v1/track_service.proto\x12\bmusic.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x14music/v1/music.proto\x1a\x1dmusic/v1/music_requests.proto2\x9a\a\n" +
+	"\x1cmusic/v1/track_service.proto\x12\bmusic.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x14music/v1/music.proto\x1a\x1dmusic/v1/music_requests.proto2\x9d\b\n" +
 	"\fTrackService\x12d\n" +
 	"\bGetTrack\x12\x19.music.v1.GetTrackRequest\x1a\x0f.music.v1.Track\",\xdaA\x04name\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/{name=artists/*/tracks/*}\x12w\n" +
 	"\n" +
@@ -41,7 +41,8 @@ const file_music_v1_track_service_proto_rawDesc = "" +
 	"\vUpdateTrack\x12\x1c.music.v1.UpdateTrackRequest\x1a\x0f.music.v1.Track\"F\xdaA\x11track,update_mask\x82\xd3\xe4\x93\x02,:\x05track2#/v1/{track.name=artists/*/tracks/*}\x12q\n" +
 	"\vDeleteTrack\x12\x1c.music.v1.DeleteTrackRequest\x1a\x16.google.protobuf.Empty\",\xdaA\x04name\x82\xd3\xe4\x93\x02\x1f*\x1d/v1/{name=artists/*/tracks/*}\x12s\n" +
 	"\rWithdrawTrack\x12\x1e.music.v1.WithdrawTrackRequest\x1a\x0f.music.v1.Track\"1\x82\xd3\xe4\x93\x02+:\x01*\"&/v1/{name=artists/*/tracks/*}:withdraw\x12y\n" +
-	"\vWatchTracks\x12\x1c.music.v1.WatchTracksRequest\x1a\x1d.music.v1.WatchTracksResponse\"+\x82\xd3\xe4\x93\x02%\x12#/v1/{parent=artists/*}/tracks:watch0\x01\x1a<\xcaA\x11music.example.com\xd2A%https://www.googleapis.com/auth/musicB\xaf\x01\n" +
+	"\vWatchTracks\x12\x1c.music.v1.WatchTracksRequest\x1a\x1d.music.v1.WatchTracksResponse\"+\x82\xd3\xe4\x93\x02%\x12#/v1/{parent=artists/*}/tracks:watch0\x01\x12\x80\x01\n" +
+	"\fImportTracks\x12\x1d.music.v1.ImportTracksRequest\x1a\x1e.music.v1.ImportTracksResponse\"/\x82\xd3\xe4\x93\x02):\x01*\"$/v1/{parent=artists/*}/tracks:import(\x01\x1a<\xcaA\x11music.example.com\xd2A%https://www.googleapis.com/auth/musicB\xaf\x01\n" +
 	"\fcom.music.v1B\x11TrackServiceProtoP\x01ZKgithub.com/the-protobuf-project/http/examples/music-go/gen/music/v1;musicv1\xa2\x02\x03MXX\xaa\x02\bMusic.V1\xca\x02\bMusic\\V1\xe2\x02\x14Music\\V1\\GPBMetadata\xea\x02\tMusic::V1b\x06proto3"
 
 var file_music_v1_track_service_proto_goTypes = []any{
@@ -52,10 +53,12 @@ var file_music_v1_track_service_proto_goTypes = []any{
 	(*DeleteTrackRequest)(nil),   // 4: music.v1.DeleteTrackRequest
 	(*WithdrawTrackRequest)(nil), // 5: music.v1.WithdrawTrackRequest
 	(*WatchTracksRequest)(nil),   // 6: music.v1.WatchTracksRequest
-	(*Track)(nil),                // 7: music.v1.Track
-	(*ListTracksResponse)(nil),   // 8: music.v1.ListTracksResponse
-	(*emptypb.Empty)(nil),        // 9: google.protobuf.Empty
-	(*WatchTracksResponse)(nil),  // 10: music.v1.WatchTracksResponse
+	(*ImportTracksRequest)(nil),  // 7: music.v1.ImportTracksRequest
+	(*Track)(nil),                // 8: music.v1.Track
+	(*ListTracksResponse)(nil),   // 9: music.v1.ListTracksResponse
+	(*emptypb.Empty)(nil),        // 10: google.protobuf.Empty
+	(*WatchTracksResponse)(nil),  // 11: music.v1.WatchTracksResponse
+	(*ImportTracksResponse)(nil), // 12: music.v1.ImportTracksResponse
 }
 var file_music_v1_track_service_proto_depIdxs = []int32{
 	0,  // 0: music.v1.TrackService.GetTrack:input_type -> music.v1.GetTrackRequest
@@ -65,15 +68,17 @@ var file_music_v1_track_service_proto_depIdxs = []int32{
 	4,  // 4: music.v1.TrackService.DeleteTrack:input_type -> music.v1.DeleteTrackRequest
 	5,  // 5: music.v1.TrackService.WithdrawTrack:input_type -> music.v1.WithdrawTrackRequest
 	6,  // 6: music.v1.TrackService.WatchTracks:input_type -> music.v1.WatchTracksRequest
-	7,  // 7: music.v1.TrackService.GetTrack:output_type -> music.v1.Track
-	8,  // 8: music.v1.TrackService.ListTracks:output_type -> music.v1.ListTracksResponse
-	7,  // 9: music.v1.TrackService.CreateTrack:output_type -> music.v1.Track
-	7,  // 10: music.v1.TrackService.UpdateTrack:output_type -> music.v1.Track
-	9,  // 11: music.v1.TrackService.DeleteTrack:output_type -> google.protobuf.Empty
-	7,  // 12: music.v1.TrackService.WithdrawTrack:output_type -> music.v1.Track
-	10, // 13: music.v1.TrackService.WatchTracks:output_type -> music.v1.WatchTracksResponse
-	7,  // [7:14] is the sub-list for method output_type
-	0,  // [0:7] is the sub-list for method input_type
+	7,  // 7: music.v1.TrackService.ImportTracks:input_type -> music.v1.ImportTracksRequest
+	8,  // 8: music.v1.TrackService.GetTrack:output_type -> music.v1.Track
+	9,  // 9: music.v1.TrackService.ListTracks:output_type -> music.v1.ListTracksResponse
+	8,  // 10: music.v1.TrackService.CreateTrack:output_type -> music.v1.Track
+	8,  // 11: music.v1.TrackService.UpdateTrack:output_type -> music.v1.Track
+	10, // 12: music.v1.TrackService.DeleteTrack:output_type -> google.protobuf.Empty
+	8,  // 13: music.v1.TrackService.WithdrawTrack:output_type -> music.v1.Track
+	11, // 14: music.v1.TrackService.WatchTracks:output_type -> music.v1.WatchTracksResponse
+	12, // 15: music.v1.TrackService.ImportTracks:output_type -> music.v1.ImportTracksResponse
+	8,  // [8:16] is the sub-list for method output_type
+	0,  // [0:8] is the sub-list for method input_type
 	0,  // [0:0] is the sub-list for extension type_name
 	0,  // [0:0] is the sub-list for extension extendee
 	0,  // [0:0] is the sub-list for field type_name

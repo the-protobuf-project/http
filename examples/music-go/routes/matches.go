@@ -65,7 +65,7 @@ var (
 		{Field: []string{"track", "name"}, JSON: "track.name", Start: 1, End: 5},
 	}
 
-	// captureParent1To3 binds parent in /v1/{parent=artists/*}/tracks:watch.
+	// captureParent1To3 binds parent in /v1/{parent=artists/*}/tracks:import.
 	captureParent1To3 = []route.Capture{
 		{Field: []string{"parent"}, JSON: "parent", Start: 1, End: 3},
 	}

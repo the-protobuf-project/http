@@ -60,6 +60,8 @@ pub enum Method {
     WithdrawTrack = 10,
     /// `GET /v1/{parent=artists/*}/tracks:watch`
     WatchTracks = 11,
+    /// `POST /v1/{parent=artists/*}/tracks:import with body: "*"`
+    ImportTracks = 12,
 }
 
 impl Method {
@@ -71,7 +73,7 @@ impl Method {
     /// table and this enum disagree — a generator bug, not a runtime one.
     #[must_use]
     pub fn from_handler(index: usize) -> Self {
-        const ALL: [Method; 12] = [
+        const ALL: [Method; 13] = [
             Method::GetArtist,
             Method::ListArtists,
             Method::CreateArtist,
@@ -84,6 +86,7 @@ impl Method {
             Method::DeleteTrack,
             Method::WithdrawTrack,
             Method::WatchTracks,
+            Method::ImportTracks,
         ];
         ALL[index]
     }
@@ -104,6 +107,7 @@ impl Method {
             Method::DeleteTrack => "music.v1.TrackService.DeleteTrack",
             Method::WithdrawTrack => "music.v1.TrackService.WithdrawTrack",
             Method::WatchTracks => "music.v1.TrackService.WatchTracks",
+            Method::ImportTracks => "music.v1.TrackService.ImportTracks",
         }
     }
 
@@ -123,6 +127,7 @@ impl Method {
             Method::DeleteTrack => "music.v1.TrackService",
             Method::WithdrawTrack => "music.v1.TrackService",
             Method::WatchTracks => "music.v1.TrackService",
+            Method::ImportTracks => "music.v1.TrackService",
         }
     }
 
@@ -145,6 +150,7 @@ impl Method {
             Method::DeleteTrack => true,
             Method::WithdrawTrack => true,
             Method::WatchTracks => false,
+            Method::ImportTracks => true,
         }
     }
 
@@ -171,6 +177,7 @@ impl Method {
             Method::DeleteTrack => false,
             Method::WithdrawTrack => false,
             Method::WatchTracks => true,
+            Method::ImportTracks => false,
         }
     }
 }
@@ -313,6 +320,17 @@ pub static METHODS: &[MethodInfo] = &[
         success: 0,
         status: 0,
     },
+    MethodInfo {
+        name: "ImportTracks",
+        full_name: "music.v1.TrackService.ImportTracks",
+        service: "music.v1.TrackService",
+        pattern: MethodPattern::Custom,
+        mutating: true,
+        server_stream: false,
+        client_stream: true,
+        success: 0,
+        status: 0,
+    },
 ];
 
 /// The status tables the methods index into (`MethodInfo::status`), by gRPC code
@@ -362,7 +380,7 @@ pub(crate) static CAP_TRACK_NAME_1_5: &[Capture] = &[Capture {
     end: 5,
 }];
 
-/// parent in /v1/{parent=artists/*}/tracks:watch
+/// parent in /v1/{parent=artists/*}/tracks:import
 pub(crate) static CAP_PARENT_1_3: &[Capture] = &[Capture {
     field: &["parent"],
     json: "parent",
