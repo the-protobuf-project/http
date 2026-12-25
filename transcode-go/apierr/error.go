@@ -29,6 +29,11 @@ type Error struct {
 	// Header carries headers the failure sets directly, such as Allow on a 405.
 	// Headers derived from details are added when the error is written.
 	Header http.Header
+
+	// httpSet records that the status was named by a caller through
+	// [Error.WithHTTP], which is what lets a runtime tell a status set in code
+	// from the default of the code (README 5.2, rule 1).
+	httpSet bool
 }
 
 // New builds an error with the canonical HTTP status for code.
@@ -48,7 +53,18 @@ func (e *Error) Error() string { return e.Code.String() + ": " + e.Message }
 // mapping is not the most accurate answer.
 func (e *Error) WithHTTP(status int) *Error {
 	e.HTTP = status
+	e.httpSet = true
 	return e
+}
+
+// NamedHTTP returns the status a caller set on this error, and whether there is
+// one: a status set through [Error.WithHTTP], or an HTTP field assigned a value
+// other than the default of the code. Overrides never replace it (README 5.2).
+func (e *Error) NamedHTTP() (int, bool) {
+	if e.httpSet || e.HTTP != e.Code.HTTPStatus() {
+		return e.HTTP, true
+	}
+	return 0, false
 }
 
 // WithDetail appends one detail.

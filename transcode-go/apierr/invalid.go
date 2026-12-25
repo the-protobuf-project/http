@@ -6,7 +6,6 @@ package apierr
 
 import (
 	"fmt"
-	"net/http"
 )
 
 // InvalidFields reports one or more invalid request fields.
@@ -89,6 +88,5 @@ func ReservedQueryParameter(name, domain, method string) *Error {
 // layers down.
 func BindingMismatch(field, domain, method string) *Error {
 	return New(Internal, fmt.Sprintf("Route did not bind %q.", field)).
-		WithHTTP(http.StatusInternalServerError).
 		WithErrorInfo("BINDING_MISMATCH", domain, map[string]string{"method": method})
 }

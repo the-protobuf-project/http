@@ -63,6 +63,18 @@ func TestPromotedStatusIsWhatTheEnvelopeReports(t *testing.T) {
 	}
 }
 
+func TestNamedHTTPTellsASetStatusFromTheDefault(t *testing.T) {
+	if _, named := apierr.New(apierr.NotFound, "x").NamedHTTP(); named {
+		t.Error("a default status reported as named")
+	}
+	if status, named := apierr.New(apierr.NotFound, "x").WithHTTP(404).NamedHTTP(); !named || status != 404 {
+		t.Errorf("WithHTTP(404) = %d, %v; want named", status, named)
+	}
+	if status, named := apierr.MethodNotAllowed("PUT", nil, "d").NamedHTTP(); !named || status != 405 {
+		t.Errorf("405 = %d, %v; want named", status, named)
+	}
+}
+
 func TestSynthesisedErrorInfoGoesFirst(t *testing.T) {
 	// AIP-193 requires exactly one, and it is the detail a caller reads to
 	// decide what to do — so it leads the array, which has no other ordering.

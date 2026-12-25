@@ -83,10 +83,8 @@ func (s *Stream) flush() {
 func (h *Handler) serveStream(w http.ResponseWriter, call *Call) *apierr.Error {
 	dispatcher, ok := h.dispatch.(StreamDispatcher)
 	if !ok {
-		failure := h.asAPIError(call.Errorf(apierr.Unimplemented,
-			"This method streams its response, which this transcoder was not built to serve."))
-		errorReply(failure).Write(w)
-		return failure
+		return h.reportFailure(w, call.Errorf(apierr.Unimplemented,
+			"This method streams its response, which this transcoder was not built to serve."), call.Handler)
 	}
 
 	writer := stream.NewWriter(call.ResponseCodec.Framing, call.ResponseCodec.ContentType())
@@ -96,7 +94,7 @@ func (h *Handler) serveStream(w http.ResponseWriter, call *Call) *apierr.Error {
 	if err == nil {
 		return h.terminate(w, writer.Finish())
 	}
-	return h.terminate(w, writer.Fail(h.asAPIError(err), h.encodeError))
+	return h.terminate(w, writer.Fail(h.failure(err, &call.Method), h.encodeError))
 }
 
 // terminate acts on how a stream ended, returning the failure if there was one.
@@ -104,7 +102,7 @@ func (h *Handler) terminate(w http.ResponseWriter, termination stream.Terminatio
 	if termination.Outcome == stream.Deferred {
 		// Nothing was written, so the status line is still ours and the failure
 		// is rendered as an ordinary error response with its real status.
-		errorReply(termination.Err).Write(w)
+		h.writeFailure(w, termination.Err)
 		return termination.Err
 	}
 

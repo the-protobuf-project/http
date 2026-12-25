@@ -140,7 +140,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	call, err := h.newCall(r, &resolved)
 	if err != nil {
-		h.renderError(w, err)
+		// A method is chosen, so the gateway's binding and validation failures
+		// follow its status table; one naming its own status keeps it.
+		h.reportFailure(w, err, resolved.Route.Handler)
 		return
 	}
 	h.serve(w, call)
@@ -160,13 +162,11 @@ func (h *Handler) serve(w http.ResponseWriter, call *Call) {
 	defer func() { h.runComplete(cx, selected, outcomeOf(reply, failure)) }()
 
 	if err := h.runRoute(call.cx, selected); err != nil {
-		failure = h.asAPIError(err)
-		errorReply(failure).Write(w)
+		failure = h.reportFailure(w, err, call.Handler)
 		return
 	}
 	if err := runRequest(cx, selected); err != nil {
-		failure = h.asAPIError(err)
-		errorReply(failure).Write(w)
+		failure = h.reportFailure(w, err, call.Handler)
 		return
 	}
 
@@ -185,17 +185,20 @@ func (h *Handler) serve(w http.ResponseWriter, call *Call) {
 func (h *Handler) serveUnary(w http.ResponseWriter, call *Call, cx *middleware.CallCx, selected middleware.Selected) (*Reply, *apierr.Error) {
 	reply, err := h.dispatch.Dispatch(call)
 	if err != nil {
-		failure := h.asAPIError(err)
-		errorReply(failure).Write(w)
-		return nil, failure
+		return nil, h.reportFailure(w, err, call.Handler)
 	}
 
+	// The handler's status when it named one, else the method's. Resolved
+	// before the response phase so a hook sees the status that will be written.
+	reply.Status = h.successStatus(call.Method, reply.Status)
 	if err := runResponse(cx, selected, reply); err != nil {
-		failure := h.asAPIError(err)
-		errorReply(failure).Write(w)
-		return nil, failure
+		return nil, h.reportFailure(w, err, call.Handler)
 	}
 
+	if reply.Header == nil {
+		reply.Header = http.Header{}
+	}
+	h.stampStatus(reply.Header, apierr.OK)
 	reply.Write(w)
 	return reply, nil
 }

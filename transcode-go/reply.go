@@ -15,7 +15,8 @@ import (
 // body is already encoded when the status line is written, so an encoding
 // failure cannot arrive after a 200 has gone out.
 type Reply struct {
-	// Status is the status line.
+	// Status is the status line. 0 means the handler names none, and the
+	// gateway uses the method's success status (README 5.2).
 	Status int
 
 	// Header holds the response headers, including any projected from error
@@ -26,7 +27,9 @@ type Reply struct {
 	Body []byte
 }
 
-// NewReply returns a reply with a status and a body.
+// NewReply returns a reply with a status and a body. A status of 0 names none:
+// the method's success override, or the default, applies. Any other status is
+// the handler's own and wins over the override.
 func NewReply(status int, body []byte) *Reply {
 	return &Reply{Status: status, Header: http.Header{}, Body: body}
 }
@@ -66,7 +69,7 @@ func (r *Reply) Write(w http.ResponseWriter) {
 // The fallback body is a hand-written envelope rather than a bare 500: the only
 // way JSON marshalling fails here is a detail carrying an unmarshallable value,
 // and a caller who receives an empty body learns nothing at all.
-func errorReply(err *apierr.Error) *Reply {
+func errorReply(err *apierr.Error) (*Reply, *apierr.Error) {
 	body, marshalErr := err.JSON()
 	if marshalErr != nil {
 		body = []byte(`{"error":{"code":500,"message":"Internal error.","status":"INTERNAL"}}`)
@@ -75,5 +78,5 @@ func errorReply(err *apierr.Error) *Reply {
 
 	reply := &Reply{Status: err.HTTP, Header: err.Headers(), Body: body}
 	reply.Header.Set("Content-Type", "application/json")
-	return reply
+	return reply, err
 }
