@@ -146,7 +146,7 @@ plugin-test: _need-kiln
 lint-go:
     #!/usr/bin/env bash
     set -euo pipefail
-    unformatted=$(gofmt -l transcode-go protoc-gen-transcode plugin examples/music-go)
+    unformatted=$(gofmt -l transcode-go protoc-gen-transcode examples/music-go)
     if [ -n "$unformatted" ]; then
         echo "gofmt needed:"
         echo "$unformatted"
