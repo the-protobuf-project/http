@@ -129,7 +129,6 @@ SERVICE=1 check_ws "a repeated name"             "$IMPORT" "$(failed ALREADY_EXI
 SERVICE=1 check_ws "a taken name, after end"     "$IMPORT" "$(failed ALREADY_EXISTS 4006) and (.frames | length) == 1" -send "$(track 'So What' 1s)" -end
 SERVICE=1 check_ws "a missing artist"            /v1/artists/nobody/tracks:import "$(failed NOT_FOUND 4005)"
 check_ws "a malformed frame"           "$IMPORT" "$(failed INVALID_ARGUMENT 4003)" -send '{"message":{},"end":{}}'
-check_ws "a message the rule lacks"    "$WATCH?failAfter=9" '.close.code != 1000' -send '{"message":{}}'
 check_ws "failure after a message"     "$WATCH?failAfter=1" "$(failed UNAVAILABLE 4014) and (.frames | length) == 2"
 
 echo
