@@ -142,6 +142,7 @@ verbs_rust mod.rs:199 verbs.v1.Verbs.F | mutating: false, | mutating: true, | ki
    exactly when its rule has a body, and the HTTP method does not say so (a POST rule may have none).
    Go, routes.go, after "Template:" of each route:   Body:     true,   (or false)
    Rust, routes.rs, a parameter "body: bool" of the const fn route, its field in the literal, and its value in each row.
+   Also e2e/golden/rust/routes.rs.golden, in the same way.
    The values were not taken from the plugin: they were derived from kiln --emit=ir-json of each case's protos (the "body"
    of the rule with the same verb and path) and inserted into the goldens; the plugin then reproduced all 65 cases.
    Behaviour: none for a call over plain HTTP.

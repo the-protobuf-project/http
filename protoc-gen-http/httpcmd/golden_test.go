@@ -6,7 +6,9 @@ package httpcmd
 import (
 	"bytes"
 	"os"
+	"path/filepath"
 	"sort"
+	"strings"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -23,6 +25,14 @@ const testdata = "../testdata"
 func run(t *testing.T, req []byte) (*pluginpb.CodeGeneratorResponse, string) {
 	t.Helper()
 	t.Setenv("KILN_PLUGIN_CACHE", "off")
+	// Bazel gives KILN relative to the test's directory, which changes below.
+	if k := os.Getenv("KILN"); strings.Contains(k, "/") {
+		abs, err := filepath.Abs(k)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Setenv("KILN", abs)
+	}
 	// config= is relative to the generator's working directory (README 5.5),
 	// which for kiln, protoc and buf is the plugin's directory.
 	wd, err := os.Getwd()

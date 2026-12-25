@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_library")
+load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 # transcode-go is a Go module of its own (its go.mod); its packages are
 # github.com/the-protobuf-project/http/transcode-go/... under Bazel too.
@@ -19,6 +19,16 @@ go_library(
         "statusheaders.go",
         "stream.go",
         "transcode.go",
+        "websocket.go",
+        "websocket_call.go",
+        "websocket_conn.go",
+        "websocket_duplex.go",
+        "websocket_frames.go",
+        "websocket_handshake.go",
+        "websocket_options.go",
+        "websocket_send.go",
+        "websocket_session.go",
+        "websocket_shutdown.go",
     ],
     importpath = "github.com/the-protobuf-project/http/transcode-go",
     visibility = ["//visibility:public"],
@@ -28,5 +38,28 @@ go_library(
         "//transcode-go/middleware",
         "//transcode-go/route",
         "//transcode-go/stream",
+        "//transcode-go/ws",
+    ],
+)
+
+go_test(
+    name = "transcode-go_test",
+    srcs = [
+        "fixture_test.go",
+        "status_test.go",
+        "statusheaders_test.go",
+        "websocket_call_test.go",
+        "websocket_checks_test.go",
+        "websocket_fixture_test.go",
+        "websocket_h2_test.go",
+        "websocket_handshake_test.go",
+        "websocket_helpers_test.go",
+    ],
+    embed = [":transcode-go"],
+    deps = [
+        "//transcode-go/apierr",
+        "//transcode-go/codec",
+        "//transcode-go/middleware",
+        "//transcode-go/route",
     ],
 )
