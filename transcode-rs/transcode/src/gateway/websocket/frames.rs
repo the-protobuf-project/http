@@ -62,9 +62,17 @@ pub(super) fn parse(text: &str) -> Frame {
 /// The last frame of a call (README 6.4.5), as the JSON text to send.
 ///
 /// `error` is there only when the status is not `OK`, and `trailers` only when
-/// the handler set some.
-pub(super) fn status_frame(status: &CallStatus, trailers: &Metadata) -> String {
+/// the handler set some. On a channel the frame names it first (README 6.5.2);
+/// the keys keep the order they are inserted in.
+pub(super) fn status_frame(
+    channel: Option<u32>,
+    status: &CallStatus,
+    trailers: &Metadata,
+) -> String {
     let mut frame = Map::new();
+    if let Some(channel) = channel {
+        frame.insert("channel".into(), channel.into());
+    }
     frame.insert(
         "status".into(),
         json!({ "code": status.code as i32, "name": status.code.as_str() }),

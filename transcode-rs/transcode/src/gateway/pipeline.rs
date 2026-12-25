@@ -392,6 +392,15 @@ where
         return super::upgrade::serve(inner, parts, started, sink).await;
     }
 
+    // A plain request to the endpoint of channels, whatever its method, is
+    // refused as a method that only a WebSocket serves (README 6.5.1).
+    let channels = inner.table.channels();
+    if !channels.is_empty() && path == channels {
+        let http1 = parts.version <= http::Version::HTTP_11;
+        let err = Error::upgrade_required(http1, domain, "");
+        return inner.reject(sink, err, None).await;
+    }
+
     let matched = match inner.table.resolve(parts.method.as_str(), path) {
         Resolution::Matched(matched) => matched,
         Resolution::NotFound => {

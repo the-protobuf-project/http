@@ -9,6 +9,8 @@
     unreachable_pub
 )]
 
+#[cfg(feature = "websocket")]
+mod channels;
 mod fixtures;
 mod pipeline;
 mod query;

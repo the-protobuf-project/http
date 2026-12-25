@@ -7,19 +7,20 @@
 
 use super::conn::{self, Limits};
 use super::handshake::{self, Handshake, Subprotocol};
+use super::phases;
 use super::session::{self, Kind, Setup};
 use super::{Open, WebSocketOptions};
 use crate::codec::CodecEntry;
-use crate::error::{Code, Error};
+use crate::error::Error;
 use crate::gateway::body::{Event, Sink};
 use crate::gateway::pipeline::Inner;
 use crate::gateway::query::Query;
 use crate::gateway::upgrade::Routed;
 use crate::gateway::{Call, Dispatcher};
-use crate::middleware::{CallCx, Extensions, Metadata, Outcome, RouteCx, parse_grpc_timeout};
+use crate::middleware::{CallCx, Extensions, Metadata, Outcome, RouteCx};
 use bytes::Bytes;
+use http::StatusCode;
 use http::request::Parts;
-use http::{HeaderMap, HeaderValue, StatusCode, header};
 use hyper::upgrade::OnUpgrade;
 use hyper_util::rt::TokioIo;
 use std::collections::HashMap;
@@ -100,7 +101,7 @@ pub(in crate::gateway) async fn serve<D: Dispatcher>(
         started,
         deadline: None,
     };
-    let kind = kind_of(route.body, method);
+    let kind = phases::kind_of(route.body, method);
     {
         let call = Call::new(
             &cx,
@@ -120,9 +121,6 @@ pub(in crate::gateway) async fn serve<D: Dispatcher>(
     }
 
     // 6. Middleware sees the upgrade request once.
-    for annotator in &inner.annotators {
-        annotator.annotate(cx.route.headers, &mut cx.route.metadata);
-    }
     macro_rules! fail {
         ($err:expr) => {{
             let err = inner.fail(sink, $err, &cx, method).await;
@@ -130,52 +128,20 @@ pub(in crate::gateway) async fn serve<D: Dispatcher>(
             return;
         }};
     }
-    if let Err(err) = inner.stack.on_route(&mut cx.route) {
-        fail!(err);
-    }
-    cx.deadline = cx
-        .route
-        .metadata
-        .get("grpc-timeout")
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|value| value.as_text().and_then(parse_grpc_timeout))
-        .min();
-    if let Err(err) = inner.stack.on_request(&mut cx) {
+    if let Err(err) = phases::middleware(inner, &mut cx) {
         fail!(err);
     }
 
     // 7. The dispatcher, and a connection that can be switched.
     if !inner.dispatch.supports_websocket(method) {
-        let what = if method.client_stream {
-            "requests"
-        } else {
-            "response"
-        };
-        let message = format!(
-            "This method streams its {what}, which this transcoder was not built to serve."
-        );
-        let err = Error::new(Code::Unimplemented, message).with_error_info(
-            "UNIMPLEMENTED",
-            domain,
-            [("method".into(), name.into())],
-        );
-        fail!(Box::new(err));
+        fail!(phases::unsupported(domain, method));
     }
     let Some(on_upgrade) = on_upgrade else {
         fail!(Box::new(Error::upgrade_unavailable(domain, name)));
     };
 
     // The `101`; the handler starts after it.
-    let mut head = HeaderMap::new();
-    head.insert(header::UPGRADE, HeaderValue::from_static("websocket"));
-    head.insert(header::CONNECTION, HeaderValue::from_static("Upgrade"));
-    if let Ok(value) = HeaderValue::from_str(&accept) {
-        head.insert("sec-websocket-accept", value);
-    }
-    if let Some(answer) = negotiated.answer {
-        head.insert("sec-websocket-protocol", HeaderValue::from_static(answer));
-    }
+    let head = handshake::switching(&accept, negotiated.answer);
     let CallCx {
         route: RouteCx {
             metadata,
@@ -206,15 +172,6 @@ pub(in crate::gateway) async fn serve<D: Dispatcher>(
     });
     sink.send(Event::Head(StatusCode::SWITCHING_PROTOCOLS, head))
         .await;
-}
-
-fn kind_of(has_body: bool, method: &crate::route::MethodInfo) -> Kind {
-    match (method.client_stream, method.server_stream, has_body) {
-        (true, true, _) => Kind::Bidi,
-        (true, false, _) => Kind::Client,
-        (false, _, true) => Kind::OneMessage,
-        (false, _, false) => Kind::NoMessage,
-    }
 }
 
 /// Everything a call needs once the request that opened it is gone.
@@ -288,8 +245,9 @@ async fn run<D: Dispatcher>(call: Running<D>, on_upgrade: OnUpgrade) {
         route,
         codec,
         kind,
-        shutdown: inner.ws.watch_stop(),
+        shutdown: Some(inner.ws.watch_stop()),
         recv_queue: options.receive_queue,
+        flow: None,
     };
     let report = conn::serve(TokioIo::new(upgraded), limits, |wire| {
         session::run(setup, wire)

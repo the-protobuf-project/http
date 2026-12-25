@@ -6,6 +6,7 @@
 //! (README 6.4.7, 6.4.9). The session never touches the socket, so several
 //! sessions could one day share one connection.
 
+use super::frames::Frame;
 use super::observe::{Activity, Observed};
 use crate::gateway::duplex::Outgoing;
 use bytes::Bytes;
@@ -21,7 +22,7 @@ use tokio::time::{Instant, interval_at, sleep_until, timeout};
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::tungstenite::protocol::{CloseFrame, Role, WebSocketConfig};
-use tokio_tungstenite::tungstenite::{Error as WsError, Message};
+use tokio_tungstenite::tungstenite::{Error as WsError, Message, Utf8Bytes};
 
 /// The limits and timers of a connection (README 6.4.10).
 #[derive(Debug, Clone, Copy)]
@@ -37,8 +38,12 @@ pub(super) struct Limits {
 /// A message from the client.
 #[derive(Debug)]
 pub(super) enum Event {
-    Text(String),
+    /// A text message, shared with the frame it was read from.
+    Text(Utf8Bytes),
     Binary(Bytes),
+    /// A frame the connection layer already read and routed to this call, as
+    /// the demultiplexer of channels does (README 6.5).
+    Frame(Frame),
 }
 
 /// Why the client is no longer there.
@@ -52,6 +57,17 @@ pub(super) enum Why {
     Gone,
     /// A framing error, bad UTF-8 or an oversize message: Close with the code.
     Protocol(u16, &'static str),
+    /// The client gave this call up (`cancel`, README 6.5.5). The connection
+    /// does not end.
+    Cancel,
+    /// The gateway is shutting down.
+    Shutdown,
+    /// The client sent a message it had no credit for (README 6.5.4).
+    CreditExceeded,
+    /// The connection's buffer for received messages is full (README 6.5.4).
+    BufferFull,
+    /// A `credit` frame that breaks the rules of README 6.5.2.
+    Malformed,
 }
 
 /// What the session sees of the connection.
@@ -75,6 +91,9 @@ pub(super) enum Final {
     Protocol(u16, &'static str),
     /// The client went away; the connection knows how.
     Cancelled,
+    /// What is queued is written, then Close with this code: the gateway ends
+    /// the connection itself (README 6.5.5), every call having its status.
+    Close(u16, &'static str),
 }
 
 type Ws<S> = WebSocketStream<Observed<S>>;
@@ -145,6 +164,10 @@ where
         (Final::Protocol(code, reason), _)
         | (Final::Cancelled, Some(Why::Protocol(code, reason))) => Finish {
             drain: false,
+            frames: vec![close_frame(code, reason)],
+        },
+        (Final::Close(code, reason), _) => Finish {
+            drain: true,
             frames: vec![close_frame(code, reason)],
         },
         (Final::Cancelled, Some(Why::Idle)) => Finish {
@@ -244,7 +267,7 @@ where
                 return (Why::Protocol(1007, "invalid payload data"), stream);
             }
             Some(Err(_)) => return (Why::Protocol(1002, "protocol error"), stream),
-            Some(Ok(Message::Text(text))) => Event::Text(text.as_str().to_owned()),
+            Some(Ok(Message::Text(text))) => Event::Text(text),
             Some(Ok(Message::Binary(bytes))) => Event::Binary(bytes),
             Some(Ok(_)) => continue,
         };
@@ -269,7 +292,7 @@ where
     let mut ping = interval_at(Instant::now() + limits.ping, limits.ping);
     let mut open = true;
     loop {
-        let message = tokio::select! {
+        let first = tokio::select! {
             biased;
             done = &mut finish => {
                 let done = done.unwrap_or(Finish { drain: false, frames: Vec::new() });
@@ -291,7 +314,24 @@ where
             },
             _ = ping.tick() => Message::Ping(Bytes::new()),
         };
-        if !put(&mut sink, message, limits.write).await {
+        // What already waits behind it goes out in the same flush, because a
+        // write to the socket costs far more than a copy. It never waits for
+        // more, and takes no more than a quarter of the queue, so the queue still
+        // bounds what a slow client makes the gateway hold.
+        let gathered = async {
+            sink.feed(first).await?;
+            for _ in 0..limits.queue.1 / 4 {
+                let Ok(queued) = outgoing.try_recv() else {
+                    break;
+                };
+                sink.feed(message_of(queued)).await?;
+            }
+            sink.flush().await
+        };
+        if !timeout(limits.write, gathered)
+            .await
+            .is_ok_and(|r| r.is_ok())
+        {
             return (false, sink);
         }
     }
@@ -300,8 +340,9 @@ where
 fn message_of(queued: Outgoing) -> Message {
     match queued {
         Outgoing::Binary(bytes) => Message::Binary(bytes),
-        Outgoing::Text(bytes) => match String::from_utf8(bytes.to_vec()) {
-            Ok(text) => Message::text(text),
+        // Checked, not copied: the bytes become the text message as they are.
+        Outgoing::Text(bytes) => match Utf8Bytes::try_from(bytes.clone()) {
+            Ok(text) => Message::Text(text),
             Err(_) => Message::Binary(bytes),
         },
     }

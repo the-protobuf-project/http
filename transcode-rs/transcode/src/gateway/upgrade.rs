@@ -46,36 +46,35 @@ pub(super) struct Routed {
     pub(super) captures: Result<HashMap<&'static str, String>, CaptureError>,
 }
 
-/// Step 1 of README 6.4.3, and what the build does with the result.
-pub(super) async fn serve<D: Dispatcher>(
-    inner: &Arc<Inner<D>>,
-    parts: Parts,
-    started: Instant,
-    sink: &mut Sink,
-) {
+/// Step 1 of README 6.4.3: the streaming method a path reaches, or the error of
+/// the failure and the method it concerns, when it names one.
+pub(super) fn route<D: Dispatcher>(
+    inner: &Inner<D>,
+    path: &str,
+) -> Result<Routed, (Error, Option<&'static MethodInfo>)> {
     let domain = inner.domain;
-    let path = parts.uri.path();
     let Some(matched) = inner.table.resolve_streaming(path) else {
         // No streaming binding: routed as an ordinary GET (6.4.2).
-        let err = match inner.table.resolve("GET", path) {
+        return Err(match inner.table.resolve("GET", path) {
             Resolution::Matched(found) => match inner.table.method(found.route.handler) {
-                Some(method) => {
-                    let err = Error::websocket_not_supported(domain, method.full_name);
-                    return inner.reject(sink, err, Some(method)).await;
-                }
-                None => Error::binding_mismatch(found.route.template, domain, ""),
+                Some(method) => (
+                    Error::websocket_not_supported(domain, method.full_name),
+                    Some(method),
+                ),
+                None => (
+                    Error::binding_mismatch(found.route.template, domain, ""),
+                    None,
+                ),
             },
             Resolution::MethodNotAllowed { allow } => {
-                Error::method_not_allowed("GET", &allow, domain)
+                (Error::method_not_allowed("GET", &allow, domain), None)
             }
-            Resolution::NotFound => Error::route_not_found(path, domain),
-        };
-        return inner.reject(sink, err, None).await;
+            Resolution::NotFound => (Error::route_not_found(path, domain), None),
+        });
     };
     let route = matched.route;
     let Some(method) = inner.table.method(route.handler) else {
-        let err = Error::binding_mismatch(route.template, domain, "");
-        return inner.reject(sink, err, None).await;
+        return Err((Error::binding_mismatch(route.template, domain, ""), None));
     };
     let captures = matched.captures().map(|found| {
         found
@@ -83,10 +82,37 @@ pub(super) async fn serve<D: Dispatcher>(
             .map(|(f, v)| (f, v.into_owned()))
             .collect()
     });
-    let routed = Routed {
+    Ok(Routed {
         method,
         route,
         captures,
+    })
+}
+
+/// What follows the routing of an upgrade request, and what the build does with
+/// it.
+pub(super) async fn serve<D: Dispatcher>(
+    inner: &Arc<Inner<D>>,
+    parts: Parts,
+    started: Instant,
+    sink: &mut Sink,
+) {
+    let path = parts.uri.path();
+    // The endpoint of channels is no method: it has its own upgrade (6.5.1).
+    let channels = inner.table.channels();
+    if !channels.is_empty() && path == channels {
+        #[cfg(feature = "websocket")]
+        return super::websocket::serve_channels(inner, parts, started, sink).await;
+        #[cfg(not(feature = "websocket"))]
+        {
+            let _ = (parts, started);
+            let err = Error::websocket_not_built(inner.domain, "");
+            return inner.reject(sink, err, None).await;
+        }
+    }
+    let routed = match route(inner, path) {
+        Ok(routed) => routed,
+        Err((err, method)) => return inner.reject(sink, err, method).await,
     };
 
     #[cfg(feature = "websocket")]
@@ -94,7 +120,7 @@ pub(super) async fn serve<D: Dispatcher>(
     #[cfg(not(feature = "websocket"))]
     {
         let _ = (parts, started, routed.captures);
-        let err = Error::websocket_not_built(domain, method.full_name);
-        inner.reject(sink, err, Some(method)).await;
+        let err = Error::websocket_not_built(inner.domain, routed.method.full_name);
+        inner.reject(sink, err, Some(routed.method)).await;
     }
 }

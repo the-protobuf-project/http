@@ -8,6 +8,7 @@
 //! slows the handler rather than growing the gateway's memory (6.4.10).
 #![cfg_attr(not(feature = "websocket"), allow(dead_code))]
 
+use super::gate::{Credit, Flow};
 use crate::codec::{self, CodecEntry, Payload, payload};
 use crate::error::{Error, Result};
 use crate::middleware::Metadata;
@@ -60,6 +61,8 @@ pub struct Receiver {
     codec: &'static CodecEntry,
     domain: &'static str,
     method: &'static str,
+    /// On a channel: where a taken message is accounted and credit granted.
+    flow: Option<(Arc<dyn Flow>, mpsc::Sender<Outgoing>)>,
 }
 
 /// Writes the response messages of a call. Cheap to clone, and owned, so a
@@ -76,6 +79,11 @@ pub struct Sender {
     /// which is then held in `held` rather than written.
     single: bool,
     held: Held,
+    /// On a channel: the credit a send needs, and where it may be queued.
+    flow: Option<Arc<dyn Flow>>,
+    /// What every text frame starts with: `{"message":`, or on a channel
+    /// `{"channel":N,"message":`.
+    head: Bytes,
 }
 
 /// The two directions of a WebSocket call.
@@ -97,6 +105,7 @@ pub struct Duplex<'c> {
 impl Duplex<'_> {
     /// Opens the request channel of a call, with room for `inbound` messages;
     /// the responses go out through `out_tx`, which the connection owns.
+    #[cfg(test)]
     pub(crate) fn open(
         codec: &'static CodecEntry,
         domain: &'static str,
@@ -105,6 +114,24 @@ impl Duplex<'_> {
         inbound: usize,
         out_tx: mpsc::Sender<Outgoing>,
     ) -> (Self, Link) {
+        Self::open_on(codec, domain, method, single, inbound, out_tx, None)
+    }
+
+    /// As [`Duplex::open`], for a call on a channel: `flow` meters what it
+    /// takes and what it sends, and its frames carry the channel's number.
+    pub(crate) fn open_on(
+        codec: &'static CodecEntry,
+        domain: &'static str,
+        method: &'static str,
+        single: bool,
+        inbound: usize,
+        out_tx: mpsc::Sender<Outgoing>,
+        flow: Option<Arc<dyn Flow>>,
+    ) -> (Self, Link) {
+        let head = flow.as_ref().map_or_else(
+            || Bytes::from_static(b"{\"message\":"),
+            |flow| Bytes::from(format!("{{\"channel\":{},\"message\":", flow.channel())),
+        );
         let (in_tx, in_rx) = mpsc::channel(inbound);
         let sent = Arc::new(AtomicUsize::new(0));
         let held = Held::default();
@@ -115,6 +142,7 @@ impl Duplex<'_> {
                 codec,
                 domain,
                 method,
+                flow: flow.clone().map(|flow| (flow, out_tx.clone())),
             },
             sender: Sender {
                 tx: out_tx,
@@ -124,6 +152,8 @@ impl Duplex<'_> {
                 sent,
                 single,
                 held: Arc::clone(&held),
+                flow,
+                head,
             },
             trailers: Metadata::new(),
             call: PhantomData,
@@ -215,7 +245,10 @@ impl Receiver {
             return Ok(None);
         }
         match self.rx.next().await {
-            Some(Inbound::Message(message)) => Ok(Some(message)),
+            Some(Inbound::Message(message)) => {
+                self.taken(message.len()).await;
+                Ok(Some(message))
+            }
             Some(Inbound::End) => {
                 self.ended = true;
                 Ok(None)
@@ -236,6 +269,21 @@ impl Receiver {
         payload::decode(self.codec, &raw)
             .map(Some)
             .map_err(|err| Box::new(err.into_gateway_error(self.domain, self.method)))
+    }
+
+    /// A message was taken: on a channel its bytes are freed, and the client is
+    /// granted credit once enough were taken (README 6.5.4). The grant waits for
+    /// room in the queue like any frame, so a client that does not read slows
+    /// this handler, and never the connection.
+    async fn taken(&mut self, bytes: usize) {
+        let Some((flow, queue)) = &mut self.flow else {
+            return;
+        };
+        if let Some(grant) = flow.taken(bytes)
+            && poll_fn(|cx| queue.poll_ready(cx)).await.is_ok()
+        {
+            flow.commit(queue, grant);
+        }
     }
 }
 
@@ -275,8 +323,8 @@ impl Sender {
                         .into_gateway_error(self.domain, self.method),
                 ));
             }
-            let mut text = BytesMut::with_capacity(encoded.len() + 12);
-            text.extend_from_slice(b"{\"message\":");
+            let mut text = BytesMut::with_capacity(self.head.len() + encoded.len() + 1);
+            text.extend_from_slice(&self.head);
             text.extend_from_slice(encoded);
             text.extend_from_slice(b"}");
             Outgoing::Text(text.freeze())
@@ -288,10 +336,41 @@ impl Sender {
                 .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(frame);
             return Ok(());
         }
+        self.push(frame, true).await
+    }
+
+    /// Queues a frame. A message (`counted`) first waits for credit when the
+    /// call is on a channel; either then waits for room in the queue, first come
+    /// first served, which is what gives the channels their turns (README 6.5.4).
+    ///
+    /// # Errors
+    ///
+    /// `CANCELLED` when the call or the connection is over.
+    pub(crate) async fn push(&mut self, frame: Outgoing, counted: bool) -> Result<()> {
+        let Some(flow) = self.flow.clone() else {
+            poll_fn(|cx| self.tx.poll_ready(cx))
+                .await
+                .map_err(|_| self.gone())?;
+            return self.tx.start_send(frame).map_err(|_| self.gone());
+        };
+        if counted {
+            let granted = match flow.credit() {
+                Credit::Granted => true,
+                Credit::Wait => flow.wait().await,
+                Credit::Ended => false,
+            };
+            if !granted {
+                return Err(self.gone());
+            }
+        }
         poll_fn(|cx| self.tx.poll_ready(cx))
             .await
             .map_err(|_| self.gone())?;
-        self.tx.start_send(frame).map_err(|_| self.gone())
+        if flow.commit(&mut self.tx, frame) {
+            Ok(())
+        } else {
+            Err(self.gone())
+        }
     }
 
     /// The failure a send returns once the connection is gone.

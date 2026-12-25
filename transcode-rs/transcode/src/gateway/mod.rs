@@ -52,6 +52,7 @@ mod body;
 mod call;
 mod dispatch;
 mod duplex;
+mod gate;
 mod pipeline;
 mod query;
 mod reply;

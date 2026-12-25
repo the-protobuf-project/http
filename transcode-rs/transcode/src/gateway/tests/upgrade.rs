@@ -3,7 +3,7 @@
 //! with the `websocket` feature and in one without.
 
 use super::fixtures::{Collected, collect};
-use super::wsfix::hub;
+use super::wsfix::{CHANNELS, hub};
 use bytes::Bytes;
 use http::{Request, StatusCode, Version};
 use http_body_util::Full;
@@ -161,4 +161,83 @@ async fn an_upgrade_that_cannot_be_switched_is_501_and_never_a_101() {
     let reply = answer("GET", "/v1/artists:watch", true, Version::HTTP_11).await;
     assert_eq!(reply.status, StatusCode::NOT_IMPLEMENTED);
     assert_eq!(reply.reason(), "WEBSOCKET_UNAVAILABLE");
+}
+// README 6.5.1: the endpoint of channels, in a build with the feature and one
+// without.
+
+#[tokio::test]
+async fn a_plain_request_to_the_endpoint_of_channels_is_426_whatever_its_method() {
+    for method in ["GET", "POST", "DELETE"] {
+        let reply = answer(method, CHANNELS, false, Version::HTTP_11).await;
+        assert_refused(
+            &reply,
+            StatusCode::UPGRADE_REQUIRED,
+            "UNIMPLEMENTED",
+            "UPGRADE_REQUIRED",
+        );
+        assert_eq!(reply.headers["upgrade"], "websocket");
+        assert_eq!(reply.headers["connection"], "Upgrade");
+    }
+}
+
+#[tokio::test]
+async fn a_plain_request_to_the_endpoint_is_501_without_upgrade_on_http_2() {
+    let reply = answer("GET", CHANNELS, false, Version::HTTP_2).await;
+    assert_refused(
+        &reply,
+        StatusCode::NOT_IMPLEMENTED,
+        "UNIMPLEMENTED",
+        "UPGRADE_REQUIRED",
+    );
+    assert!(!reply.headers.contains_key("upgrade"));
+}
+
+#[cfg(not(feature = "websocket"))]
+#[tokio::test]
+async fn a_build_without_websocket_answers_501_to_an_upgrade_of_the_endpoint() {
+    let reply = answer("GET", CHANNELS, true, Version::HTTP_11).await;
+    assert_refused(
+        &reply,
+        StatusCode::NOT_IMPLEMENTED,
+        "UNIMPLEMENTED",
+        "WEBSOCKET_NOT_BUILT",
+    );
+}
+
+#[cfg(feature = "websocket")]
+#[tokio::test]
+async fn an_upgrade_of_the_endpoint_that_cannot_be_switched_is_501_and_never_a_101() {
+    let request = Request::builder()
+        .method("GET")
+        .uri(CHANNELS)
+        .header("host", "example.com")
+        .header("connection", "Upgrade")
+        .header("upgrade", "websocket")
+        .header("sec-websocket-key", "dGhlIHNhbXBsZSBub25jZQ==")
+        .header("sec-websocket-version", "13")
+        .header("sec-websocket-protocol", "transcode.v1.channels.json")
+        .body(Full::new(Bytes::new()))
+        .unwrap();
+    let reply = collect(hub().handle(request).await).await;
+    assert_eq!(reply.status, StatusCode::NOT_IMPLEMENTED);
+    assert_eq!(reply.reason(), "WEBSOCKET_UNAVAILABLE");
+}
+
+#[tokio::test]
+async fn without_a_path_in_the_table_the_endpoint_is_an_ordinary_missing_route() {
+    let gateway = super::wsfix::unchanneled(super::wsfix::Hub).build();
+    for upgrade in [false, true] {
+        let reply = collect(
+            gateway
+                .handle(request("GET", CHANNELS, upgrade, Version::HTTP_11))
+                .await,
+        )
+        .await;
+        assert_refused(
+            &reply,
+            StatusCode::NOT_FOUND,
+            "NOT_FOUND",
+            "ROUTE_NOT_FOUND",
+        );
+    }
 }

@@ -13,6 +13,8 @@ use tokio_tungstenite::tungstenite::handshake::derive_accept_key;
 pub(super) const SUBPROTOCOL_JSON: &str = "transcode.v1.json";
 /// The subprotocol of the protobuf codec.
 pub(super) const SUBPROTOCOL_PROTO: &str = "transcode.v1.proto";
+/// The subprotocol of a channel connection (README 6.5.1).
+pub(super) const SUBPROTOCOL_CHANNELS: &str = "transcode.v1.channels.json";
 /// The prefix of the bearer subprotocol (README 6.4.11).
 const BEARER_PREFIX: &str = "transcode.v1.bearer.";
 
@@ -151,6 +153,34 @@ pub(super) fn negotiate(
     let Some((codec, answer)) = chosen else {
         return Err(Subprotocol::NotSupported);
     };
+    Ok(Negotiated {
+        codec,
+        answer: Some(answer),
+        bearer: bearer_of(&offered)?,
+    })
+}
+
+/// Step 4 for the endpoint of channels (README 6.5.1): the channels subprotocol
+/// must be offered, and the bearer one may come with it. The codec is JSON.
+pub(super) fn negotiate_channels(
+    headers: &HeaderMap,
+    codecs: &CodecRegistry,
+) -> Result<Negotiated, Subprotocol> {
+    let offered: Vec<&str> = tokens(headers, &SEC_PROTOCOL).collect();
+    let codec = codecs.by_name("json").ok_or(Subprotocol::NotSupported)?;
+    if !offered.contains(&SUBPROTOCOL_CHANNELS) {
+        return Err(Subprotocol::NotSupported);
+    }
+    Ok(Negotiated {
+        codec,
+        answer: Some(SUBPROTOCOL_CHANNELS),
+        bearer: bearer_of(&offered)?,
+    })
+}
+
+/// The bearer token of the one bearer subprotocol offered, if any (README
+/// 6.4.11).
+fn bearer_of(offered: &[&str]) -> Result<Option<Vec<u8>>, Subprotocol> {
     let mut bearers = offered.iter().filter_map(|t| t.strip_prefix(BEARER_PREFIX));
     let bearer = match (bearers.next(), bearers.next()) {
         (None, _) => None,
@@ -165,11 +195,21 @@ pub(super) fn negotiate(
             return Err(Subprotocol::MalformedBearer);
         }
     }
-    Ok(Negotiated {
-        codec,
-        answer: Some(answer),
-        bearer,
-    })
+    Ok(bearer)
+}
+
+/// The headers of the `101`: the accept key, and the subprotocol chosen.
+pub(super) fn switching(accept: &str, answer: Option<&'static str>) -> HeaderMap {
+    let mut head = HeaderMap::new();
+    head.insert(header::UPGRADE, HeaderValue::from_static("websocket"));
+    head.insert(header::CONNECTION, HeaderValue::from_static("Upgrade"));
+    if let Ok(value) = HeaderValue::from_str(accept) {
+        head.insert("sec-websocket-accept", value);
+    }
+    if let Some(answer) = answer {
+        head.insert("sec-websocket-protocol", HeaderValue::from_static(answer));
+    }
+    head
 }
 
 /// Decodes base64url without padding; empty input is not a token.
@@ -197,20 +237,22 @@ fn base64url(token: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// The hop-by-hop headers of README 7.
+pub(super) const HOP: &[&str] = &[
+    "connection",
+    "keep-alive",
+    "proxy-authenticate",
+    "proxy-authorization",
+    "te",
+    "trailer",
+    "transfer-encoding",
+    "upgrade",
+];
+
 /// The headers middleware sees: the request's, less the hop-by-hop headers of
 /// README 7 and every `Sec-WebSocket-*`, which must never become metadata, and
 /// with the bearer token as `Authorization` when the request sent none.
 pub(super) fn forwardable(headers: &HeaderMap, bearer: Option<&[u8]>) -> HeaderMap {
-    const HOP: &[&str] = &[
-        "connection",
-        "keep-alive",
-        "proxy-authenticate",
-        "proxy-authorization",
-        "te",
-        "trailer",
-        "transfer-encoding",
-        "upgrade",
-    ];
     let mut out = HeaderMap::new();
     for (name, value) in headers {
         let lower = name.as_str();

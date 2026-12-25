@@ -37,6 +37,10 @@ pub struct RouteTable {
     /// Whether the gRPC status headers are off (README 5.2); stored negated so
     /// the default is on.
     no_status_headers: bool,
+
+    /// The path of the WebSocket channels endpoint (README 6.5.1); empty when
+    /// it is off.
+    channels: &'static str,
 }
 
 /// What one path matched.
@@ -110,7 +114,22 @@ impl RouteTable {
             statuses: &[],
             close_codes: &[],
             no_status_headers: false,
+            channels: "",
         }
+    }
+
+    /// Names the path of the WebSocket channels endpoint (README 6.5.1). The
+    /// generator has already checked that no binding matches it, and writes it
+    /// into the generated file, so the runtime never reads the YAML.
+    #[must_use]
+    pub fn with_channels(mut self, path: &'static str) -> Self {
+        self.channels = path;
+        self
+    }
+
+    /// The path of the channels endpoint, compared exactly; empty means off.
+    pub fn channels(&self) -> &'static str {
+        self.channels
     }
 
     /// Sets the HTTP status tables and whether the gRPC status headers are on

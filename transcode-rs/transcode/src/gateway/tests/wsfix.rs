@@ -300,7 +300,21 @@ impl Dispatcher for Hub {
     }
 }
 
+/// The path of the endpoint of channels (README 6.5.1).
+pub const CHANNELS: &str = "/v1/channels";
+
+/// The API with its endpoint of channels switched on.
 pub fn builder<D: Dispatcher>(dispatch: D) -> GatewayBuilder<D> {
+    Gateway::builder(
+        RouteTable::with_methods(ROUTES, METHODS).with_channels(CHANNELS),
+        CodecRegistry::new(CODECS),
+        dispatch,
+        DOMAIN,
+    )
+}
+
+/// The same API without it: the default.
+pub fn unchanneled<D: Dispatcher>(dispatch: D) -> GatewayBuilder<D> {
     Gateway::builder(
         RouteTable::with_methods(ROUTES, METHODS),
         CodecRegistry::new(CODECS),

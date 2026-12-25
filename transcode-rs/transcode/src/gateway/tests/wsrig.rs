@@ -299,6 +299,19 @@ impl Rig {
         }
     }
 
+    /// The next text frame as JSON, skipping pings; `None` at a Close.
+    pub async fn json_or_close(&mut self) -> Option<Value> {
+        loop {
+            let frame = self.try_frame().await?;
+            match frame.op {
+                PING => {}
+                TEXT => return Some(serde_json::from_slice(&frame.payload).unwrap()),
+                CLOSE => return None,
+                other => panic!("expected text or Close, got opcode {other}: {frame:?}"),
+            }
+        }
+    }
+
     /// The code and reason of the next Close, skipping pings.
     pub async fn closed(&mut self) -> (u16, String) {
         loop {

@@ -10,6 +10,7 @@ use super::frames::{self, Frame};
 use crate::codec::{CodecEntry, payload};
 use crate::error::{Error, Result};
 use crate::gateway::duplex::{Duplex, Inbound};
+use crate::gateway::gate::Flow;
 use crate::gateway::pipeline::Inner;
 use crate::gateway::query::Query;
 use crate::gateway::{Call, Dispatcher, Stream, call_status};
@@ -22,7 +23,7 @@ use futures_util::{FutureExt, StreamExt};
 use http::StatusCode;
 use std::future::Future;
 use std::panic::AssertUnwindSafe;
-use std::sync::PoisonError;
+use std::sync::{Arc, PoisonError};
 use tokio::sync::watch;
 use tokio::time::sleep;
 
@@ -48,8 +49,12 @@ pub(super) struct Setup<'a, D> {
     pub(super) route: &'static Route,
     pub(super) codec: &'static CodecEntry,
     pub(super) kind: Kind,
-    pub(super) shutdown: watch::Receiver<bool>,
+    /// Where shutdown is announced. A call on a channel hears of it through
+    /// its wire instead, from the connection that owns every channel.
+    pub(super) shutdown: Option<watch::Receiver<bool>>,
     pub(super) recv_queue: usize,
+    /// On a channel: its flow control, and the number its frames carry.
+    pub(super) flow: Option<Arc<dyn Flow>>,
 }
 
 /// How the call ended, for the completion phase.
@@ -65,6 +70,8 @@ enum Ended {
     Shutdown,
     Frame(Box<Error>),
     Wrong(u16, &'static str),
+    /// The client gave the call up, or broke a rule of the channel.
+    Told(Why),
 }
 
 /// Runs the session of one call.
@@ -79,12 +86,13 @@ pub(super) async fn run<D: Dispatcher>(setup: Setup<'_, D>, wire: Wire) -> (Fina
         kind,
         shutdown,
         recv_queue,
+        flow,
     } = setup;
     let (domain, name) = (inner.domain, method.full_name);
     let single = kind == Kind::Client;
-    let mut outgoing = wire.outgoing;
+    let channel = flow.as_ref().map(|flow| flow.channel());
     let (mut duplex, link) =
-        Duplex::open(codec, domain, name, single, recv_queue, outgoing.clone());
+        Duplex::open_on(codec, domain, name, single, recv_queue, wire.outgoing, flow);
     let held = link.held;
     let mut guard = Guard {
         gone: wire.gone,
@@ -102,11 +110,17 @@ pub(super) async fn run<D: Dispatcher>(setup: Setup<'_, D>, wire: Wire) -> (Fina
         done: false,
     };
 
+    let run = Run {
+        inner,
+        cx,
+        method,
+        channel,
+    };
     let first = if kind == Kind::OneMessage {
         match guard.run(duplex.recv()).await {
             Ok(Ok(Some(message))) => message,
             Ok(_) => Bytes::new(),
-            Err(ended) => return end(inner, cx, method, ended, None),
+            Err(ended) => return run.end(ended, None),
         }
     } else {
         Bytes::new()
@@ -141,12 +155,11 @@ pub(super) async fn run<D: Dispatcher>(setup: Setup<'_, D>, wire: Wire) -> (Fina
             match response {
                 None => Err(Box::new(Error::missing_response(domain, name))),
                 Some(frame) => {
-                    let write = poll_fn(|cx| outgoing.poll_ready(cx));
-                    match guard.run(write).await {
-                        Ok(Ok(())) if outgoing.start_send(frame).is_ok() => Ok(()),
-                        Ok(_) => Err(Box::new(Error::client_went_away(domain, name))),
+                    let mut sender = duplex.sender();
+                    match guard.run(sender.push(frame, true)).await {
+                        Ok(sent) => sent,
                         Err(ended) => {
-                            return end(inner, cx, method, ended, Some(duplex.take_trailers()));
+                            return run.end(ended, Some(duplex.take_trailers()));
                         }
                     }
                 }
@@ -161,81 +174,94 @@ pub(super) async fn run<D: Dispatcher>(setup: Setup<'_, D>, wire: Wire) -> (Fina
                 Error::panicked(domain, "").with_http(http::StatusCode::INTERNAL_SERVER_ERROR),
             ))
         }
-        Err(ended) => return end(inner, cx, method, ended, Some(duplex.take_trailers())),
+        Err(ended) => return run.end(ended, Some(duplex.take_trailers())),
     };
-    finish(inner, cx, method, result, &duplex.take_trailers())
+    run.finish(result, &duplex.take_trailers())
 }
 
-/// The session's end when the call did not end by the handler's return.
-fn end<D: Dispatcher>(
-    inner: &Inner<D>,
-    cx: &CallCx<'_>,
+/// What ends a call: the pieces of the call its status is built from.
+struct Run<'a, D> {
+    inner: &'a Inner<D>,
+    cx: &'a CallCx<'a>,
     method: &'static MethodInfo,
-    ended: Ended,
-    trailers: Option<crate::middleware::Metadata>,
-) -> (Final, Report) {
-    let (domain, name) = (inner.domain, method.full_name);
-    let trailers = trailers.unwrap_or_default();
-    let failure = match ended {
-        Ended::Frame(err) => err,
-        Ended::Deadline => Box::new(Error::deadline_expired(domain, name)),
-        Ended::Shutdown => Box::new(Error::shutting_down(domain, name)),
-        Ended::Gone | Ended::Wrong(..) => {
-            let err = inner.render(
-                Box::new(Error::client_went_away(domain, name)),
-                Some(method),
-                Some(&cx.route),
-            );
-            let fin = match ended {
-                Ended::Wrong(code, reason) => Final::Protocol(code, reason),
-                _ => Final::Cancelled,
-            };
-            let success = call_status(&inner.table, method, Ok(())).http;
-            return (
-                fin,
-                Report {
-                    failure: Some(err),
-                    success,
-                },
-            );
-        }
-    };
-    finish(inner, cx, method, Err(failure), &trailers)
+    /// The number of the channel, which the status frame names.
+    channel: Option<u32>,
 }
 
-/// The status frame of a result, and the report for the completion phase.
-fn finish<D: Dispatcher>(
-    inner: &Inner<D>,
-    cx: &CallCx<'_>,
-    method: &'static MethodInfo,
-    result: Result<()>,
-    trailers: &crate::middleware::Metadata,
-) -> (Final, Report) {
-    let failure = result.err().map(|err| {
-        let err = inner.render(err, Some(method), Some(&cx.route));
-        inner.renderer.observe(&err, cx);
-        err
-    });
-    let status = call_status(&inner.table, method, failure.as_deref().map_or(Ok(()), Err));
-    let fin = Final::Status {
-        text: frames::status_frame(&status, trailers),
-        close: status.close,
-        reason: status.code.as_str().to_owned(),
-    };
-    (
-        fin,
-        Report {
-            failure,
-            success: status.http,
-        },
-    )
+impl<D: Dispatcher> Run<'_, D> {
+    /// The session's end when the call did not end by the handler's return.
+    fn end(&self, ended: Ended, trailers: Option<crate::middleware::Metadata>) -> (Final, Report) {
+        let (inner, method) = (self.inner, self.method);
+        let (domain, name) = (inner.domain, method.full_name);
+        let trailers = trailers.unwrap_or_default();
+        let failure = match ended {
+            Ended::Frame(err) => err,
+            Ended::Deadline => Box::new(Error::deadline_expired(domain, name)),
+            Ended::Shutdown | Ended::Told(Why::Shutdown) => {
+                Box::new(Error::shutting_down(domain, name))
+            }
+            // The client gave the call up: it is told, unless a status was
+            // already decided, which it was not, or this would not be here.
+            Ended::Told(Why::Cancel) => Box::new(Error::channel_cancelled(domain, name)),
+            Ended::Told(Why::CreditExceeded) => Box::new(Error::credit_exceeded(domain, name)),
+            Ended::Told(Why::BufferFull) => Box::new(Error::buffer_full(domain, name)),
+            Ended::Told(Why::Malformed) => Box::new(Error::malformed_channel_frame(domain, name)),
+            Ended::Gone | Ended::Told(_) | Ended::Wrong(..) => {
+                let err = inner.render(
+                    Box::new(Error::client_went_away(domain, name)),
+                    Some(method),
+                    Some(&self.cx.route),
+                );
+                let fin = match ended {
+                    Ended::Wrong(code, reason) => Final::Protocol(code, reason),
+                    _ => Final::Cancelled,
+                };
+                let success = call_status(&inner.table, method, Ok(())).http;
+                return (
+                    fin,
+                    Report {
+                        failure: Some(err),
+                        success,
+                    },
+                );
+            }
+        };
+        self.finish(Err(failure), &trailers)
+    }
+
+    /// The status frame of a result, and the report for the completion phase.
+    fn finish(
+        &self,
+        result: Result<()>,
+        trailers: &crate::middleware::Metadata,
+    ) -> (Final, Report) {
+        let (inner, method) = (self.inner, self.method);
+        let failure = result.err().map(|err| {
+            let err = inner.render(err, Some(method), Some(&self.cx.route));
+            inner.renderer.observe(&err, self.cx);
+            err
+        });
+        let status = call_status(&inner.table, method, failure.as_deref().map_or(Ok(()), Err));
+        let fin = Final::Status {
+            text: frames::status_frame(self.channel, &status, trailers),
+            close: status.close,
+            reason: status.code.as_str().to_owned(),
+        };
+        (
+            fin,
+            Report {
+                failure,
+                success: status.http,
+            },
+        )
+    }
 }
 
 /// Runs a future of the call while watching what can end it.
 struct Guard<'a> {
     gone: futures_channel::oneshot::Receiver<Why>,
     deadline: Option<std::pin::Pin<Box<tokio::time::Sleep>>>,
-    shutdown: watch::Receiver<bool>,
+    shutdown: Option<watch::Receiver<bool>>,
     pump: BoxFuture<'a, Ended>,
     done: bool,
 }
@@ -260,12 +286,23 @@ impl Guard<'_> {
                 None => pending().await,
             }
         };
+        let shutdown = async {
+            match self.shutdown.as_mut() {
+                Some(stop) => {
+                    let _ = stop.wait_for(|stop| *stop).await;
+                }
+                None => pending().await,
+            }
+        };
         let ended = tokio::select! {
             biased;
-            _ = &mut self.gone => Ended::Gone,
+            why = &mut self.gone => match why {
+                Ok(why @ (Why::Cancel | Why::Shutdown | Why::CreditExceeded | Why::BufferFull | Why::Malformed)) => Ended::Told(why),
+                _ => Ended::Gone,
+            },
             ended = &mut self.pump => ended,
             () = deadline => Ended::Deadline,
-            _ = self.shutdown.wait_for(|stop| *stop) => Ended::Shutdown,
+            () = shutdown => Ended::Shutdown,
         };
         self.done = true;
         ended
@@ -294,6 +331,7 @@ async fn pump(
                 Frame::Message(_) if binary => return Ended::Wrong(1003, "unsupported data"),
                 frame => frame,
             },
+            Event::Frame(frame) => frame,
         };
         let fail = |err: Error| Ended::Frame(Box::new(err));
         if ended {

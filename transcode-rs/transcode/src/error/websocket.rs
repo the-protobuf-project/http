@@ -17,11 +17,9 @@ impl Error {
     /// The error shared by every constructor below: a code, a message, and an
     /// `ErrorInfo` naming the reason and the method.
     fn websocket(code: Code, message: &str, reason: &str, domain: &str, method: &str) -> Self {
-        Error::new(code, message).with_error_info(
-            reason,
-            domain,
-            [("method".into(), method.into())],
-        )
+        // A connection of channels has no method of its own (6.5).
+        let method = (!method.is_empty()).then(|| ("method".into(), method.into()));
+        Error::new(code, message).with_error_info(reason, domain, method)
     }
 
     /// `400`: a unary method was reached by an upgrade request (6.4.2).

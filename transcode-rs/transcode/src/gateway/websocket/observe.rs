@@ -155,8 +155,7 @@ impl<S: AsyncRead + Unpin> AsyncRead for Observed<S> {
         let before = buf.filled().len();
         let ready = Pin::new(&mut this.inner).poll_read(cx, buf);
         if matches!(ready, Poll::Ready(Ok(()))) {
-            let fresh = buf.filled()[before..].to_vec();
-            this.follow(&fresh);
+            this.follow(&buf.filled()[before..]);
         }
         ready
     }
