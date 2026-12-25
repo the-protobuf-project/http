@@ -6,3 +6,5 @@ e2e
 .tools
 # Cargo's build output (transcode-rs, the Rust runtime).
 target
+# The benchmarks, Go and Rust modules of their own.
+bench

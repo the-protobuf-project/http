@@ -19,6 +19,8 @@ load("@gazelle//:def.bzl", "gazelle")
 # own BUILD.bazel and prefix; transcode-rs has no BUILD files yet.
 # gazelle:exclude plugin
 # gazelle:exclude examples
+# The benchmarks are modules of their own, and no part of a build.
+# gazelle:exclude bench
 # The test cases are data (protoc-gen-http/BUILD.bazel globs them).
 # gazelle:exclude **/testdata
 gazelle(name = "gazelle")

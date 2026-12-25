@@ -1,0 +1,76 @@
+// Copyright 2026 The Protobuf Project authors.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package bench.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/the-protobuf-project/http/bench/go/gen/bench/v1;benchv1";
+
+// The API the benchmark serves: the two shapes a real-time server has.
+service BenchService {
+  // Returns one item, the plain HTTP request of the benchmark.
+  rpc GetItem(GetItemRequest) returns (GetItemResponse) {
+    option (google.api.http) = {get: "/v1/{name=items/*}"};
+  }
+
+  // Returns every message it receives.
+  rpc Echo(stream EchoRequest) returns (stream EchoResponse) {
+    option (google.api.http) = {
+      post: "/v1/echo"
+      body: "*"
+    };
+  }
+
+  // Sends every broadcast of the server until the client leaves.
+  rpc WatchFeed(WatchFeedRequest) returns (stream WatchFeedResponse) {
+    option (google.api.http) = {get: "/v1/feed:watch"};
+  }
+}
+
+// The request message for GetItem.
+message GetItemRequest {
+  // The name of the item.
+  string name = 1;
+}
+
+// The response message for GetItem.
+message GetItemResponse {
+  // As in the request.
+  string name = 1;
+
+  // Filler, for the size of a real message.
+  string p = 2;
+}
+
+// The request message for Echo.
+message EchoRequest {
+  // When the client sent it, in nanoseconds since 1970.
+  int64 t = 1;
+
+  // Filler, for the size of a real message.
+  string p = 2;
+}
+
+// The response message for Echo.
+message EchoResponse {
+  // As in the request.
+  int64 t = 1;
+
+  // As in the request.
+  string p = 2;
+}
+
+// The request message for WatchFeed.
+message WatchFeedRequest {}
+
+// The response message for WatchFeed.
+message WatchFeedResponse {
+  // When the server sent it, in nanoseconds since 1970.
+  int64 t = 1;
+
+  // Filler, for the size of a real message.
+  string p = 2;
+}
