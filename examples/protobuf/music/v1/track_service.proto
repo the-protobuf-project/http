@@ -82,4 +82,23 @@ service TrackService {
   rpc WatchTracks(WatchTracksRequest) returns (stream WatchTracksResponse) {
     option (google.api.http) = {get: "/v1/{parent=artists/*}/tracks:watch"};
   }
+
+  // Adds the tracks of a release to an artist as they are sent. (AIP-136)
+  //
+  // Client streaming, which is served over WebSocket only (README §6.4). Every
+  // message of the stream carries one track and is bound to the artist named in
+  // the URL; one response, the summary, follows the end of the stream.
+  //
+  // The import is all or nothing: the tracks are stored only when the stream
+  // has ended without a failure. An artist that does not exist fails the call
+  // with NOT_FOUND before any track is read. A track whose duration is set and
+  // not positive, or that is marked AVAILABILITY_UNAVAILABLE, fails it with
+  // INVALID_ARGUMENT, and a track whose assigned name is taken, or repeated
+  // within the stream, with ALREADY_EXISTS.
+  rpc ImportTracks(stream ImportTracksRequest) returns (ImportTracksResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=artists/*}/tracks:import"
+      body: "*"
+    };
+  }
 }
