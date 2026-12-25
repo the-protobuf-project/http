@@ -38,6 +38,7 @@ pub static ROUTES: &[Route] = &[
         verb: "watch",
         captures: NONE,
         template: "/v1/artists:watch",
+        body: false,
         handler: WATCH_ARTISTS,
     },
     Route {
@@ -46,6 +47,7 @@ pub static ROUTES: &[Route] = &[
         verb: "",
         captures: CAP_NAME_1_3,
         template: "/v1/{name=artists/*}",
+        body: false,
         handler: GET_ARTIST,
     },
     Route {
@@ -54,6 +56,7 @@ pub static ROUTES: &[Route] = &[
         verb: "",
         captures: NONE,
         template: "/v1/artists",
+        body: true,
         handler: CREATE_ARTIST,
     },
 ];

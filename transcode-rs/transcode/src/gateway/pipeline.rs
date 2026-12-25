@@ -67,17 +67,20 @@ impl<D> std::fmt::Debug for Gateway<D> {
     }
 }
 
-struct Inner<D> {
-    table: RouteTable,
-    codecs: CodecRegistry,
-    dispatch: D,
-    domain: &'static str,
-    stack: Stack,
-    headers: Headers,
-    annotators: Vec<Arc<dyn MetadataAnnotator>>,
-    renderer: Arc<dyn ErrorRenderer>,
-    options: Options,
+pub(super) struct Inner<D> {
+    pub(super) table: RouteTable,
+    pub(super) codecs: CodecRegistry,
+    pub(super) dispatch: D,
+    pub(super) domain: &'static str,
+    pub(super) stack: Stack,
+    pub(super) headers: Headers,
+    pub(super) annotators: Vec<Arc<dyn MetadataAnnotator>>,
+    pub(super) renderer: Arc<dyn ErrorRenderer>,
+    pub(super) options: Options,
     health: Option<Health>,
+    /// The options and the shutdown state of the WebSocket calls.
+    #[cfg(feature = "websocket")]
+    pub(super) ws: super::websocket::State,
 }
 
 /// Configures a [`Gateway`]. Every setting has a default, so
@@ -127,6 +130,8 @@ impl<D: Dispatcher> Gateway<D> {
                 renderer: Arc::new(DefaultErrorRenderer),
                 options: Options::new(domain),
                 health: None,
+                #[cfg(feature = "websocket")]
+                ws: super::websocket::State::default(),
             },
         }
     }
@@ -139,6 +144,30 @@ impl<D: Dispatcher> Gateway<D> {
     /// The dispatcher calls are served by.
     pub fn dispatcher(&self) -> &D {
         &self.inner.dispatch
+    }
+
+    /// Ends every open WebSocket call with `UNAVAILABLE` (reason
+    /// `SHUTTING_DOWN`, close code of that status) and refuses new ones with
+    /// `503`. The owner calls it when it stops accepting connections, then
+    /// awaits [`Gateway::websocket_closed`].
+    #[cfg(feature = "websocket")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "websocket")))]
+    pub fn shutdown(&self) {
+        self.inner.ws.shutdown();
+    }
+
+    /// How many WebSocket calls are open.
+    #[cfg(feature = "websocket")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "websocket")))]
+    pub fn websocket_calls(&self) -> usize {
+        self.inner.ws.open()
+    }
+
+    /// Resolves when no WebSocket call is open.
+    #[cfg(feature = "websocket")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "websocket")))]
+    pub async fn websocket_closed(&self) {
+        self.inner.ws.closed().await;
     }
 
     /// Serves one request.
@@ -249,6 +278,16 @@ impl<D: Dispatcher> GatewayBuilder<D> {
         self
     }
 
+    /// Sets the WebSocket limits, timers and allowed origins (README 6.4.10,
+    /// 6.4.11).
+    #[cfg(feature = "websocket")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "websocket")))]
+    #[must_use]
+    pub fn websocket(mut self, options: super::websocket::WebSocketOptions) -> Self {
+        self.inner.ws = super::websocket::State::new(options);
+        self
+    }
+
     /// Finishes the gateway.
     pub fn build(self) -> Gateway<D> {
         Gateway {
@@ -322,13 +361,14 @@ where
 /// It differs from Go's in one place: the body is read *after* the route
 /// phase, so an unauthenticated caller is rejected before it can make the
 /// server buffer a body. Every other stage runs in Go's order.
-async fn serve<D, B>(inner: &Inner<D>, request: Request<B>, sink: &mut Sink)
+async fn serve<D, B>(inner: &Arc<Inner<D>>, request: Request<B>, sink: &mut Sink)
 where
     D: Dispatcher,
     B: http_body::Body + Send + 'static,
     B::Data: Send,
     B::Error: Into<Box<dyn std::error::Error + Send + Sync>>,
 {
+    let started = Instant::now();
     let (parts, body) = request.into_parts();
     let domain = inner.domain;
 
@@ -345,6 +385,11 @@ where
         sink.reply(reply, HeaderMap::new(), inner.options.write_content_length)
             .await;
         return;
+    }
+
+    // An upgrade request is routed by path among the streaming methods (6.4.2).
+    if super::upgrade::is_upgrade(&parts.headers) {
+        return super::upgrade::serve(inner, parts, started, sink).await;
     }
 
     let matched = match inner.table.resolve(parts.method.as_str(), path) {
@@ -365,6 +410,13 @@ where
         let err = Error::binding_mismatch(route.template, domain, "");
         return inner.reject(sink, err, None).await;
     };
+
+    // Only a WebSocket carries a stream of requests (README 6.4.2).
+    if method.client_stream {
+        let http1 = parts.version <= http::Version::HTTP_11;
+        let err = Error::upgrade_required(http1, domain, method.full_name);
+        return inner.reject(sink, err, Some(method)).await;
+    }
 
     // The path matched but a captured segment is malformed: a 400 naming the
     // field rather than a 404.
@@ -419,7 +471,7 @@ where
             metadata: Metadata::from_headers(&parts.headers, &inner.headers),
             extensions: Extensions::new(),
         },
-        started: Instant::now(),
+        started,
         deadline: None,
     };
 
@@ -445,11 +497,7 @@ where
         Ok(status) => Outcome::Success(*status),
         Err(err) => Outcome::Failure(err),
     };
-    let completed =
-        std::panic::catch_unwind(AssertUnwindSafe(|| inner.stack.on_complete(&cx, &outcome)));
-    if completed.is_err() {
-        tracing::error!(method = method.full_name, "a completion hook panicked");
-    }
+    inner.complete(&cx, &outcome);
 }
 
 /// What binding decided, carried into the phases.
@@ -461,6 +509,16 @@ struct Bound {
 }
 
 impl<D: Dispatcher> Inner<D> {
+    /// Runs the completion phase, which cannot fail: the response is already
+    /// written, and a hook that panics is contained.
+    pub(super) fn complete(&self, cx: &CallCx<'_>, outcome: &Outcome<'_>) {
+        let completed =
+            std::panic::catch_unwind(AssertUnwindSafe(|| self.stack.on_complete(cx, outcome)));
+        if completed.is_err() {
+            tracing::error!(method = cx.route.method, "a completion hook panicked");
+        }
+    }
+
     /// Runs the phases from the route phase onwards, writing the response and
     /// returning how the call ended.
     async fn run<B>(
@@ -580,7 +638,7 @@ impl<D: Dispatcher> Inner<D> {
                 bound.method.full_name,
             );
             let result = self.dispatch.dispatch_stream(&call, &mut out).await;
-            (result, out.writer)
+            (result, out.into_writer())
         };
 
         let committed = writer.committed();
@@ -687,7 +745,7 @@ impl<D: Dispatcher> Inner<D> {
     /// The status is resolved first (README 5.2), so a custom renderer sees the
     /// final one and keeps the last word. `method` is `None` before a method
     /// was chosen, and no override applies then.
-    fn render(
+    pub(super) fn render(
         &self,
         mut err: Box<Error>,
         method: Option<&MethodInfo>,
@@ -707,7 +765,7 @@ impl<D: Dispatcher> Inner<D> {
 
     /// Renders and writes a failure from inside a call, returning it for the
     /// completion phase.
-    async fn fail(
+    pub(super) async fn fail(
         &self,
         sink: &mut Sink,
         err: Box<Error>,
@@ -728,7 +786,7 @@ impl<D: Dispatcher> Inner<D> {
     /// Renders and writes a failure from before a call existed — routing,
     /// binding, negotiation. There is no completion phase for these, as in Go:
     /// no method was reached.
-    async fn reject(&self, sink: &mut Sink, err: Error, method: Option<&MethodInfo>) {
+    pub(super) async fn reject(&self, sink: &mut Sink, err: Error, method: Option<&MethodInfo>) {
         let err = self.render(Box::new(err), method, None);
         sink.reply(
             self.error_reply(&err),

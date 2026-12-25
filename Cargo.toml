@@ -70,6 +70,13 @@ futures-channel = { version = "0.3", default-features = false, features = ["std"
 thiserror = "2.0"
 tracing = "0.1"
 
+# --- WebSocket -----------------------------------------------------------
+# Behind the `websocket` feature of transcode. The handshake is done by the
+# gateway on hyper's upgrade, so only the framing is wanted from the library:
+# default features off, which leaves out TLS and the client. `handshake` is
+# kept for the accept key; no extension (deflate) is built or negotiated.
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+
 # --- dev -----------------------------------------------------------------
 tokio-test = "0.4"
 

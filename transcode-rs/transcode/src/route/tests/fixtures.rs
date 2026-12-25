@@ -82,6 +82,7 @@ pub const fn route(
     verb: &'static str,
     captures: &'static [Capture],
     template: &'static str,
+    body: bool,
     handler: usize,
 ) -> Route {
     Route {
@@ -90,6 +91,7 @@ pub const fn route(
         verb,
         captures,
         template,
+        body,
         handler,
     }
 }

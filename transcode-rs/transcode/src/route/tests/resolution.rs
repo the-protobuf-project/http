@@ -12,6 +12,7 @@ static TABLE: &[Route] = &[
         "",
         CAP_NAME_1_5,
         "/v1/{name=shelves/*/books/*}",
+        false,
         0,
     ),
     route(
@@ -20,6 +21,7 @@ static TABLE: &[Route] = &[
         "",
         CAP_NAME_1_5,
         "/v1/{name=shelves/*/books/*}",
+        false,
         1,
     ),
     route(
@@ -28,9 +30,18 @@ static TABLE: &[Route] = &[
         "cancel",
         CAP_NAME_1_2,
         "/v1/{name}:cancel",
+        false,
         2,
     ),
-    route("GET", V1_MULTI, "", CAP_NAME_TO_END, "/v1/{name=**}", 3),
+    route(
+        "GET",
+        V1_MULTI,
+        "",
+        CAP_NAME_TO_END,
+        "/v1/{name=**}",
+        false,
+        3,
+    ),
 ];
 
 #[test]
@@ -70,6 +81,7 @@ fn unknown_path_is_404() {
         "",
         CAP_NAME_1_5,
         "/v1/{name=shelves/*/books/*}",
+        false,
         0,
     )];
     let t = RouteTable::new(ONLY_LONG);

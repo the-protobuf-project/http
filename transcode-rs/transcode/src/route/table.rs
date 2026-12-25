@@ -178,6 +178,43 @@ impl RouteTable {
         }
     }
 
+    /// Resolves an upgrade request: the path against the bindings of streaming
+    /// methods only, the HTTP method ignored (README 6.4.2).
+    ///
+    /// An upgrade request is a `GET`, but the binding of a streaming method may
+    /// name another HTTP method, and the request cannot carry the right one. The
+    /// generator refuses two streaming bindings that overlap by path, so the
+    /// first match is the only one. `None` means no streaming binding matches
+    /// and the request is routed as an ordinary `GET`.
+    pub fn resolve_streaming<'a>(&self, path: &'a str) -> Option<RouteMatch<'a>> {
+        if self.has_verb_routes {
+            let (segments, verb) = split_path(path, true);
+            if !verb.is_empty()
+                && let Some(found) = self.scan_streaming(segments, verb)
+            {
+                return Some(found);
+            }
+        }
+        let (segments, _) = split_path(path, false);
+        self.scan_streaming(segments, "")
+    }
+
+    /// The first route that matches the path and serves a streaming method.
+    fn scan_streaming<'a>(&self, segments: Vec<&'a str>, verb: &'a str) -> Option<RouteMatch<'a>> {
+        let route = self.routes.iter().find(|route| {
+            route.matches(&segments, verb)
+                && self
+                    .methods
+                    .get(route.handler)
+                    .is_some_and(|m| m.server_stream || m.client_stream)
+        })?;
+        Some(RouteMatch {
+            route,
+            segments,
+            verb,
+        })
+    }
+
     /// The routes in the table, in scan order.
     pub fn routes(&self) -> &'static [Route] {
         self.routes

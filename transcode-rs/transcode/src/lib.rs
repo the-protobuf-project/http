@@ -36,4 +36,4 @@ pub mod middleware;
 pub mod route;
 pub mod stream;
 
-pub use gateway::{Call, Dispatcher, Gateway, GatewayBody, Reply, Stream};
+pub use gateway::{Call, Dispatcher, Duplex, Gateway, GatewayBody, Reply, Stream};

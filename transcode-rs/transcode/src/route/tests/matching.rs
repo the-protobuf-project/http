@@ -5,7 +5,7 @@ use crate::route::{DecodeError, decode_segment};
 
 #[test]
 fn matches_multi_segment_capture() {
-    let r = route("GET", SHELVES_BOOKS, "", CAP_NAME_1_5, "", 0);
+    let r = route("GET", SHELVES_BOOKS, "", CAP_NAME_1_5, "", false, 0);
     assert_eq!(
         matched(&r, "/v1/shelves/s1/books/b1", ""),
         Some(vec![("name", "shelves/s1/books/b1".to_string())])
@@ -16,7 +16,7 @@ fn matches_multi_segment_capture() {
 
 #[test]
 fn matches_capture_followed_by_literal() {
-    let r = route("GET", PARENT_BOOKS, "", CAP_PARENT_1_3, "", 0);
+    let r = route("GET", PARENT_BOOKS, "", CAP_PARENT_1_3, "", false, 0);
     assert_eq!(
         matched(&r, "/v1/shelves/s1/books", ""),
         Some(vec![("parent", "shelves/s1".to_string())])
@@ -25,7 +25,7 @@ fn matches_capture_followed_by_literal() {
 
 #[test]
 fn multi_matches_zero_or_more() {
-    let r = route("GET", V1_MULTI, "", CAP_NAME_TO_END, "", 0);
+    let r = route("GET", V1_MULTI, "", CAP_NAME_TO_END, "", false, 0);
     assert_eq!(matched(&r, "/v1", ""), Some(vec![("name", String::new())]));
     assert_eq!(
         matched(&r, "/v1/a/b/c", ""),
@@ -37,20 +37,20 @@ fn multi_matches_zero_or_more() {
 fn verb_is_not_part_of_the_capture() {
     // matchit accepts `/v1/{name}:cancel` as an ordinary route and folds
     // ":cancel" into `name`. The verb is its own thing here.
-    let r = route("POST", V1_SINGLE, "cancel", CAP_NAME_1_2, "", 0);
+    let r = route("POST", V1_SINGLE, "cancel", CAP_NAME_1_2, "", false, 0);
     assert_eq!(
         matched(&r, "/v1/op1", "cancel"),
         Some(vec![("name", "op1".to_string())])
     );
     assert_eq!(matched(&r, "/v1/op1", ""), None);
 
-    let verbless = route("GET", V1_SINGLE, "", CAP_NAME_1_2, "", 0);
+    let verbless = route("GET", V1_SINGLE, "", CAP_NAME_1_2, "", false, 0);
     assert_eq!(matched(&verbless, "/v1/op1", "cancel"), None);
 }
 
 #[test]
 fn single_does_not_match_an_empty_segment() {
-    let r = route("GET", V1_SINGLE, "", CAP_NAME_1_2, "", 0);
+    let r = route("GET", V1_SINGLE, "", CAP_NAME_1_2, "", false, 0);
     assert_eq!(matched(&r, "/v1/", ""), None);
 }
 
@@ -58,7 +58,7 @@ fn single_does_not_match_an_empty_segment() {
 fn percent_2f_stays_encoded_inside_a_capture() {
     // README §1.2: decoding %2F would make this indistinguishable from the
     // genuinely three-segment "shelves/a/b".
-    let r = route("GET", SHELVES_ONE, "", CAP_NAME_1_3, "", 0);
+    let r = route("GET", SHELVES_ONE, "", CAP_NAME_1_3, "", false, 0);
     assert_eq!(
         matched(&r, "/v1/shelves/a%2Fb", ""),
         Some(vec![("name", "shelves/a%2Fb".to_string())])

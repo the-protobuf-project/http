@@ -23,14 +23,13 @@ pub struct MethodInfo {
     pub pattern: MethodPattern,
     /// Whether the method changes state.
     pub mutating: bool,
-    /// Whether the method streams its response.
-    ///
-    /// There is no client-stream counterpart: the generator rejects a
-    /// `google.api.http` rule on a client-streaming method, because HTTP has no
-    /// honest mapping for one.
+    /// Whether the method streams its response. Served over HTTP (README 6.1)
+    /// and over WebSocket (6.4).
     pub server_stream: bool,
-    /// Whether the method streams its request. The generator still refuses a
-    /// `google.api.http` rule on such a method (README 6.4).
+    /// Whether the method streams its request. Such a method is served over
+    /// WebSocket only (README 6.4): with `server_stream` too it is
+    /// bidirectional, without it client streaming, and a plain HTTP request to
+    /// either is refused with `426` or `501` (6.4.2).
     pub client_stream: bool,
     /// The success status override (README 5.2, 5.5); `0` means none.
     pub success: u16,

@@ -31,6 +31,11 @@ pub struct Route {
     /// never parsed; parsing happens once, in the generator.
     pub template: &'static str,
 
+    /// Whether the binding declares a request body. Over WebSocket it decides
+    /// whether a server-streaming call waits for one request message
+    /// (README 6.4.6).
+    pub body: bool,
+
     /// Index into the generated handler table, which is how a match becomes a
     /// call without dynamic dispatch.
     pub handler: usize,

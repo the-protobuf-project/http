@@ -23,6 +23,7 @@ mod error;
 mod headers;
 mod originated;
 mod status;
+mod websocket;
 
 #[cfg(test)]
 mod tests;

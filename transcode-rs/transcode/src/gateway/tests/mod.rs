@@ -14,3 +14,9 @@ mod pipeline;
 mod query;
 mod status;
 mod streaming;
+mod upgrade;
+#[cfg(feature = "websocket")]
+mod websocket;
+mod wsfix;
+#[cfg(feature = "websocket")]
+mod wsrig;
