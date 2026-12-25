@@ -891,6 +891,8 @@ status:
       success: 202
     music.v1.TrackService.WatchTracks:       # server streaming: no success, websocket allowed
       websocket: { PERMISSION_DENIED: 4403 }
+websocket:
+  channels: /v1/channels                     # many calls over one socket (6.5); off when absent
 ```
 
 | Key | Value | Meaning |
@@ -900,6 +902,7 @@ status:
 | `status.http` | code name to `400`-`599` | Override for every method (5.2). |
 | `status.websocket` | code name to `4000`-`4999` | Close-code override for every method (6.4.8). |
 | `status.methods.<NAME>` | `package.Service.Method` | The full name, as in the descriptors. Takes `success` (`200`-`299`), `http` and `websocket`, each optional. |
+| `websocket.channels` | literal path | The endpoint of WebSocket channels (6.5.1). |
 
 Code names are the canonical upper-case names of 5.2, so `OK` is never a key of
 `http` or `websocket`. Every violation of the guard rails of 5.2 is a build
@@ -1268,8 +1271,6 @@ is not from a browser and is not refused for it.
 
 ### 6.5 WebSocket channels
 
-*Proposed: neither the runtimes nor the generator implement this yet.*
-
 A socket of 6.4 carries one call. A page that watches ten things then needs ten
 sockets, ten handshakes and ten sign-ins. A channel connection is one WebSocket
 that carries many calls at once. Each call is a **channel**: it has its own
@@ -1283,13 +1284,15 @@ websocket:
   channels: /v1/channels
 ```
 
-The path is literal. The generator MUST fail the build when a binding matches it,
-and writes it into the generated `websocket` file, so the runtimes never read the
-YAML (5.5). The upgrade follows 6.4.3 steps 2 to 4 (handshake, Origin,
+The path is literal: `/` and segments of letters, digits, `-`, `.`, `_` and `~`,
+compared exactly. The generator MUST fail the build when a binding of any HTTP
+method matches it, and writes it into the generated `websocket` file as
+`ChannelPath` (Go) or `CHANNEL_PATH` (Rust), so the runtimes never read the YAML
+(5.5). The upgrade follows 6.4.3 steps 2 to 4 (handshake, Origin,
 subprotocol). The subprotocol is `transcode.v1.channels.json`; it MUST be
 offered, and the bearer subprotocol of 6.4.11 MAY be offered with it. A plain
-HTTP request to the path is refused as in 6.4.2. A binary message is a protocol
-error: a proto form is left for when that codec is generated.
+HTTP request to the path, whatever its method, is `426` with `Upgrade: websocket`
+(6.4.2). A binary message closes the connection with `1003`: a proto form is left for when that codec is generated.
 
 **6.5.2 Frames.** Every text message is a JSON object with `channel`, an integer,
 and exactly one other key.
@@ -1313,7 +1316,14 @@ and exactly one other key.
 The client chooses channel numbers from 1 to 2147483647, each larger than the
 last, and never reuses one. A frame for a channel that has ended is ignored: the
 client may have sent it before it saw `status`. A frame for a channel that was
-never opened, or an `open` whose number is not larger, is a protocol error.
+never opened, or an `open` whose number is not larger, is a protocol error. A
+refused `open` uses its number up. The values of `end` and `cancel` are ignored.
+
+`open` is an object with `path`, and optionally `credit` (0 to 2147483647) and
+`metadata` (an object of strings). `credit` as a key of its own is 1 to
+2147483647, added to what is left and capped at 2147483647. Another key, type or
+range, a `path` that does not start with `/`, or metadata that is not a valid
+header is `INVALID_ARGUMENT`, reason `MALFORMED_FRAME`, on that channel.
 
 **6.5.3 Opening.** `path` is the path and query of the URL that 6.4 would use. It
 is routed by 6.4.2, bound by 6.4.6 and checked in the order of 6.4.3 from step 5,
@@ -1323,18 +1333,19 @@ refusal is a `status` frame, with the HTTP status the call would have had as
 `error.code`; it ends that channel only.
 
 Middleware runs once per channel. It sees the headers of the upgrade request with
-`metadata` laid over them. `metadata` MAY replace `authorization`. It MUST NOT set
+`metadata` laid over them. Signing in is middleware's business, as everywhere
+else: the gateway gives no header of its own meaning here. `metadata` MUST NOT set
 `host`, `origin`, `cookie`, a forwarding header (`forwarded`, `x-forwarded-*`,
 `x-real-ip`), a `sec-*` header or a hop-by-hop header, all of which describe the
-connection: that is `INVALID_ARGUMENT`. The deadline of section 7 starts at
+connection: that is `INVALID_ARGUMENT`, reason `METADATA_NOT_ALLOWED`. The deadline of section 7 starts at
 `open`.
 
 **6.5.4 Flow control.** The channels share one TCP connection, so the gateway
 cannot stop reading for a slow one without stopping all of them. Each side
 therefore sends `message` frames on a channel only while it has credit.
 
-- The client starts with 16. The gateway grants more as the handler takes
-  messages. A message beyond the credit ends the channel with
+- The client starts with 16. The gateway grants 8 more each time the handler of a
+  client-streaming or bidirectional call has taken 8. A message beyond the credit ends the channel with
   `INVALID_ARGUMENT`, reason `CREDIT_EXCEEDED`.
 - The gateway starts with the `credit` of `open`, 16 by default. At zero the
   handler's send waits, as it does for a full queue in 6.4.10.
@@ -1358,14 +1369,17 @@ not used here. The connection closes with:
 | `1000` | the client closed, or no channel was open for the idle timeout |
 | `1001` | shutdown, after every channel got `UNAVAILABLE`; or a silent client (6.4.10) |
 | `1002` | a framing error, or a frame that is not an object of 6.5.2 with a valid `channel` |
-| `1003`, `1007`, `1009` | as in 6.4.9 |
+| `1003` | a binary message |
+| `1007`, `1009` | as in 6.4.9 |
 
 When the connection ends, every open call is cancelled. A client MUST treat a
 channel that got no `status` as failed, as 6.4.7 says of a connection.
 
 **6.5.6 Limits.** Those of 6.4.10 apply to the connection. At most 100 channels
 are open at once, a gateway option; one more is refused with
-`RESOURCE_EXHAUSTED`, reason `TOO_MANY_CHANNELS`.
+`RESOURCE_EXHAUSTED`, reason `TOO_MANY_CHANNELS`. A channel counts until its handler
+has returned, not until its status is sent: otherwise a client that opens and
+cancels in a loop would start handlers without limit.
 
 ## 7. Metadata and deadlines
 
