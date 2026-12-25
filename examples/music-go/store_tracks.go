@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/the-protobuf-project/http/examples/music-go/gen/music/v1"
-	"github.com/the-protobuf-project/http/examples/music-go/routes"
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/examples/music-go/gen/music/v1"
+	"github.com/the-protobuf-project/transcode/examples/music-go/routes"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // GetTrack returns one track. (AIP-131)

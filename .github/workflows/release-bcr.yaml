@@ -4,12 +4,12 @@ name: Release (BCR)
 # own so that no workflow passes 200 lines. release.yaml calls it after
 # the binaries are attached, and finalize waits for it.
 #
-# tpp_http to the Bazel Central Registry: a pull request from a fork of
+# tpp_transcode to the Bazel Central Registry: a pull request from a fork of
 # bazelbuild/bazel-central-registry, made with the BCR_PUBLISH_TOKEN secret (a
 # classic token of walle's machine account with repo and workflow scopes). The
 # job is skipped until that secret is set. tpp_kiln.abi must be in the BCR
 # first (see the TEMPORARY archive_override in MODULE.bazel): the presubmit of
-# tpp_http cannot pass before.
+# tpp_transcode cannot pass before.
 on:
   workflow_call:
     secrets:
@@ -44,7 +44,7 @@ jobs:
           fi
 
   publish:
-    name: Publish tpp_http to the Bazel Central Registry
+    name: Publish tpp_transcode to the Bazel Central Registry
     needs: enabled
     if: ${{ needs.enabled.outputs.enabled == 'true' }}
     # By tag, not by commit SHA: the BCR checks the attestations with

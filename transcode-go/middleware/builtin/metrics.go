@@ -5,7 +5,7 @@ package builtin
 import (
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // RequestMetric is one completed call.

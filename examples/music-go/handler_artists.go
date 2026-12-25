@@ -2,15 +2,15 @@ package music
 
 // handler_artists.go holds the artist method handlers.
 //
-// Each is the shape protoc-gen-http will emit: bind from the path, decode the
+// Each is the shape protoc-gen-transcode will emit: bind from the path, decode the
 // body with the negotiated codec, call the service, encode the response.
 
 import (
 	"fmt"
 	"strings"
 
-	"github.com/the-protobuf-project/http/examples/music-go/gen/music/v1"
-	"github.com/the-protobuf-project/http/transcode-go"
+	"github.com/the-protobuf-project/transcode/examples/music-go/gen/music/v1"
+	"github.com/the-protobuf-project/transcode/transcode-go"
 )
 
 // getArtist serves GET /v1/{name=artists/*}.

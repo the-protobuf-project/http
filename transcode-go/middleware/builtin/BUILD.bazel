@@ -16,7 +16,7 @@ go_library(
         "recovery.go",
         "validate.go",
     ],
-    importpath = "github.com/the-protobuf-project/http/transcode-go/middleware/builtin",
+    importpath = "github.com/the-protobuf-project/transcode/transcode-go/middleware/builtin",
     visibility = ["//visibility:public"],
     deps = [
         "//transcode-go/apierr",

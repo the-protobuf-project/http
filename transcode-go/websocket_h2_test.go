@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go"
+	"github.com/the-protobuf-project/transcode/transcode-go"
 )
 
 // h2Server is a TLS server that speaks HTTP/2.

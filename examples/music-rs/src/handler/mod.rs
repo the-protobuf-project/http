@@ -1,7 +1,7 @@
 //! The catalog's HTTP surface: the generated tables, served by a
 //! [`transcode::Gateway`] whose dispatcher calls the catalog.
 //!
-//! The dispatcher is what `protoc-gen-http` will emit beside the tables.
+//! The dispatcher is what `protoc-gen-transcode` will emit beside the tables.
 //! Writing it by hand first fixes the shape the generator has to produce. It is
 //! the same shape as the Go example's `Service.Dispatch`: a switch on the
 //! handler index, one function per method.

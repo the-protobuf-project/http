@@ -1,6 +1,6 @@
 # Build-time integration for transcode.
 #
-# A thin build.rs shim that invokes protoc-gen-http beside tonic-build and wires
+# A thin build.rs shim that invokes protoc-gen-transcode beside tonic-build and wires
 # the generated route tables into the crate. The generator itself is Go: that is
 # where protogen, the google.api.* extension types, buf, and api-linter live.
 

@@ -5,7 +5,7 @@ package stream
 import (
 	"encoding/binary"
 
-	"github.com/the-protobuf-project/http/transcode-go/codec"
+	"github.com/the-protobuf-project/transcode/transcode-go/codec"
 )
 
 // Framer renders messages and errors into one framing's byte layout.

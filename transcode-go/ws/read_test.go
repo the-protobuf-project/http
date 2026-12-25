@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/ws"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
 var bg = context.Background()

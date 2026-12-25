@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/ws"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
 func TestIdleTimeoutIsAClientDisconnectWithClose1001(t *testing.T) {

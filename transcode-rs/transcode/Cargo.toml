@@ -1,6 +1,6 @@
 # The Rust runtime: an AIP-native HTTP/JSON surface over a gRPC service.
 #
-# Executes a route table compiled by protoc-gen-http. Parses no protobuf, reads
+# Executes a route table compiled by protoc-gen-transcode. Parses no protobuf, reads
 # no descriptors, and interprets no path templates.
 
 [package]

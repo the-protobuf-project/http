@@ -3,13 +3,13 @@ package e2e_test
 import (
 	"testing"
 
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
 
 	shoproutes "example.com/shop/routes"
 )
 
-// TestResolve matches paths with the table protoc-gen-http wrote for
-// shop/v1/shop.proto, executed by the runtime of tpp_http.
+// TestResolve matches paths with the table protoc-gen-transcode wrote for
+// shop/v1/shop.proto, executed by the runtime of tpp_transcode.
 func TestResolve(t *testing.T) {
 	table := shoproutes.NewTable()
 	for _, c := range []struct {

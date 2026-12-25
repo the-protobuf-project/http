@@ -1,11 +1,9 @@
 # Developing
 
-protoc-gen-http is a kiln plugin written in Go 1.27 on
+protoc-gen-transcode is a kiln plugin written in Go 1.27 on
 `github.com/the-protobuf-project/kiln/abi/go`. The program is
-[`protoc-gen-http/httpcmd`](../protoc-gen-http/httpcmd); both
-[`protoc-gen-http/`](../protoc-gen-http) and
-[`plugin/cmd/protoc-gen-http/`](../plugin/cmd/protoc-gen-http) hold a small
-`main` that calls it, so `go install` works at either path. The plugin needs
+[`protoc-gen-transcode/httpcmd`](../protoc-gen-transcode/httpcmd), which the
+small `main` of [`protoc-gen-transcode/`](../protoc-gen-transcode) calls. The plugin needs
 kiln when it runs and the tests run it, so install kiln first
 (`brew install --cask the-protobuf-project/tap/kiln`) at the version below.
 
@@ -17,12 +15,11 @@ neither kiln nor the plugin; `just runtime-deps` checks that.
 
 | Path | What |
 | --- | --- |
-| `protoc-gen-http/` | The plugin (root Go module `github.com/the-protobuf-project/http`); see [plugin/README.md](../plugin/README.md) for its packages |
-| `protoc-gen-http/testdata/` | The golden cases and `_baseline/` |
-| `plugin/cmd/protoc-gen-http/` | The old install path |
+| `protoc-gen-transcode/` | The plugin (root Go module `github.com/the-protobuf-project/transcode`); see [its README](../protoc-gen-transcode/README.md) for its packages |
+| `protoc-gen-transcode/testdata/` | The golden cases and `_baseline/` |
 | `transcode-go/`, `transcode-rs/` | The runtimes (Go module of their own; Cargo workspace members) |
 | `examples/` | The music example in Go and Rust, with the generated code committed |
-| `e2e/` | A Bazel module of its own that depends on `tpp_http` as a user would |
+| `e2e/` | A Bazel module of its own that depends on `tpp_transcode` as a user would |
 | `scripts/` | The checks below |
 | `.github/` | Workflows and the composite action `setup-kiln` |
 
@@ -56,7 +53,7 @@ plugin:
 | Command | What it runs |
 | --- | --- |
 | `go test -race ./...` (`just test-plugin`) | the plugin's tests, in the root module; they run kiln |
-| `kiln plugin test protoc-gen-http` (`just plugin-test`) | the golden cases, run by kiln |
+| `kiln plugin test protoc-gen-transcode` (`just plugin-test`) | the golden cases, run by kiln |
 | `just lint-go` | gofmt and `go vet` of every Go module |
 | `just test-go`, `just test-example-go`, `just test` | the Go runtime, the Go example, the Rust workspace |
 | `just gen` and `just check-gen` | regenerate the examples; fail when the committed output is stale |
@@ -71,7 +68,7 @@ rewrites the goldens; do not use it to make a failing test pass (see below).
 
 ## The baseline
 
-[`protoc-gen-http/testdata`](../protoc-gen-http/testdata) holds the cases. A
+[`protoc-gen-transcode/testdata`](../protoc-gen-transcode/testdata) holds the cases. A
 case is `NAME/proto` (every `.proto` in it is generated), `NAME/params` (one
 line, the whole parameter string), `NAME/golden` (the expected tree) and
 optionally `NAME/imports` (protos that can be imported but are not generated).
@@ -81,14 +78,14 @@ baseline, `_errors` holds the refusals.
 
 The goldens are what the previous plugin (built on protokit, v0.2.2) wrote, below
 the file header; the output must stay the same below the header. The files of
-[`_baseline`](../protoc-gen-http/testdata/_baseline):
+[`_baseline`](../protoc-gen-transcode/testdata/_baseline):
 
 | File | What |
 | --- | --- |
-| [`PROVENANCE`](../protoc-gen-http/testdata/_baseline/PROVENANCE) | how the baseline was captured: the old binary, the tools, each case |
-| [`ACCEPTED`](../protoc-gen-http/testdata/_baseline/ACCEPTED) | every difference against the old output that was looked at and accepted, with the reason |
-| [`EDITIONS`](../protoc-gen-http/testdata/_baseline/EDITIONS) | the edition cases and the proto2 or proto3 case each one re-spells |
-| [`PROOFS`](../protoc-gen-http/testdata/_baseline/PROOFS) | what the old plugin computed against what kiln gives (`classify.txt`, `bindings.txt`, `naming.json`) |
+| [`PROVENANCE`](../protoc-gen-transcode/testdata/_baseline/PROVENANCE) | how the baseline was captured: the old binary, the tools, each case |
+| [`ACCEPTED`](../protoc-gen-transcode/testdata/_baseline/ACCEPTED) | every difference against the old output that was looked at and accepted, with the reason |
+| [`EDITIONS`](../protoc-gen-transcode/testdata/_baseline/EDITIONS) | the edition cases and the proto2 or proto3 case each one re-spells |
+| [`PROOFS`](../protoc-gen-transcode/testdata/_baseline/PROOFS) | what the old plugin computed against what kiln gives (`classify.txt`, `bindings.txt`, `naming.json`) |
 
 A golden is never edited by hand or regenerated to make a test pass. A difference
 that is right goes into `ACCEPTED` first, with its reason.
@@ -119,7 +116,7 @@ a line in `ACCEPTED`, and nothing else. `PROTO_INCLUDE` is a directory with
 2. Write `golden/` by reading what the plugin should emit, not by copying a run;
    `kiln plugin test --update` writes a first draft that you then read line by
    line.
-3. Run `kiln plugin test protoc-gen-http` and `go test ./...`, then
+3. Run `kiln plugin test protoc-gen-transcode` and `go test ./...`, then
    `just same-output NAME_rust NAME_go`.
 4. A case that holds an error goes in `_errors/NAME/`: `proto`, `params` and the
    message the plugin must give, in `error`.
@@ -133,14 +130,14 @@ comments.
 
 ## Bazel and gazelle
 
-The module is `tpp_http` ([`MODULE.bazel`](../MODULE.bazel)), for Bazel 8.x and
+The module is `tpp_transcode` ([`MODULE.bazel`](../MODULE.bazel)), for Bazel 8.x and
 9.x ([`.bazelversion`](../.bazelversion) is 9.4.0; CI also runs 8.x). It offers
 the plugin, `http_compile` and the Go runtime. The Rust runtime has no BUILD files yet.
 
 ```sh
 bazel test //...                       # the plugin's tests, with the pinned kiln
 bazel run //:gazelle                   # regenerate the BUILD files after a change of imports
-cd e2e && bazel test //...             # a module that depends on tpp_http
+cd e2e && bazel test //...             # a module that depends on tpp_transcode
 ```
 
 Every BUILD file is gazelle's except those of `e2e/`; CI runs

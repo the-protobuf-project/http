@@ -1,6 +1,6 @@
 load("@protobuf//bazel:proto_library.bzl", "proto_library")
 load("@rules_go//go:def.bzl", "go_library", "go_test")
-load("@tpp_http//protoc-gen-http/bazel:defs.bzl", "http_compile")
+load("@tpp_transcode//protoc-gen-transcode/bazel:defs.bzl", "http_compile")
 
 proto_library(
     name = "shop_proto",
@@ -9,7 +9,7 @@ proto_library(
 )
 
 # The files the plugin writes for shop.proto, as build actions: protoc runs the
-# plugin of tpp_http, and the plugin runs kiln (the one tpp_http pins). outs
+# plugin of tpp_transcode, and the plugin runs kiln (the one tpp_transcode pins). outs
 # names every file; the action fails when one is missing.
 http_compile(
     name = "shop_routes_go",
@@ -32,14 +32,14 @@ http_compile(
     proto = ":shop_proto",
 )
 
-# The Go table, compiled against the runtime of tpp_http.
+# The Go table, compiled against the runtime of tpp_transcode.
 go_library(
     name = "shoproutes",
     srcs = [":shop_routes_go"],
     importpath = "example.com/shop/routes",
     deps = [
-        "@tpp_http//transcode-go/codec",
-        "@tpp_http//transcode-go/route",
+        "@tpp_transcode//transcode-go/codec",
+        "@tpp_transcode//transcode-go/route",
     ],
 )
 
@@ -49,7 +49,7 @@ go_test(
     srcs = ["routes_test.go"],
     deps = [
         ":shoproutes",
-        "@tpp_http//transcode-go/route",
+        "@tpp_transcode//transcode-go/route",
     ],
 )
 

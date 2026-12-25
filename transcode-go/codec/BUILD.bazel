@@ -10,7 +10,7 @@ go_library(
         "negotiate.go",
         "registry.go",
     ],
-    importpath = "github.com/the-protobuf-project/http/transcode-go/codec",
+    importpath = "github.com/the-protobuf-project/transcode/transcode-go/codec",
     visibility = ["//visibility:public"],
     deps = ["//transcode-go/apierr"],
 )

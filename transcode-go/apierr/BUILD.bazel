@@ -15,7 +15,7 @@ go_library(
         "originated.go",
         "websocket.go",
     ],
-    importpath = "github.com/the-protobuf-project/http/transcode-go/apierr",
+    importpath = "github.com/the-protobuf-project/transcode/transcode-go/apierr",
     visibility = ["//visibility:public"],
 )
 

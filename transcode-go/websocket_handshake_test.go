@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/the-protobuf-project/http/transcode-go"
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // echo is a handler that does nothing and returns OK.

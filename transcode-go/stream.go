@@ -6,8 +6,8 @@ package transcode
 import (
 	"net/http"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/stream"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/stream"
 )
 
 // Stream is the handle a streaming handler writes messages through.

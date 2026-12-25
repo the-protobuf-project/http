@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/the-protobuf-project/http/examples/music-go"
+	"github.com/the-protobuf-project/transcode/examples/music-go"
 )
 
 // serve runs one request against a freshly seeded handler.

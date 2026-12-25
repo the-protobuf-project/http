@@ -5,8 +5,8 @@ package transcode
 // never http.yaml.
 
 import (
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
 )
 
 // defaultStatus and defaultClose are the mappings of README 5.2 and 6.4.8, used

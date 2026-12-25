@@ -7,7 +7,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
 )
 
 // artistsAny is `/v1/artists/*`, binding the whole thing as `name`.

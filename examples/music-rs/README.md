@@ -83,7 +83,7 @@ Returns `400` with a `BadRequest.FieldViolation` naming `biogrpahy`.
 
 | Path | What |
 | --- | --- |
-| `src/generated/` | Emitted by `protoc-gen-http` from the protos. Regenerate with `just gen-rust`; `just check-gen` fails if it is stale. Do not edit. |
+| `src/generated/` | Emitted by `protoc-gen-transcode` from the protos. Regenerate with `just gen-rust`; `just check-gen` fails if it is stale. Do not edit. |
 | `src/handler/` | The request pipeline: route, bind, decode, call, encode. |
 | `src/store/` | An in-memory catalog returning `tonic::Status`, standing in for the real service. |
 | `src/serve/` | The listeners. Small, because the handler is transport-neutral. |

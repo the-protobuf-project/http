@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 func TestIncomingMappingSeparatesTheThreeCases(t *testing.T) {

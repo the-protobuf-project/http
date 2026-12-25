@@ -10,9 +10,9 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
-	"github.com/the-protobuf-project/http/transcode-go/ws"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
 // sessionEnd is how a session ended, for the connection to act on.

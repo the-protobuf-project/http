@@ -6,8 +6,8 @@ package music_test
 import (
 	"testing"
 
-	"github.com/the-protobuf-project/http/examples/music-go"
-	"github.com/the-protobuf-project/http/examples/music-go/gen/music/v1"
+	"github.com/the-protobuf-project/transcode/examples/music-go"
+	"github.com/the-protobuf-project/transcode/examples/music-go/gen/music/v1"
 	"google.golang.org/protobuf/types/known/durationpb"
 )
 

@@ -10,9 +10,9 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
 )
 
 // channel is one call on a connection of channels. It is the session's source

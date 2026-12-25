@@ -1,6 +1,6 @@
 name: Bazel
 
-# The Bazel module tpp_http (MODULE.bazel): the plugin, the Go runtime and the
+# The Bazel module tpp_transcode (MODULE.bazel): the plugin, the Go runtime and the
 # e2e module that uses them as a user's would, on Bazel 8 and 9. .bazelversion
 # pins one; the matrix overrides it through USE_BAZEL_VERSION, which bazelisk
 # reads.
@@ -39,7 +39,7 @@ jobs:
       # resolution. Clear ANDROID_HOME so the extension stays a no-op stub.
       - name: Bazel test
         run: bazel test //... --repo_env=ANDROID_HOME= --test_output=errors
-      # e2e is a module that depends on tpp_http as a user's would; the BCR
+      # e2e is a module that depends on tpp_transcode as a user's would; the BCR
       # presubmit runs it against every release (.bcr/presubmit.yml).
       - name: Bazel test (e2e)
         working-directory: e2e

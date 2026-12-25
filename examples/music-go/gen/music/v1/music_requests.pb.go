@@ -1047,8 +1047,8 @@ const file_music_v1_music_requests_proto_rawDesc = "" +
 	"\x14ImportTracksResponse\x12\x1f\n" +
 	"\vtrack_count\x18\x01 \x01(\x05R\n" +
 	"trackCount\x12@\n" +
-	"\x0etotal_duration\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\rtotalDurationB\xb0\x01\n" +
-	"\fcom.music.v1B\x12MusicRequestsProtoP\x01ZKgithub.com/the-protobuf-project/http/examples/music-go/gen/music/v1;musicv1\xa2\x02\x03MXX\xaa\x02\bMusic.V1\xca\x02\bMusic\\V1\xe2\x02\x14Music\\V1\\GPBMetadata\xea\x02\tMusic::V1b\x06proto3"
+	"\x0etotal_duration\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\rtotalDurationB\xb5\x01\n" +
+	"\fcom.music.v1B\x12MusicRequestsProtoP\x01ZPgithub.com/the-protobuf-project/transcode/examples/music-go/gen/music/v1;musicv1\xa2\x02\x03MXX\xaa\x02\bMusic.V1\xca\x02\bMusic\\V1\xe2\x02\x14Music\\V1\\GPBMetadata\xea\x02\tMusic::V1b\x06proto3"
 
 var (
 	file_music_v1_music_requests_proto_rawDescOnce sync.Once

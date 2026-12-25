@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/ws"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
 // Frames gathered into one write are the frames that would have been written

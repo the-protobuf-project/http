@@ -6,7 +6,7 @@ import (
 	"errors"
 	"io"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // drive starts the handler: a server-streaming call after its one message, when

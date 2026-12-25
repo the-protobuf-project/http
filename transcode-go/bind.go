@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/codec"
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/codec"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
 )
 
 // newCall resolves a matched request into a [Call].

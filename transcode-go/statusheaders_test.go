@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/the-protobuf-project/http/transcode-go"
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 func TestSuccessStatus(t *testing.T) {

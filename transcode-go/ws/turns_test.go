@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/ws"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
 // Callers that wait for the send queue are served in turn, a message each, which

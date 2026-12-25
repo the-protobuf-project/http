@@ -4,7 +4,7 @@ package route
 
 // Pattern is how a method is classified against the AIP standard methods.
 //
-// Emitted by protoc-gen-http from the method's name and its google.api.http
+// Emitted by protoc-gen-transcode from the method's name and its google.api.http
 // rule, which is what makes a policy expressible in terms of what a method
 // means rather than what it is called.
 type Pattern uint8

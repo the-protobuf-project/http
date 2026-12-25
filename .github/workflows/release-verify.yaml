@@ -58,7 +58,7 @@ jobs:
         run: |
           go build ./... ./transcode-go/... ./examples/music-go/...
           go test ./... ./transcode-go/... ./examples/music-go/...
-          kiln plugin test protoc-gen-http
+          kiln plugin test protoc-gen-transcode
       - name: Rust
         run: cargo test --workspace --all-features
       - name: Conformance

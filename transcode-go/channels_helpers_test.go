@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go"
+	"github.com/the-protobuf-project/transcode/transcode-go"
 )
 
 // channelPath is the endpoint of the fixture.

@@ -1,4 +1,4 @@
-// protoc-gen-http: the HTTP/JSON gateway generator, a kiln plugin.
+// protoc-gen-transcode: the HTTP/JSON gateway generator, a kiln plugin.
 //
 // The dependency set is a statement of what this plugin is allowed to know:
 //
@@ -7,7 +7,7 @@
 //
 // The runtimes (transcode-go, transcode-rs) are separate modules: this plugin
 // emits code that imports them and does not link against them.
-module github.com/the-protobuf-project/http
+module github.com/the-protobuf-project/transcode
 
 go 1.27.0
 

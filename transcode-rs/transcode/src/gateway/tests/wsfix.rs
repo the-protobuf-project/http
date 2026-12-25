@@ -1,4 +1,4 @@
-//! A streaming API in the form `protoc-gen-http` emits, and a dispatcher that
+//! A streaming API in the form `protoc-gen-transcode` emits, and a dispatcher that
 //! serves each kind of streaming method from memory.
 
 use super::fixtures::{Artist, DOMAIN};

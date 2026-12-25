@@ -4,9 +4,9 @@ package music
 // rule is actually exercised.
 
 import (
-	"github.com/the-protobuf-project/http/examples/music-go/gen/music/v1"
-	"github.com/the-protobuf-project/http/transcode-go"
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/examples/music-go/gen/music/v1"
+	"github.com/the-protobuf-project/transcode/transcode-go"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // FailAfter is a query parameter the example honours to fail a stream

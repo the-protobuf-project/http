@@ -11,8 +11,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/the-protobuf-project/http/transcode-go"
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // queryInt reads a query parameter as an int, defaulting to zero when absent.

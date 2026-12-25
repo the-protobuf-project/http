@@ -3,7 +3,7 @@
 An AIP-native HTTP/JSON surface for a gRPC service, driven by `google.api.http`
 annotations.
 
-The crate executes a route table compiled by `protoc-gen-http`. It parses no
+The crate executes a route table compiled by `protoc-gen-transcode`. It parses no
 protobuf, reads no descriptors, and interprets no path templates — all of that
 happens at build time, which is what keeps this and
 [`transcode-go`](../../transcode-go) from disagreeing about what a request

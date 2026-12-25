@@ -6,9 +6,9 @@ package transcode
 import (
 	"net/http"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
 )
 
 // serveUpgrade serves a request that asks for a WebSocket.

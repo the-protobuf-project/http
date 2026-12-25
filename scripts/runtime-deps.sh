@@ -5,12 +5,12 @@
 # naming the offender, if one does; 0 if both are clean; 2 for a wrong call.
 #
 #   transcode-go  its go.mod requires and "go list -deps ./..." (GOWORK=off) must
-#                 not hold the kiln module, protokit, protoc-gen-http or plugin.
+#                 not hold the kiln module, protokit, protoc-gen-transcode or plugin.
 #   transcode-rs  "cargo tree" of the packages transcode and transcode-build must
-#                 hold no crate named kiln*, protokit* or protoc-gen-http.
+#                 hold no crate named kiln*, protokit* or protoc-gen-transcode.
 #
 # Read-only on the runtimes (cargo may download crates into its own cache; it
-# never writes Cargo.lock, because of --locked). protoc-gen-http/runtimes_test.go makes the same
+# never writes Cargo.lock, because of --locked). protoc-gen-transcode/runtimes_test.go makes the same
 # check with the standard library alone.
 #
 # Environment:
@@ -31,7 +31,7 @@ fail() { status=1; echo "FAIL $1"; }
 indent() { while IFS= read -r l; do echo "    $l"; done; }
 
 # Go module paths and prefixes that a runtime must not use.
-go_banned='github.com/the-protobuf-project/(kiln|protokit|http/protoc-gen-http|http/plugin)'
+go_banned='github.com/the-protobuf-project/(kiln|protokit|http|transcode/protoc-gen-transcode)'
 
 # go_check LABEL: stdin is a list of module or package paths, one per line.
 go_check() {
@@ -57,7 +57,7 @@ fi
 # Rust: names of every crate below each package, all targets and features.
 for pkg in transcode transcode-build; do
 	if tree=$(cd "$root" && cargo tree -p "$pkg" --locked --prefix none -e normal,build,dev --all-features 2>&1); then
-		hit=$(awk '{ print $1 }' <<<"$tree" | grep -E '^(kiln|protokit|protoc-gen-http)' | sort -u || true)
+		hit=$(awk '{ print $1 }' <<<"$tree" | grep -E '^(kiln|protokit|protoc-gen-transcode|protoc-gen-http)' | sort -u || true)
 		for c in $hit; do fail "transcode-rs: $pkg depends on crate $c"; done
 	else
 		fail "transcode-rs: cargo tree -p $pkg failed:"; indent <<<"$tree"

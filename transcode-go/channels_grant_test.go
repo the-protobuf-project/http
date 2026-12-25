@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/the-protobuf-project/http/transcode-go"
+	"github.com/the-protobuf-project/transcode/transcode-go"
 )
 
 func TestNoCreditFollowsTheStatus(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // envelopeCode reads the envelope's "code" from a response.

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go"
+	"github.com/the-protobuf-project/transcode/transcode-go"
 )
 
 // sendN sends n messages in one go, as a handler of a call would.

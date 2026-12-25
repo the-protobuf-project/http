@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 func TestOwnOriginIsComparedUnderTheOriginsScheme(t *testing.T) {

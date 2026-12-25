@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // decode renders an error and parses it back, as a client would.

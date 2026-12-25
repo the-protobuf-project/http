@@ -10,8 +10,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/ws"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
 // messageFrame is one response message as a frame: {"message": M} in a text

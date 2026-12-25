@@ -1,7 +1,7 @@
 // Command music-server serves the music catalog over HTTP.
 //
 // The Go counterpart of the Rust example's binary, over the route table
-// protoc-gen-http emitted for this runtime from the same protos. Serving both
+// protoc-gen-transcode emitted for this runtime from the same protos. Serving both
 // and getting the same answers is the point: the conformance tests assert it,
 // and this binary is how you check it by hand.
 //
@@ -19,10 +19,10 @@ import (
 	"os/signal"
 	"time"
 
-	"github.com/the-protobuf-project/http/examples/music-go"
-	"github.com/the-protobuf-project/http/transcode-go"
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
-	"github.com/the-protobuf-project/http/transcode-go/middleware/builtin"
+	"github.com/the-protobuf-project/transcode/examples/music-go"
+	"github.com/the-protobuf-project/transcode/transcode-go"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware/builtin"
 )
 
 // shutdownGrace is how long in-flight requests have to finish on a signal.

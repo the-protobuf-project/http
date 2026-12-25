@@ -8,8 +8,8 @@ import (
 	"io"
 	"net/http"
 
-	"github.com/the-protobuf-project/http/bench/go/routes"
-	"github.com/the-protobuf-project/http/transcode-go"
+	"github.com/the-protobuf-project/transcode/bench/go/routes"
+	"github.com/the-protobuf-project/transcode/transcode-go"
 )
 
 // service passes messages through without decoding them, so what is measured is

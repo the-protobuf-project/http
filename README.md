@@ -1,4 +1,4 @@
-# http
+# transcode
 
 An AIP-native HTTP/JSON surface for gRPC services, generated from
 `google.api.http` annotations. One generator, several runtimes, and an OpenAPI
@@ -12,7 +12,7 @@ never reporting a failed RPC as a `200`.
 **Status: in development.** The Rust and Go runtimes and both codegen targets
 work end to end, against the same route table generated from the same protos.
 The OpenAPI target is not built yet, and the Python runtime is deferred.
-`protoc-gen-http` is a [kiln](https://github.com/the-protobuf-project/kiln)
+`protoc-gen-transcode` is a [kiln](https://github.com/the-protobuf-project/kiln)
 plugin and needs kiln 0.4.2 or newer installed when it runs.
 
 ## Contents
@@ -67,16 +67,16 @@ and a decade of edge cases found the hard way.
 
 ```sh
 # Homebrew (macOS / Linux)
-brew install --cask the-protobuf-project/tap/protoc-gen-http
+brew install --cask the-protobuf-project/tap/protoc-gen-transcode
 
 # Or a prebuilt binary (linux / darwin / windows) from the Releases page,
 # unpacked onto your PATH
 
-# Or build it with Go (the old path, .../plugin/cmd/protoc-gen-http, works too)
-go install github.com/the-protobuf-project/http/protoc-gen-http@latest
+# Or build it with Go
+go install github.com/the-protobuf-project/transcode/protoc-gen-transcode@latest
 ```
 
-`protoc-gen-http` is a kiln plugin. It reads the API graph and the facts from
+`protoc-gen-transcode` is a kiln plugin. It reads the API graph and the facts from
 kiln, so **kiln 0.4.2 or newer must be installed when it runs**, under kiln,
 under protoc and under buf:
 
@@ -87,11 +87,11 @@ brew install --cask the-protobuf-project/tap/kiln
 kiln is found through `KILN`, then `PATH`. Without it protoc says:
 
 ```text
---http_out: this plugin reads the API graph and facts from kiln, which is not installed: install it ("brew install --cask the-protobuf-project/tap/kiln", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
+--transcode_out: this plugin reads the API graph and facts from kiln, which is not installed: install it ("brew install --cask the-protobuf-project/tap/kiln", or see https://github.com/the-protobuf-project/kiln), or set KILN to its path
 ```
 
 The parameters (`domain` is required; `lang` is `rust` or `go`) are in
-[plugin/README.md](plugin/README.md). The runtimes, `transcode-go` and
+[its README](protoc-gen-transcode/README.md). The runtimes, `transcode-go` and
 `transcode-rs`, depend on neither kiln nor the plugin.
 
 ## Quick start
@@ -126,11 +126,27 @@ curl -i 'http://127.0.0.1:8080/v1/artists/nobody/tracks:watch'  # 404, not a 200
 
 ## Changes from v0.2.2
 
-The next release moves the generator onto kiln. What a user sees:
+The next release renames the project and moves the generator onto kiln. What a
+user sees:
+
+- **New names.** Until v0.2.2 this repository was `the-protobuf-project/http`, its
+  plugin `protoc-gen-http` and its Bazel module `tpp_http`. To move:
+
+  | Was | Is |
+  | --- | --- |
+  | `protoc-gen-http`, in `buf.gen.yaml` too | `protoc-gen-transcode` |
+  | `--http_out`, `--http_opt` | `--transcode_out`, `--transcode_opt` |
+  | `github.com/the-protobuf-project/http/transcode-go` | `github.com/the-protobuf-project/transcode/transcode-go` |
+  | `go install …/http/plugin/cmd/protoc-gen-http` | `go install github.com/the-protobuf-project/transcode/protoc-gen-transcode` |
+
+  The Rust crates are still `transcode` and `transcode-build`; only the address of
+  the repository changes. Regenerate after moving: the generated files import the
+  runtime by its new path. `http.yaml` and the generated `http` and `websocket`
+  files keep their names.
 
 - **kiln is required** where the plugin runs (0.4.2 or newer), also under protoc
   and buf; see [Install](#install). The plugin is the package
-  `./protoc-gen-http` of the root Go module, and both `go install` paths work.
+  `./protoc-gen-transcode` of the root Go module.
 - **Editions 2023 and 2024 and proto3 `optional`** are supported. v0.2.2 was
   refused by protoc for them.
 - **Method class and `mutating` come from kiln's facts** (`aip.method_class`,
@@ -139,7 +155,7 @@ The next release moves the generator onto kiln. What a user sees:
   `Create`, `BatchGet` and so on) are now `Custom` where kiln's facts say so,
   and `mutating` changes for 3. The Rust and Go tables change in those lines
   and nowhere else; the list, line by line, is
-  [`ACCEPTED`](protoc-gen-http/testdata/_baseline/ACCEPTED).
+  [`ACCEPTED`](protoc-gen-transcode/testdata/_baseline/ACCEPTED).
 - **Parameters are the same**: `domain` (required), `lang` (default `rust`),
   `dir`, `package`; `strict` is accepted and has no effect, as before.
   `go_package` is no longer needed, and `paths`, `module`, `annotate_code`
@@ -147,7 +163,7 @@ The next release moves the generator onto kiln. What a user sees:
 - **Not reported any more**: the `[aip]` stderr line for a malformed resource
   pattern, and a nested `additional_bindings`, because kiln's graph does not
   carry them. `ACCEPTED` has the reasons.
-- **Bazel**: the module `tpp_http` offers the plugin, `http_compile` and the Go
+- **Bazel**: the module `tpp_transcode` offers the plugin, `http_compile` and the Go
   runtime, on Bazel 8.x and 9.x.
 
 The runtimes `transcode-go` and `transcode-rs` are unchanged.
@@ -155,12 +171,12 @@ The runtimes `transcode-go` and `transcode-rs` are unchanged.
 ## Repository layout
 
 ```
-http/
+transcode/
   Cargo.toml            Rust workspace root
   Justfile              every task; `just` lists them
   go.work               the Go modules of the workspace, so root-level commands resolve
-  go.mod                the root module: the plugin, protoc-gen-http/
-  MODULE.bazel          the Bazel module tpp_http
+  go.mod                the root module: the plugin, protoc-gen-transcode/
+  MODULE.bazel          the Bazel module tpp_transcode
 
   .github/workflows/    CI and release
   docs/developing.md    building, testing and releasing the plugin
@@ -170,13 +186,12 @@ http/
     diff-baseline.sh, same-output.sh, check-lines.sh, runtime-deps.sh,
     set-version.sh      the checks of the plugin and the release
 
-  protoc-gen-http/      the generator, a kiln plugin (package of the root module)
+  protoc-gen-transcode/ the generator, a kiln plugin (package of the root module)
     httpcmd/            parameters, the request, the version
     internal/           graph, build, model, bind, httprule, table, golang, rust
     testdata/           golden cases, and _baseline/ (what the old plugin wrote)
-  plugin/               plugin/cmd/protoc-gen-http: the old go install path
 
-  e2e/                  a Bazel module that uses tpp_http as a user would
+  e2e/                  a Bazel module that uses tpp_transcode as a user would
 
   transcode-rs/
     transcode/          the Rust runtime, a tower::Service
@@ -188,17 +203,17 @@ http/
   examples/
     protobuf/           the AIP-annotated music protos, and buf config
     music-rs/           the Rust proof of concept
-      src/generated/    emitted by protoc-gen-http; do not edit
+      src/generated/    emitted by protoc-gen-transcode; do not edit
     music-go/           the Go proof of concept (its own module)
       gen/              messages, emitted by protoc-gen-go; do not edit
-      routes/           the route table, emitted by protoc-gen-http; do not edit
+      routes/           the route table, emitted by protoc-gen-transcode; do not edit
 ```
 
 Neither example hand-writes its message types. `protoc-gen-go` emits them and
 `protojson` marshals them, so the JSON mapping in [§4.1](#41-json-mapping) comes
 from the protobuf runtime rather than from struct tags that only resemble it.
 
-The IR the generator builds is the model in `protoc-gen-http/internal/model`,
+The IR the generator builds is the model in `protoc-gen-transcode/internal/model`,
 made from kiln's API graph and facts.
 
 ## Building from a clean checkout
@@ -230,7 +245,7 @@ make a clean checkout fail.
 
 ```
 .proto  ─┐                                   ┌─► rust target    ──► transcode-rs
-         ├─► protoc-gen-http ──► Service IR ──┼─► go target      ──► transcode-go
+         ├─► protoc-gen-transcode ──► Service IR ──┼─► go target      ──► transcode-go
 buf.yaml ┘      (Go, a kiln plugin)            └─► openapi target ──► openapi.yaml
 ```
 
@@ -258,7 +273,7 @@ kiln must be installed where the plugin runs; see [Install](#install).
 
 ## The IR
 
-The model in `protoc-gen-http/internal/model`: the services of the requested
+The model in `protoc-gen-transcode/internal/model`: the services of the requested
 files, their methods (class, whether they mutate, whether they stream) and each
 method's bindings. It is codec-neutral, transport-neutral and language-neutral,
 and the Rust and Go renderers both read the one model, so they cannot describe
@@ -479,7 +494,7 @@ AIP-131 says `GetArtist` returns `Artist`, buf wants `GetArtistResponse`.
 | --- | --- | --- |
 | Codegen home | Go plugin of kiln | one frontend for several targets; kiln supplies the compiled protos and the AIP facts |
 | Template parsing | build time only; runtimes execute a compiled table | one grammar, and conflicts become compile errors |
-| IR home | `protoc-gen-http/internal/model` | built once from kiln's graph and facts, read by every renderer |
+| IR home | `protoc-gen-transcode/internal/model` | built once from kiln's graph and facts, read by every renderer |
 | Go runtime name | `transcode`, not `gateway` | it names the job `google.api.http` and AIP-127 name, so the import path says what the code does; "gateway" names a topology, and is the project this one disagrees with |
 | JSON semantics | protojson, no deviations | a generated client and the gateway must agree exactly |
 | Error envelope | AIP-193 always | the convention the rest of the ecosystem reads |
@@ -1504,7 +1519,7 @@ both, but clients will observe these differences.
 
 | Layer | Method |
 | --- | --- |
-| Plugin | the golden cases of `protoc-gen-http/testdata`, run by `kiln plugin test`; the same files under kiln, protoc and buf; the old plugin's output as the baseline ([docs/developing.md](docs/developing.md)) |
+| Plugin | the golden cases of `protoc-gen-transcode/testdata`, run by `kiln plugin test`; the same files under kiln, protoc and buf; the old plugin's output as the baseline ([docs/developing.md](docs/developing.md)) |
 | Route compilation | the four template shapes, matched and captured |
 | Conflict detection | ambiguous route sets asserted to fail the build |
 | Determinism | every target generated twice and byte-compared |
@@ -1537,12 +1552,12 @@ requires and `scripts/conformance.sh` for what is asserted.
 | `ci.yaml` | push, pull request | protos (buf + api-linter), Rust (fmt/clippy/test), Go (3 modules), generated-code staleness, and the conformance run |
 | `plugin.yaml` | push, pull request | the golden cases under `kiln plugin test`, the same output under kiln, protoc and buf, the baseline, and the repository checks |
 | `bazel.yaml` | push, pull request | `bazel test //...` and the `e2e` module on Bazel 8.x and 9.x, and that the BUILD files are gazelle's |
-| `release.yaml` | a `v*` tag | re-verifies against the tag, cross-compiles `protoc-gen-http` for five platforms, publishes a release with checksums and generated notes, sends the Bazel module to the Bazel Central Registry when its token is set, and writes the Homebrew cask |
+| `release.yaml` | a `v*` tag | re-verifies against the tag, cross-compiles `protoc-gen-transcode` for five platforms, publishes a release with checksums and generated notes, sends the Bazel module to the Bazel Central Registry when its token is set, and writes the Homebrew cask |
 
 CI installs one pinned kiln with `.github/actions/setup-kiln`; it is the same
 version as `go.mod` and `MODULE.bazel` ([docs/developing.md](docs/developing.md)).
 
-The Bazel module is `tpp_http` (`MODULE.bazel`, `e2e/`, `.bcr/`). The Rust
+The Bazel module is `tpp_transcode` (`MODULE.bazel`, `e2e/`, `.bcr/`). The Rust
 runtime has no BUILD files yet. `MODULE.bazel` holds a TEMPORARY
 `archive_override` for `tpp_kiln.abi` until it is in the Bazel Central
 Registry; until then the registry's presubmit cannot pass.

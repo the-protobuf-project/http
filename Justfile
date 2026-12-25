@@ -59,7 +59,7 @@ vendor-protos:
 # commit. A release is built by release.yaml with its own -ldflags.
 [group('proto')]
 build-plugin:
-    go build -buildvcs=false -o target/protoc-gen-http ./protoc-gen-http
+    go build -buildvcs=false -o target/protoc-gen-transcode ./protoc-gen-transcode
 
 # Fail early, with a reason, when kiln cannot be found. The plugin is a kiln
 # plugin: under buf or protoc it runs kiln, which it finds through KILN or PATH
@@ -133,10 +133,10 @@ test-example-go:
 test-plugin: _need-kiln
     go test -race ./...
 
-# The golden cases of protoc-gen-http/testdata, run by kiln itself.
+# The golden cases of protoc-gen-transcode/testdata, run by kiln itself.
 [group('go')]
 plugin-test: _need-kiln
-    kiln plugin test protoc-gen-http
+    kiln plugin test protoc-gen-transcode
 
 # Lint every Go module in the repository.
 #
@@ -146,7 +146,7 @@ plugin-test: _need-kiln
 lint-go:
     #!/usr/bin/env bash
     set -euo pipefail
-    unformatted=$(gofmt -l transcode-go protoc-gen-http plugin examples/music-go)
+    unformatted=$(gofmt -l transcode-go protoc-gen-transcode plugin examples/music-go)
     if [ -n "$unformatted" ]; then
         echo "gofmt needed:"
         echo "$unformatted"
@@ -183,17 +183,17 @@ check-lines:
 runtime-deps:
     scripts/runtime-deps.sh
 
-# Compare the plugin's output with the recorded baseline (protoc-gen-http/testdata),
+# Compare the plugin's output with the recorded baseline (protoc-gen-transcode/testdata),
 # ignoring the header block. Needs protoc; CASE names narrow the run.
 [group('ci')]
 baseline *CASES: build-plugin
-    scripts/diff-baseline.sh target/protoc-gen-http {{CASES}}
+    scripts/diff-baseline.sh target/protoc-gen-transcode {{CASES}}
 
 # Every case writes the same files under kiln, protoc and buf. Needs kiln,
 # protoc and buf; PROTO_INCLUDE and WORK are described in the script.
 [group('ci')]
 same-output *CASES: _need-kiln build-plugin
-    scripts/same-output.sh target/protoc-gen-http {{CASES}}
+    scripts/same-output.sh target/protoc-gen-transcode {{CASES}}
 
 # What CI runs.
 [group('ci')]

@@ -5,8 +5,8 @@ package builtin
 import (
 	"strings"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // identityKey is the context key the resolved identity is stored under.

@@ -1,5 +1,5 @@
 {
-  "homepage": "https://github.com/the-protobuf-project/http",
+  "homepage": "https://github.com/the-protobuf-project/transcode",
   "maintainers": [
     {
       "name": "Srikanth K",
@@ -7,7 +7,7 @@
       "github_user_id": 104291599
     }
   ],
-  "repository": ["github:the-protobuf-project/http"],
+  "repository": ["github:the-protobuf-project/transcode"],
   "versions": [],
   "yanked_versions": {}
 }

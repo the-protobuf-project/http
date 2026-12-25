@@ -1,0 +1,29 @@
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "httprule",
+    srcs = [
+        "conflict.go",
+        "decode.go",
+        "doc.go",
+        "overlap.go",
+        "parse.go",
+        "parser.go",
+        "route.go",
+        "template.go",
+        "validate.go",
+    ],
+    importpath = "github.com/the-protobuf-project/transcode/protoc-gen-transcode/internal/httprule",
+    visibility = ["//protoc-gen-transcode:__subpackages__"],
+)
+
+go_test(
+    name = "httprule_test",
+    srcs = [
+        "conflict_test.go",
+        "example_test.go",
+        "match_test.go",
+        "parse_test.go",
+    ],
+    embed = [":httprule"],
+)

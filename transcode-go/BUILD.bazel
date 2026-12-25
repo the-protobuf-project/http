@@ -1,8 +1,8 @@
 load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 # transcode-go is a Go module of its own (its go.mod); its packages are
-# github.com/the-protobuf-project/http/transcode-go/... under Bazel too.
-# gazelle:prefix github.com/the-protobuf-project/http/transcode-go
+# github.com/the-protobuf-project/transcode/transcode-go/... under Bazel too.
+# gazelle:prefix github.com/the-protobuf-project/transcode/transcode-go
 
 go_library(
     name = "transcode-go",
@@ -41,7 +41,7 @@ go_library(
         "websocket_shutdown.go",
         "websocket_socket.go",
     ],
-    importpath = "github.com/the-protobuf-project/http/transcode-go",
+    importpath = "github.com/the-protobuf-project/transcode/transcode-go",
     visibility = ["//visibility:public"],
     deps = [
         "//transcode-go/apierr",

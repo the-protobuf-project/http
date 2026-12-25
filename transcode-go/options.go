@@ -5,7 +5,7 @@ package transcode
 import (
 	"log/slog"
 
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // defaultMaxRequestBody is the body limit a handler starts with: 4 MiB, which

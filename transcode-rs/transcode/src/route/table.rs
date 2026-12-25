@@ -3,7 +3,7 @@
 use super::{CaptureError, CodeTable, MethodInfo, Route, split_path};
 use std::borrow::Cow;
 
-/// A compiled route table, emitted by `protoc-gen-http` already sorted
+/// A compiled route table, emitted by `protoc-gen-transcode` already sorted
 /// most-specific-first.
 ///
 /// The generator has already rejected any table containing an unresolvable

@@ -7,7 +7,7 @@ package bench.v1;
 
 import "google/api/annotations.proto";
 
-option go_package = "github.com/the-protobuf-project/http/bench/go/gen/bench/v1;benchv1";
+option go_package = "github.com/the-protobuf-project/transcode/bench/go/gen/bench/v1;benchv1";
 
 // The API the benchmark serves: the two shapes a real-time server has.
 service BenchService {

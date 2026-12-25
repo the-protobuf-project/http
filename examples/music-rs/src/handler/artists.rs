@@ -1,6 +1,6 @@
 //! Artist method handlers.
 //!
-//! Each is the shape `protoc-gen-http` will emit: bind from the path, decode
+//! Each is the shape `protoc-gen-transcode` will emit: bind from the path, decode
 //! the body, call the service, encode the response.
 
 use super::call::{CallExt, generated_id};

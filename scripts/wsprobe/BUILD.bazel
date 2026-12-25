@@ -9,7 +9,7 @@ go_library(
         "handshake.go",
         "main.go",
     ],
-    importpath = "github.com/the-protobuf-project/http/scripts/wsprobe",
+    importpath = "github.com/the-protobuf-project/transcode/scripts/wsprobe",
     visibility = ["//visibility:private"],
 )
 

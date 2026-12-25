@@ -2,17 +2,17 @@
 # diff-baseline.sh PLUGIN [CASE...]
 #
 # Runs the protoc plugin binary PLUGIN under protoc on each test case of
-# protoc-gen-http/testdata and compares what it writes with the case's golden/
+# protoc-gen-transcode/testdata and compares what it writes with the case's golden/
 # tree, ignoring only the header comment block at the top of each file. A
 # difference, a missing file or an extra file is printed and makes the exit
 # status 1. Use it to hold the kiln port to the output of the old plugin.
 #
-# CASE is a directory name below protoc-gen-http/testdata (music_go, query_rust)
+# CASE is a directory name below protoc-gen-transcode/testdata (music_go, query_rust)
 # or a path to a case directory. With none, every case runs: each testdata/NAME
 # that is not named with a leading "_".
 #
 # A case is NAME/proto (every .proto in it is generated), NAME/params (one
-# line, the whole parameter string; it goes to protoc as --http_opt), NAME/golden,
+# line, the whole parameter string; it goes to protoc as --transcode_opt), NAME/golden,
 # and optionally NAME/imports: protos that can be imported but are not generated.
 #
 # The header block is the run of lines at the top that start with "//" when the
@@ -36,7 +36,7 @@
 #                  exists; ...", leaves golden/ alone and the exit status is 2.
 set -u
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-plugin_dir="$here/../protoc-gen-http"
+plugin_dir="$here/../protoc-gen-transcode"
 testdata="$plugin_dir/testdata"
 
 if [ $# -lt 1 ]; then
@@ -108,7 +108,7 @@ run_case() {
 	IFS=$old_ifs
 	rc=0
 	(cd "$plugin_dir" && protoc -I "$stage/proto" "${inc[@]}" \
-		--plugin="protoc-gen-http=$plugin" "--http_opt=$params" "--http_out=$out" "${protos[@]}") 2>"$WORK/stderr" || rc=$?
+		--plugin="protoc-gen-transcode=$plugin" "--transcode_opt=$params" "--transcode_out=$out" "${protos[@]}") 2>"$WORK/stderr" || rc=$?
 	if [ "${GOLDEN_FROM:-}" = capture ] && [ "$rc" != 0 ]; then
 		save_stderr "$name" "$rc"
 	fi

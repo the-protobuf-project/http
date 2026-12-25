@@ -8,8 +8,8 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/ws"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
 // serveChannelPath serves a request to the path of the channel endpoint: an

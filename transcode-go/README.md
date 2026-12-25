@@ -1,10 +1,10 @@
 # transcode
 
 The Go runtime. It transcodes HTTP/JSON onto a gRPC service, executing the route
-table `protoc-gen-http` emits.
+table `protoc-gen-transcode` emits.
 
 ```go
-import "github.com/the-protobuf-project/http/transcode"
+import "github.com/the-protobuf-project/transcode/transcode"
 
 handler := transcode.New(routes.NewTable(), routes.NewRegistry(), service, routes.Domain,
     transcode.Use(builtin.NewRecovery(logger)),

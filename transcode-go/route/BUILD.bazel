@@ -16,7 +16,7 @@ go_library(
         "table.go",
         "upgrade.go",
     ],
-    importpath = "github.com/the-protobuf-project/http/transcode-go/route",
+    importpath = "github.com/the-protobuf-project/transcode/transcode-go/route",
     visibility = ["//visibility:public"],
 )
 

@@ -8,8 +8,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
-	"github.com/the-protobuf-project/http/transcode-go/ws"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
 // frames is what a socket may do with its connection: read and write messages,

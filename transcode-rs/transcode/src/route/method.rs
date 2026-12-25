@@ -9,7 +9,7 @@ use crate::middleware::MethodPattern;
 /// runs *around* a call — a tracing span, a selector, an `ErrorInfo` — needs to
 /// know which method it is, and this is where it finds out.
 ///
-/// Emitted by `protoc-gen-http` as a `static` slice in handler-index order, so
+/// Emitted by `protoc-gen-transcode` as a `static` slice in handler-index order, so
 /// `METHODS[route.handler]` is the method a route serves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MethodInfo {

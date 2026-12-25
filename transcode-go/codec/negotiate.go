@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // Negotiation is what the request asked for, gathered from the parts that

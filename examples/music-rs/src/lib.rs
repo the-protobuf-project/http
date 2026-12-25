@@ -11,7 +11,7 @@
 //!    because it is a plain function over a request rather than anything tied
 //!    to a transport.
 //!
-//! Everything under [`generated`] is what `protoc-gen-http` will emit; writing
+//! Everything under [`generated`] is what `protoc-gen-transcode` will emit; writing
 //! it by hand first fixes the output format the generator has to produce.
 
 pub mod generated;

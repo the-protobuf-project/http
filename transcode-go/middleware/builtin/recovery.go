@@ -5,7 +5,7 @@ package builtin
 import (
 	"log/slog"
 
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // Recovery records a panic as a completed call.

@@ -1,0 +1,18 @@
+{{ .Banner }}
+package {{ .Package }}
+
+import "github.com/the-protobuf-project/transcode/transcode-go/route"
+{{- if .ChannelPath }}
+
+// ChannelPath is the path of the channel endpoint: many calls over one socket
+// (README 6.5).
+const ChannelPath = "{{ .ChannelPath }}"
+{{- end }}
+
+// CloseCodes are the WebSocket close codes of the methods, by gRPC code number
+// 0..16 (README 6.4.8). A method has the entry its status table has in Statuses.
+var CloseCodes = []route.CodeTable{
+{{- range .Statuses }}
+	{ {{- .Close -}} },
+{{- end }}
+}

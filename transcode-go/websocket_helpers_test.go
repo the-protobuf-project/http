@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // ctxTimeout is a context that ends after d.

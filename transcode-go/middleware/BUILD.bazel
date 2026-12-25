@@ -11,7 +11,7 @@ go_library(
         "selector.go",
         "stack.go",
     ],
-    importpath = "github.com/the-protobuf-project/http/transcode-go/middleware",
+    importpath = "github.com/the-protobuf-project/transcode/transcode-go/middleware",
     visibility = ["//visibility:public"],
     deps = [
         "//transcode-go/apierr",

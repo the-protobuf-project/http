@@ -1,6 +1,6 @@
 name: Plugin
 
-# protoc-gen-http is a kiln plugin. This workflow holds what is specific to it:
+# protoc-gen-transcode is a kiln plugin. This workflow holds what is specific to it:
 # the golden cases under kiln (kiln plugin test), the same output under kiln,
 # protoc and buf, the baseline, and the repository checks (format, line limit,
 # runtime dependencies, shell). The Go and Rust tests are in ci.yaml.
@@ -49,7 +49,7 @@ jobs:
           echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/protoc/bin/protoc" --version
       - name: Golden cases, under kiln and as protoc runs the plugin
-        run: kiln plugin test protoc-gen-http
+        run: kiln plugin test protoc-gen-transcode
 
   same-output:
     name: Same output (kiln, protoc, buf)

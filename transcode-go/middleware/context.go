@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
 )
 
 // RouteCx is what is known once a route has matched, before the body is read.

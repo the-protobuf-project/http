@@ -7,9 +7,9 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/route"
-	"github.com/the-protobuf-project/http/transcode-go/ws"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/route"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
 // renderError writes a failure that arose before a method was chosen, or that

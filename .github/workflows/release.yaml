@@ -4,7 +4,7 @@ name: Release
 # be on PATH before either runtime can be regenerated (the Go modules and the
 # Rust crates come from their own registries), and:
 #
-#   Bazel     the source archive of the module tpp_http (release_prep.sh), built
+#   Bazel     the source archive of the module tpp_transcode (release_prep.sh), built
 #             by bazel-contrib's release_ruleset with SLSA provenance, and sent
 #             to the Bazel Central Registry when BCR_PUBLISH_TOKEN is set
 #             (release-bcr.yaml, .bcr/)
@@ -38,7 +38,7 @@ jobs:
   # the Bazel tests and release_prep.sh, attests the archive and creates the
   # draft release with it and the notes.
   source:
-    name: Source archive tpp_http (bazel-contrib release_ruleset)
+    name: Source archive tpp_transcode (bazel-contrib release_ruleset)
     needs: verify
     # By tag, not by commit SHA like every other action here: the BCR checks the
     # attestations with slsa-verifier, which accepts a builder only at a tag.
@@ -46,8 +46,8 @@ jobs:
     with:
       tag_name: ${{ github.ref_name }}
       release_files: |
-        tpp_http-*.tar.gz
-        tpp_http-*.tar.gz.sha256
+        tpp_transcode-*.tar.gz
+        tpp_transcode-*.tar.gz.sha256
       bazel_test_command: >-
         bazel test //... --repo_env=ANDROID_HOME= --test_output=errors &&
         cd e2e && bazel test //... --repo_env=ANDROID_HOME= --test_output=errors
@@ -59,7 +59,7 @@ jobs:
       attestations: write
 
   build:
-    name: protoc-gen-http (${{ matrix.target }})
+    name: protoc-gen-transcode (${{ matrix.target }})
     needs: verify
     runs-on: ${{ matrix.runner }}
     strategy:
@@ -91,16 +91,16 @@ jobs:
           CGO_ENABLED: "0"
         run: |
           set -euo pipefail
-          name="protoc-gen-http"
+          name="protoc-gen-transcode"
           [ "$GOOS" = "windows" ] && name="${name}.exe"
           go build -trimpath \
             -ldflags "-s -w -X main.version=${GITHUB_REF_NAME}" \
-            -o "dist/${name}" ./protoc-gen-http
-          tar -czf "protoc-gen-http-${GITHUB_REF_NAME}-${{ matrix.target }}.tar.gz" -C dist "$name"
+            -o "dist/${name}" ./protoc-gen-transcode
+          tar -czf "protoc-gen-transcode-${GITHUB_REF_NAME}-${{ matrix.target }}.tar.gz" -C dist "$name"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: protoc-gen-http-${{ matrix.target }}
-          path: protoc-gen-http-*.tar.gz
+          name: protoc-gen-transcode-${{ matrix.target }}
+          path: protoc-gen-transcode-*.tar.gz
           if-no-files-found: error
 
   release:
@@ -161,7 +161,7 @@ jobs:
       contents: write
 
   homebrew:
-    # Writes Casks/protoc-gen-http.rb in the-protobuf-project/homebrew-tap from
+    # Writes Casks/protoc-gen-transcode.rb in the-protobuf-project/homebrew-tap from
     # this release's checksums, once the release is published, so a cask never
     # points at a draft. HOMEBREW_TAP_GITHUB_TOKEN can push to the tap and to
     # nothing here; without it the release stands and the job says so.
@@ -184,7 +184,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           gh release download "$GITHUB_REF_NAME" -p SHA256SUMS -O SHA256SUMS
           git clone -q "https://x-access-token:${TAP_TOKEN}@github.com/the-protobuf-project/homebrew-tap" tap
-          scripts/homebrew-cask.sh "$version" SHA256SUMS > tap/Casks/protoc-gen-http.rb
+          scripts/homebrew-cask.sh "$version" SHA256SUMS > tap/Casks/protoc-gen-transcode.rb
           cd tap
           ruby scripts/update_readme.rb
           if git diff --quiet; then
@@ -194,5 +194,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -qm "protoc-gen-http ${version}"
+          git commit -qm "protoc-gen-transcode ${version}"
           git push -q origin HEAD:main

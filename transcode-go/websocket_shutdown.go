@@ -7,7 +7,7 @@ import (
 	"context"
 	"sync"
 
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // openSocket is a connection that Shutdown must end: a socket with one call, or

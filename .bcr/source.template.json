@@ -1,5 +1,5 @@
 {
   "integrity": "",
-  "strip_prefix": "tpp_http-{VERSION}",
-  "url": "https://github.com/{OWNER}/{REPO}/releases/download/{TAG}/tpp_http-{VERSION}.tar.gz"
+  "strip_prefix": "tpp_transcode-{VERSION}",
+  "url": "https://github.com/{OWNER}/{REPO}/releases/download/{TAG}/tpp_transcode-{VERSION}.tar.gz"
 }

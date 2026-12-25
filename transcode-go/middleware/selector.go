@@ -2,7 +2,7 @@ package middleware
 
 // selector.go chooses which methods an interceptor applies to.
 
-import "github.com/the-protobuf-project/http/transcode-go/route"
+import "github.com/the-protobuf-project/transcode/transcode-go/route"
 
 // Selector decides which methods an interceptor applies to.
 //

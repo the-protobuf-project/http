@@ -3,7 +3,7 @@ package route
 // table.go is the route table itself: what it holds and how a request is
 // scanned against it.
 
-// Table is a compiled route table, emitted by protoc-gen-http already sorted
+// Table is a compiled route table, emitted by protoc-gen-transcode already sorted
 // most-specific-first.
 //
 // The generator has already rejected any table containing an unresolvable

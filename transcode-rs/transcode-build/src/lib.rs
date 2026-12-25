@@ -1,6 +1,6 @@
 //! Build-time integration for [`transcode`].
 //!
-//! Invokes `protoc-gen-http` beside `tonic-build` from a `build.rs`, and wires
+//! Invokes `protoc-gen-transcode` beside `tonic-build` from a `build.rs`, and wires
 //! the route tables it emits into the crate being built.
 //!
 //! The generator is a Go binary. That is deliberate: `google.api.http` parsing,

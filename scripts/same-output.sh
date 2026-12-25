@@ -2,16 +2,16 @@
 # same-output.sh PLUGIN [CASE...]
 #
 # Runs the protoc plugin binary PLUGIN on each test case of
-# protoc-gen-http/testdata under kiln (kiln --emit=http=DIR -C http.KEY=VALUE),
-# under protoc (--http_opt) and under buf generate, with KILN_PLUGIN_CACHE=off,
+# protoc-gen-transcode/testdata under kiln (kiln --emit=transcode=DIR -C transcode.KEY=VALUE),
+# under protoc (--transcode_opt) and under buf generate, with KILN_PLUGIN_CACHE=off,
 # and compares the three output trees with diff -r: whole files, the header
 # comment block included. Exit status 1 on any difference or any missing tool
 # (kiln, protoc, buf); 2 for a wrong call.
 #
-# CASE is a directory name below protoc-gen-http/testdata or a path to a
+# CASE is a directory name below protoc-gen-transcode/testdata or a path to a
 # case directory; with none, every case that is not named with a leading "_".
 # A case is NAME/proto, NAME/params (one line), optionally NAME/imports, as
-# for scripts/diff-baseline.sh. Each tool runs in protoc-gen-http/.
+# for scripts/diff-baseline.sh. Each tool runs in protoc-gen-transcode/.
 #
 # Environment:
 #   WORK           scratch directory (default: a temporary one, removed at exit);
@@ -22,7 +22,7 @@
 #   KILN           the kiln program (default: kiln on PATH); the plugin finds it too
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-plugin_dir="$here/../protoc-gen-http"
+plugin_dir="$here/../protoc-gen-transcode"
 testdata="$plugin_dir/testdata"
 
 if [ $# -lt 1 ]; then echo "usage: WORK=DIR PROTO_INCLUDE=DIRS $0 PLUGIN [CASE...]" >&2; exit 2; fi
@@ -54,8 +54,8 @@ if [ -z "${PROTO_INCLUDE:-}" ]; then
 	fi
 fi
 export KILN="$kiln" KILN_PLUGIN_CACHE=off
-# kiln finds the plugin by the name protoc-gen-http on PATH.
-mkdir -p "$WORK/bin" && ln -sf "$plugin" "$WORK/bin/protoc-gen-http"
+# kiln finds the plugin by the name protoc-gen-transcode on PATH.
+mkdir -p "$WORK/bin" && ln -sf "$plugin" "$WORK/bin/protoc-gen-transcode"
 kiln_path="$WORK/bin:$PATH"
 
 incs=()
@@ -72,8 +72,8 @@ run_kiln() { # NAME STAGE PARAMS OUT
 	local args=(-I "$2/proto") p ps=()
 	[ -d "$2/imports" ] && args+=(-I "$2/imports")
 	IFS=, read -r -a ps <<<"$3"
-	for p in "${ps[@]}"; do [ -n "$p" ] && args+=(-C "http.$p"); done
-	(cd "$plugin_dir" && PATH="$kiln_path" "$kiln" "${args[@]}" "--emit=http=$4" "$2/proto") 2>"$WORK/err.kiln"
+	for p in "${ps[@]}"; do [ -n "$p" ] && args+=(-C "transcode.$p"); done
+	(cd "$plugin_dir" && PATH="$kiln_path" "$kiln" "${args[@]}" "--emit=transcode=$4" "$2/proto") 2>"$WORK/err.kiln"
 }
 # shellcheck disable=SC2329
 run_protoc() {
@@ -81,8 +81,8 @@ run_protoc() {
 	[ -d "$2/imports" ] && args+=(-I "$2/imports")
 	for f in "${incs[@]}"; do args+=(-I "$f"); done
 	while IFS= read -r f; do protos+=("$f"); done < <(cd "$2/proto" && find . -name '*.proto' | sed 's|^\./||' | LC_ALL=C sort)
-	(cd "$plugin_dir" && protoc -I "$2/proto" "${args[@]}" --plugin="protoc-gen-http=$plugin" \
-		"--http_opt=$3" "--http_out=$4" "${protos[@]}") 2>"$WORK/err.protoc"
+	(cd "$plugin_dir" && protoc -I "$2/proto" "${args[@]}" --plugin="protoc-gen-transcode=$plugin" \
+		"--transcode_opt=$3" "--transcode_out=$4" "${protos[@]}") 2>"$WORK/err.protoc"
 }
 # shellcheck disable=SC2329
 run_buf() { # one workspace holding the case and every include directory, one run for all files

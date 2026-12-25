@@ -3,9 +3,9 @@
 # tag, from the repository root, after the Bazel tests pass. release_ruleset
 # runs this exact path, so it stays a shell script.
 #
-# Writes the source archive of the Bazel module tpp_http,
-# tpp_http-<version>.tar.gz, which that workflow attests
-# (tpp_http-<version>.tar.gz.intoto.jsonl) and attaches to the release, and
+# Writes the source archive of the Bazel module tpp_transcode,
+# tpp_transcode-<version>.tar.gz, which that workflow attests
+# (tpp_transcode-<version>.tar.gz.intoto.jsonl) and attaches to the release, and
 # prints the release notes on stdout.
 #
 # Usage: .github/workflows/release_prep.sh v0.9.0
@@ -18,8 +18,8 @@ if [[ "$TAG" != v* || ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$
   echo "release tag must look like v1.2.3, got '$TAG'" >&2
   exit 1
 fi
-REPO="${GITHUB_REPOSITORY:-the-protobuf-project/http}"
-PREFIX="tpp_http-$VERSION"
+REPO="${GITHUB_REPOSITORY:-the-protobuf-project/transcode}"
+PREFIX="tpp_transcode-$VERSION"
 ARCHIVE="$PREFIX.tar.gz"
 
 # The BCR rejects an archive whose MODULE.bazel names another version.
@@ -34,14 +34,14 @@ fi
 # examples, not the Rust runtime. git archive leaves out what is not committed.
 git archive --format=tar --prefix="$PREFIX/" HEAD -- \
   MODULE.bazel BUILD.bazel .bazelignore .bazelrc .bazelversion \
-  go.mod go.sum LICENSE NOTICE protoc-gen-http transcode-go e2e \
+  go.mod go.sum LICENSE NOTICE protoc-gen-transcode transcode-go e2e \
   | gzip -n > "$ARCHIVE"
 sha256sum "$ARCHIVE" > "$ARCHIVE.sha256"
 
 cat <<EOF
 ## http $TAG
 
-\`protoc-gen-http\` is a kiln plugin that turns \`google.api.http\` rules into
+\`protoc-gen-transcode\` is a kiln plugin that turns \`google.api.http\` rules into
 HTTP/JSON route tables for Go and Rust. transcode-go and transcode-rs are the
 runtimes those tables call. Under protoc and buf the plugin runs kiln, so kiln
 must be installed or \`KILN\` must name it.
@@ -51,31 +51,31 @@ must be installed or \`KILN\` must name it.
 Homebrew:
 
 \`\`\`sh
-brew install the-protobuf-project/tap/protoc-gen-http
+brew install the-protobuf-project/tap/protoc-gen-transcode
 \`\`\`
 
 Go:
 
 \`\`\`sh
-go install github.com/the-protobuf-project/http/protoc-gen-http@$TAG
+go install github.com/the-protobuf-project/transcode/protoc-gen-transcode@$TAG
 \`\`\`
 
 Or download a binary for your platform below and check it against \`SHA256SUMS\`.
 
 ### Bazel
 
-\`tpp_http\` on the Bazel Central Registry:
+\`tpp_transcode\` on the Bazel Central Registry:
 
 \`\`\`starlark
-bazel_dep(name = "tpp_http", version = "$VERSION")
+bazel_dep(name = "tpp_transcode", version = "$VERSION")
 \`\`\`
 
 | Target | What it is |
 | - | - |
-| \`@tpp_http//protoc-gen-http\` | the plugin |
-| \`@tpp_http//protoc-gen-http/bazel:kiln\` | the kiln the plugin runs |
-| \`@tpp_http//protoc-gen-http/bazel:defs.bzl\` | \`http_compile\` |
-| \`@tpp_http//transcode-go/route\` | the Go runtime the routes call |
+| \`@tpp_transcode//protoc-gen-transcode\` | the plugin |
+| \`@tpp_transcode//protoc-gen-transcode/bazel:kiln\` | the kiln the plugin runs |
+| \`@tpp_transcode//protoc-gen-transcode/bazel:defs.bzl\` | \`http_compile\` |
+| \`@tpp_transcode//transcode-go/route\` | the Go runtime the routes call |
 
 The archive carries SLSA build provenance (\`$ARCHIVE.intoto.jsonl\`):
 

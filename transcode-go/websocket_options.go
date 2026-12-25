@@ -6,7 +6,7 @@ package transcode
 import (
 	"time"
 
-	"github.com/the-protobuf-project/http/transcode-go/ws"
+	"github.com/the-protobuf-project/transcode/transcode-go/ws"
 )
 
 // Defaults of README 6.4.10.

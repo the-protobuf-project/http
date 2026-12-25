@@ -1,4 +1,4 @@
-//! A three-method API, written in the form `protoc-gen-http` emits, and a
+//! A three-method API, written in the form `protoc-gen-transcode` emits, and a
 //! dispatcher that serves it from memory.
 
 use crate::codec::{CodecEntry, CodecRegistry, Framing};

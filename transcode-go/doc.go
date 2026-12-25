@@ -19,7 +19,7 @@
 // # Two properties
 //
 //   - Nothing here parses protobuf. Path templates, field paths, validation
-//     rules and response sets are compiled by protoc-gen-http at build time;
+//     rules and response sets are compiled by protoc-gen-transcode at build time;
 //     this package executes a table. Two runtimes generated from one IR
 //     therefore cannot disagree about what a request means.
 //   - A failed RPC is never reported as a success. Unary responses are fully

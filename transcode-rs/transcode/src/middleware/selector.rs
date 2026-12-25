@@ -2,7 +2,7 @@
 
 /// How a method is classified against the AIP standard methods.
 ///
-/// Emitted by `protoc-gen-http` from the method's name and its
+/// Emitted by `protoc-gen-transcode` from the method's name and its
 /// `google.api.http` rule. It is what makes a policy expressible in terms of
 /// what a method *means* rather than what it is called.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

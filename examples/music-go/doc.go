@@ -1,5 +1,5 @@
 // Package music is the Go proof of concept: the same catalog the Rust example
-// serves, over the route table protoc-gen-http emitted for this runtime.
+// serves, over the route table protoc-gen-transcode emitted for this runtime.
 //
 // It exists to prove two things at once. That the Go runtime serves the
 // protocol — routing, binding, negotiation, the AIP-193 envelope, and the

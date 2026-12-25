@@ -31,9 +31,9 @@ jobs:
           set -euo pipefail
           have="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
           status=0
-          for want in SHA256SUMS "tpp_http-$VERSION.tar.gz" "tpp_http-$VERSION.tar.gz.sha256" \
-            "tpp_http-$VERSION.tar.gz.intoto.jsonl" \
-            "protoc-gen-http-$TAG-"{linux-amd64,linux-arm64,darwin-amd64,darwin-arm64,windows-amd64}.tar.gz; do
+          for want in SHA256SUMS "tpp_transcode-$VERSION.tar.gz" "tpp_transcode-$VERSION.tar.gz.sha256" \
+            "tpp_transcode-$VERSION.tar.gz.intoto.jsonl" \
+            "protoc-gen-transcode-$TAG-"{linux-amd64,linux-arm64,darwin-amd64,darwin-arm64,windows-amd64}.tar.gz; do
             if ! grep -qxF "$want" <<<"$have"; then
               echo "::error::the draft release has no $want"
               status=1

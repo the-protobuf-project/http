@@ -3,8 +3,8 @@ package builtin
 // validate.go rejects an invalid request before the RPC is dialled.
 
 import (
-	"github.com/the-protobuf-project/http/transcode-go/apierr"
-	"github.com/the-protobuf-project/http/transcode-go/middleware"
+	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
+	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
 )
 
 // Validator checks a bound request message.
