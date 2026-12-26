@@ -33,12 +33,17 @@ Without kiln, protoc reports (quoted from a run with an empty `PATH` and no
 
 ## Install
 
+This repository and the runtimes are private, so every way in needs access to
+them on GitHub:
+
 ```sh
+# A prebuilt binary (linux / darwin / windows)
+gh release download -R the-protobuf-project/transcode -p '*darwin-arm64*'
+
+# Or build it with Go
+export GOPRIVATE='github.com/the-protobuf-project/*'
 go install github.com/the-protobuf-project/transcode/protoc-gen-transcode@latest
 ```
-
-A release also carries prebuilt binaries and a Homebrew cask
-(`brew install --cask the-protobuf-project/tap/protoc-gen-transcode`).
 
 ## Use
 

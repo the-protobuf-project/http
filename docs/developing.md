@@ -49,6 +49,11 @@ move them, change `runtime-go/transcode` in `examples/music-go/go.mod`,
 `bench/go/go.mod` and `e2e/go.mod`, and the tag of `tpp-transcode` in `Cargo.toml`
 and `bench/rust/Cargo.toml`, then run `just conformance`.
 
+The runtimes are private. Locally your own git access is used (`export
+GOPRIVATE='github.com/the-protobuf-project/*'`); in CI
+[`private-runtimes`](../.github/actions/private-runtimes/action.yaml) makes a
+read-only token of the walle GitHub App.
+
 A change that needs both a runtime and the plugin starts in the runtimes: release
 them, then move the versions here in the pull request that changes the plugin.
 

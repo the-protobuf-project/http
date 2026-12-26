@@ -26,6 +26,13 @@ jobs:
       USE_BAZEL_VERSION: ${{ matrix.bazel }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/private-runtimes
+        with:
+          client-id: ${{ vars.WALLE_CLIENT_ID }}
+          private-key: ${{ secrets.WALLE_PRIVATE_KEY }}
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
       - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
         with:
           # Cache the bazelisk download, the repository cache (external deps),
@@ -41,8 +48,15 @@ jobs:
         run: bazel test //... --repo_env=ANDROID_HOME= --test_output=errors
       # e2e is a module that depends on tpp_transcode as a user's would; the BCR
       # presubmit runs it against every release (.bcr/presubmit.yml).
+      # Bazel fetches Go modules without git, so runtime-go, which is private,
+      # comes from the module cache that go fills here.
+      - name: Fetch the Go runtime
+        run: go -C e2e mod download
       - name: Bazel test (e2e)
         working-directory: e2e
+        env:
+          GOPRIVATE: ""
+          GONOSUMDB: github.com/the-protobuf-project/runtime-go/*
         run: bazel test //... --repo_env=ANDROID_HOME= --test_output=errors
       # Every BUILD file is gazelle's, except those of e2e.
       - name: The BUILD files are current

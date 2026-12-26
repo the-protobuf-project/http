@@ -65,14 +65,15 @@ and a decade of edge cases found the hard way.
 
 ## Install
 
-```sh
-# Homebrew (macOS / Linux)
-brew install --cask the-protobuf-project/tap/protoc-gen-transcode
+This repository and the runtimes are private, so every way in needs access to
+them on GitHub:
 
-# Or a prebuilt binary (linux / darwin / windows) from the Releases page,
-# unpacked onto your PATH
+```sh
+# A prebuilt binary (linux / darwin / windows)
+gh release download -R the-protobuf-project/transcode -p '*darwin-arm64*'
 
 # Or build it with Go
+export GOPRIVATE='github.com/the-protobuf-project/*'
 go install github.com/the-protobuf-project/transcode/protoc-gen-transcode@latest
 ```
 
@@ -1554,7 +1555,7 @@ requires and `scripts/conformance.sh` for what is asserted.
 | `ci.yaml` | push, pull request | protos (buf + api-linter), Rust (fmt/clippy/test), Go (2 modules), generated-code staleness, and the conformance run |
 | `plugin.yaml` | push, pull request | the golden cases under `kiln plugin test`, the same output under kiln, protoc and buf, the baseline, and the repository checks |
 | `bazel.yaml` | push, pull request | `bazel test //...` and the `e2e` module on Bazel 8.x and 9.x, and that the BUILD files are gazelle's |
-| `release.yaml` | a `v*` tag | re-verifies against the tag, cross-compiles `protoc-gen-transcode` for five platforms, publishes a release with checksums and generated notes, sends the Bazel module to the Bazel Central Registry when its token is set, and writes the Homebrew cask |
+| `release.yaml` | a `v*` tag | re-verifies against the tag, cross-compiles `protoc-gen-transcode` for five platforms, publishes a release with checksums and generated notes, and, only if the repository is public, sends the Bazel module to the Bazel Central Registry and writes the Homebrew cask |
 
 CI installs one pinned kiln with `.github/actions/setup-kiln`; it is the same
 version as `go.mod` and `MODULE.bazel` ([docs/developing.md](docs/developing.md)).

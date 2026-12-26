@@ -1,0 +1,40 @@
+name: Read the private runtimes
+description: >-
+  Lets go and cargo fetch runtime-go and runtime-rs, which are private: a token
+  of the walle GitHub App that can only read the contents of those two
+  repositories and is revoked when the job ends. A pull request from Dependabot
+  gets no Actions secrets, so WALLE_PRIVATE_KEY has to be a Dependabot secret too.
+inputs:
+  client-id:
+    description: vars.WALLE_CLIENT_ID
+    required: true
+  private-key:
+    description: secrets.WALLE_PRIVATE_KEY
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: walle
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      with:
+        client-id: ${{ inputs.client-id }}
+        private-key: ${{ inputs.private-key }}
+        owner: ${{ github.repository_owner }}
+        repositories: |
+          runtime-go
+          runtime-rs
+        permission-contents: read
+    - name: Point git, go and cargo at it
+      shell: bash
+      env:
+        TOKEN: ${{ steps.walle.outputs.token }}
+      run: |
+        set -euo pipefail
+        for repo in runtime-go runtime-rs; do
+          url="github.com/the-protobuf-project/$repo"
+          git config --global "url.https://x-access-token:$TOKEN@$url.insteadOf" "https://$url"
+        done
+        {
+          echo "GOPRIVATE=github.com/the-protobuf-project/runtime-go"
+          echo "CARGO_NET_GIT_FETCH_WITH_CLI=true" # cargo's own git ignores insteadOf
+        } >>"$GITHUB_ENV"
