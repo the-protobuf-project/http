@@ -161,10 +161,9 @@ Every BUILD file is gazelle's except those of `e2e/`; CI runs
 ## Releasing
 
 1. `scripts/set-version.sh X.Y.Z` stamps `MODULE.bazel`; commit it.
-2. Check the list under "Before releasing" above (the `archive_override`), and
-   that [the changes from v0.2.2](../README.md#changes-from-v022) are current.
+2. Check that [the changes from v0.2.2](../README.md#changes-from-v022) are current.
 3. Push the tag `vX.Y.Z`. [`release.yaml`](../.github/workflows/release.yaml)
-   verifies the tag, builds the plugin for five platforms, attaches the binaries
-   and the source archive of the Bazel module to a draft, sends the module to the
-   Bazel Central Registry when `BCR_PUBLISH_TOKEN` is set, publishes the release,
-   and writes the Homebrew cask.
+   verifies the tag, builds the plugin for five platforms and publishes the
+   binaries with their checksums. Only if the repository is public does it also
+   attach the source archive of the Bazel module, send the module to the Bazel
+   Central Registry and write the Homebrew cask.
