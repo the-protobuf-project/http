@@ -59,10 +59,10 @@ them, then move the versions here in the pull request that changes the plugin.
 
 ## Diagrams
 
-Flows in the documents are Mermaid fences: rectangles, a coloured stroke only for a
-pillar (yellow for the schema you author, blue for messaging). The hero,
-`docs/assets/pipeline.svg`, is written from `pipeline.diagram.ts` by the kit of The
-Protobuf Project, never by hand; CI fails when the two differ:
+The mark and every flow are SVGs in `docs/assets/`. Each `<name>.svg` is written from
+`<name>.diagram.ts` by the kit of The Protobuf Project, never by hand; colour names a
+pillar (yellow for the schema you author, blue for messaging) and nothing else. CI
+fails when an SVG and its source differ:
 
 ```sh
 node docs/assets/kit/render.ts docs/assets
