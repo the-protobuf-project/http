@@ -118,6 +118,11 @@ jobs:
           fi
       - name: No hand-written file over 200 lines
         run: bash scripts/check-lines.sh
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Each SVG is what its source draws
+        run: node docs/assets/kit/render.ts docs/assets --check
       - name: The runtimes do not depend on the plugin
         run: bash scripts/runtime-deps.sh
       - name: Shell check

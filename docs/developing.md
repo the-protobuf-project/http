@@ -49,13 +49,24 @@ move them, change `runtime-go/transcode` in `examples/music-go/go.mod`,
 `bench/go/go.mod` and `e2e/go.mod`, and the tag of `tpp-transcode` in `Cargo.toml`
 and `bench/rust/Cargo.toml`, then run `just conformance`.
 
-The runtimes are private. Locally your own git access is used (`export
+When the runtimes are private, your own git access is used locally (`export
 GOPRIVATE='github.com/the-protobuf-project/*'`); in CI
 [`private-runtimes`](../.github/actions/private-runtimes/action.yaml) makes a
 read-only token of the walle GitHub App.
 
 A change that needs both a runtime and the plugin starts in the runtimes: release
 them, then move the versions here in the pull request that changes the plugin.
+
+## Diagrams
+
+Flows in the documents are Mermaid fences: rectangles, a coloured stroke only for a
+pillar (yellow for the schema you author, blue for messaging). The hero,
+`docs/assets/pipeline.svg`, is written from `pipeline.diagram.ts` by the kit of The
+Protobuf Project, never by hand; CI fails when the two differ:
+
+```sh
+node docs/assets/kit/render.ts docs/assets
+```
 
 ## Tests
 
