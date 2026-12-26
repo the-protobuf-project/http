@@ -15,6 +15,10 @@ The OpenAPI target is not built yet, and the Python runtime is deferred.
 `protoc-gen-transcode` is a [kiln](https://github.com/the-protobuf-project/kiln)
 plugin and needs kiln 0.4.2 or newer installed when it runs.
 
+<p align="center">
+  <img src="docs/assets/pipeline.svg" alt="Annotated protos go through kiln into protoc-gen-transcode, and each runtime serves the routes it writes as REST and WebSocket." width="900">
+</p>
+
 ## Contents
 
 - [Why not grpc-gateway](#why-not-grpc-gateway)
@@ -65,8 +69,7 @@ and a decade of edge cases found the hard way.
 
 ## Install
 
-This repository and the runtimes are private, so every way in needs access to
-them on GitHub:
+This repository is private, so every way in needs access to it on GitHub:
 
 ```sh
 # A prebuilt binary (linux / darwin / windows)
@@ -245,11 +248,19 @@ make a clean checkout fail.
 
 ## Shape
 
+```mermaid
+flowchart LR
+  classDef source stroke:#fcc005,stroke-width:2px
+  classDef messaging stroke:#4186f5,stroke-width:2px
+  P[".proto, buf.yaml"]:::source --> K[kiln]
+  K -- "API graph, facts" --> G[protoc-gen-transcode]:::messaging
+  G --> IR[Service IR]
+  IR --> R[rust target] --> RR["runtime-rs/transcode"]:::messaging
+  IR --> O[go target] --> RG["runtime-go/transcode"]:::messaging
+  IR -. "not built yet" .-> A[openapi target] -.-> Y[openapi.yaml]
 ```
-.proto  ─┐                                   ┌─► rust target    ──► runtime-rs/transcode
-         ├─► protoc-gen-transcode ──► Service IR ──┼─► go target      ──► runtime-go/transcode
-buf.yaml ┘      (Go, a kiln plugin)            └─► openapi target ──► openapi.yaml
-```
+
+One schema becomes one model, and every target renders that model.
 
 One frontend, several targets, one IR. The frontend is a Go plugin of kiln: kiln
 compiles the protos and sends the plugin the API graph and the facts, and the
@@ -381,6 +392,28 @@ The Go runtime splits the same four phases into four optional interfaces —
 `RouteHook`, `RequestHook`, `ResponseHook`, `CompleteHook` — because Go has no
 defaulted methods, and an interceptor implementing none of them is rejected at
 registration rather than silently never running.
+
+```mermaid
+flowchart LR
+  classDef messaging stroke:#4186f5,stroke-width:2px
+  Q[HTTP request] --> R[route and codec]
+  R --> O[on_route]
+  O --> B[read the body]
+  B --> P[on_request]
+  P --> H[gRPC handler]:::messaging
+  H --> S[on_response]
+  S --> W[HTTP response]
+  R -. fails .-> E[ErrorRenderer]
+  O -. fails .-> E
+  P -. fails .-> E
+  H -. fails .-> E
+  S -. fails .-> E
+  E --> W
+```
+
+A unary call in the Rust runtime: every failure leaves through the one
+`ErrorRenderer`. Go reads the body before `OnRoute`. `on_complete` runs last, on
+either path.
 
 Every failure exits through one `ErrorRenderer`. grpc-gateway has three separate
 hooks — `WithErrorHandler`, `WithStreamErrorHandler`, `WithRoutingErrorHandler` —
@@ -1022,6 +1055,34 @@ can.
 | client streaming | refused (6.4.2) | the only way |
 | bidirectional | refused (6.4.2) | the only way |
 
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant G as Gateway
+  participant H as Handler
+  C->>G: GET with Upgrade: websocket
+  Note over C,G: route, origin, subprotocol, URL, middleware
+  alt a check fails
+    G-->>C: its HTTP status and error, no upgrade
+  else every check passes
+    G-->>C: 101 Switching Protocols
+    G->>H: start the call
+    loop either side, in any order
+      C->>G: message
+      G->>H: request
+      H-->>G: response
+      G-->>C: message
+    end
+    C->>G: end
+    H-->>G: gRPC status
+    G-->>C: status
+    G-->>C: Close
+  end
+```
+
+A bidirectional call: what can fail before the `101` keeps its HTTP status, and
+what fails after it is a `status` frame.
+
 **6.4.2 Routing.** An upgrade request is a `GET` with `Upgrade: websocket` (RFC
 6455 4.1), but the binding of a streaming method may name another HTTP method.
 An upgrade request is therefore matched by **path** against the bindings of
@@ -1396,6 +1457,24 @@ A client can then keep these states for a channel, as a browser keeps a
 | half closed | `state: half_closed` | `status`; messages may still arrive |
 | cancelling | `cancel` sent | `status` |
 | closed | `status`, or the end of the connection | |
+
+```mermaid
+stateDiagram-v2
+  state "half closed" as half
+  [*] --> connecting: open sent
+  connecting --> open: state open
+  open --> ending: end sent
+  ending --> half: state half_closed
+  open --> cancelling: cancel sent
+  connecting --> closed: status
+  open --> closed: status
+  ending --> closed: status
+  half --> closed: status
+  cancelling --> closed: status
+  closed --> [*]
+```
+
+The usual way through a channel. A `status`, or the end of the connection, closes it from any state.
 
 A `status` ends a channel from any state, so a client MUST NOT wait for a `state`
 alone. A client MUST ignore a `state` it does not know. The client need not wait
