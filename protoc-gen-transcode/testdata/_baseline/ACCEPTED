@@ -170,3 +170,7 @@ verbs_rust mod.rs:199 verbs.v1.Verbs.F | mutating: false, | mutating: true, | ki
    the header (the plugin's name and the last line) and, in Go, the import path of the runtime.
    The records of the old plugin (_baseline, except this file, and _errors) still say protoc-gen-http and --http_out,
    because that is what it wrote; the tests that read them know both names.
+
+12. The runtimes moved to their own repositories, asked for by the owner. In the Go goldens the import path
+   github.com/the-protobuf-project/transcode/transcode-go is github.com/the-protobuf-project/runtime-go/transcode,
+   replaced by a script that never ran the plugin; the plugin then reproduced all cases. Nothing changes in the Rust ones.

@@ -131,15 +131,22 @@ func TestFragments(t *testing.T) {
 		c.send(true, opCont, []byte("2]}"))
 		c.send(false, opBin, []byte{9})
 		c.send(true, opCont, []byte{8})
-		a, b := c.recv(t), c.recv(t)
-		got <- []frame{a, b}
-		c.recv(t) // the pong
+		// The pong may come before, between or after the two fragments.
+		var in, pongs []frame
+		for len(in)+len(pongs) < 3 {
+			if f := c.recv(t); f.op == opPong {
+				pongs = append(pongs, f)
+			} else {
+				in = append(in, f)
+			}
+		}
+		got <- in
 		c.sendClose(1000, "")
 		c.recv(t)
 	})
 	_, out := probe(t, url, "-send-fragmented", "abcde")
 	in := <-got
-	if in[0].fin || in[0].op != opText || !in[1].fin || in[1].op != opCont ||
+	if len(in) != 2 || in[0].fin || in[0].op != opText || !in[1].fin || in[1].op != opCont ||
 		string(in[0].payload)+string(in[1].payload) != "abcde" {
 		t.Errorf("fragments %+v", in)
 	}

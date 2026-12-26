@@ -86,6 +86,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/private-runtimes
+        with:
+          client-id: ${{ vars.WALLE_CLIENT_ID }}
+          private-key: ${{ secrets.WALLE_PRIVATE_KEY }}
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
         with:
           toolchain: stable
@@ -106,12 +110,16 @@ jobs:
         run: cargo test --workspace --all-features
 
   go:
-    # go vet and go test -race in every Go module: the root (the plugin),
-    # transcode-go and examples/music-go. The plugin's tests run kiln.
+    # go vet and go test -race in every Go module: the root (the plugin) and
+    # examples/music-go. The plugin's tests run kiln.
     name: Go
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/private-runtimes
+        with:
+          client-id: ${{ vars.WALLE_CLIENT_ID }}
+          private-key: ${{ secrets.WALLE_PRIVATE_KEY }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -120,8 +128,6 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       - name: Lint
         run: just lint-go
-      - name: Runtime
-        run: just test-go
       - name: Generator
         # The root module: the plugin's tests, including the cross-target
         # agreement and determinism checks (Rust and Go tables describe the same
@@ -139,6 +145,8 @@ jobs:
     # reviewer reads no longer describes what the build produces.
     name: Generated code is current
     runs-on: ubuntu-latest
+    env:
+      GOWORK: "off" # the plugin alone; the workspace would fetch runtime-go
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -172,6 +180,10 @@ jobs:
     needs: [rust, go]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/private-runtimes
+        with:
+          client-id: ${{ vars.WALLE_CLIENT_ID }}
+          private-key: ${{ secrets.WALLE_PRIVATE_KEY }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod

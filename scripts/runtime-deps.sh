@@ -3,25 +3,20 @@
 #
 # Checks that the two runtimes do not depend on the generator side. Exits 1,
 # naming the offender, if one does; 0 if both are clean; 2 for a wrong call.
+# The runtimes live in runtime-go and runtime-rs; what is checked is the
+# released version this repository uses.
 #
-#   transcode-go  its go.mod requires and "go list -deps ./..." (GOWORK=off) must
-#                 not hold the kiln module, protokit, protoc-gen-transcode or plugin.
-#   transcode-rs  "cargo tree" of the packages transcode and transcode-build must
-#                 hold no crate named kiln*, protokit* or protoc-gen-transcode.
+#   runtime-go/transcode  "go mod graph" and "go list -deps" of the module, seen
+#                         from examples/music-go (GOWORK=off), must not hold
+#                         kiln, protokit or anything of this repository.
+#   tpp-transcode         "cargo tree" of it and of transcode-build must hold no
+#                         crate named kiln*, protokit* or protoc-gen-*.
 #
-# Read-only on the runtimes (cargo may download crates into its own cache; it
-# never writes Cargo.lock, because of --locked). protoc-gen-transcode/runtimes_test.go makes the same
-# check with the standard library alone.
-#
-# Environment:
-#   ROOT   the repository to check (default: the one this script is in); a
-#          scratch copy with a planted dependency shows the check can fail
+# It never writes Cargo.lock, because of --locked.
 set -euo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-root=${ROOT:-$here/..}
-[ $# -eq 0 ] || { echo "usage: [ROOT=DIR] $0" >&2; exit 2; }
-[ -d "$root/transcode-go" ] && [ -d "$root/transcode-rs" ] || { echo "$0: $root has no transcode-go and transcode-rs" >&2; exit 2; }
-root=$(cd "$root" && pwd)
+root=$(cd "$here/.." && pwd)
+[ $# -eq 0 ] || { echo "usage: $0" >&2; exit 2; }
 for t in go cargo; do
 	command -v "$t" >/dev/null || { echo "MISSING tool: $t" >&2; exit 1; }
 done
@@ -31,36 +26,37 @@ fail() { status=1; echo "FAIL $1"; }
 indent() { while IFS= read -r l; do echo "    $l"; done; }
 
 # Go module paths and prefixes that a runtime must not use.
-go_banned='github.com/the-protobuf-project/(kiln|protokit|http|transcode/protoc-gen-transcode)'
+go_banned='github.com/the-protobuf-project/(kiln|protokit|http|transcode)'
+go_runtime=github.com/the-protobuf-project/runtime-go/transcode
 
 # go_check LABEL: stdin is a list of module or package paths, one per line.
 go_check() {
 	local hit
 	hit=$(grep -E "^$go_banned(/|$| )" || true)
-	[ -z "$hit" ] || while IFS= read -r l; do fail "transcode-go $1 holds ${l%% *}"; done <<<"$hit"
+	[ -z "$hit" ] || while IFS= read -r l; do fail "runtime-go/transcode: $1 holds ${l%% *}"; done <<<"$hit"
 }
 
-# go.mod requires: single-line and block form, "// indirect" included.
-go_check "go.mod" < <(awk '
-	/^require[ \t]*\(/ { inblock = 1; next }
-	inblock && /^\)/ { inblock = 0; next }
-	inblock { print $1 }
-	/^require[ \t]+[^(]/ { print $2 }
-' "$root/transcode-go/go.mod")
-
-if deps=$(cd "$root/transcode-go" && GOWORK=off go list -deps ./... 2>&1); then
+cd "$root/examples/music-go"
+export GOWORK=off
+if graph=$(go mod graph 2>&1); then
+	go_check "go mod graph" < <(awk -v m="$go_runtime@" 'index($1, m) == 1 { sub(/@.*/, "", $2); print $2 }' <<<"$graph")
+else
+	fail "runtime-go: go mod graph failed:"; indent <<<"$graph"
+fi
+if deps=$(go list -deps "$go_runtime/..." 2>&1); then
 	go_check "go list -deps" <<<"$deps"
 else
-	fail "transcode-go: go list -deps failed:"; indent <<<"$deps"
+	fail "runtime-go: go list -deps failed:"; indent <<<"$deps"
 fi
 
-# Rust: names of every crate below each package, all targets and features.
-for pkg in transcode transcode-build; do
-	if tree=$(cd "$root" && cargo tree -p "$pkg" --locked --prefix none -e normal,build,dev --all-features 2>&1); then
+# Rust: names of every crate below each package. tpp-transcode has the features
+# this workspace turns on: cargo selects features only of its members.
+for pkg in tpp-transcode transcode-build; do
+	if tree=$(cd "$root" && cargo tree -p "$pkg" --locked --prefix none -e normal,build,dev 2>&1); then
 		hit=$(awk '{ print $1 }' <<<"$tree" | grep -E '^(kiln|protokit|protoc-gen-transcode|protoc-gen-http)' | sort -u || true)
-		for c in $hit; do fail "transcode-rs: $pkg depends on crate $c"; done
+		for c in $hit; do fail "rust: $pkg depends on crate $c"; done
 	else
-		fail "transcode-rs: cargo tree -p $pkg failed:"; indent <<<"$tree"
+		fail "rust: cargo tree -p $pkg failed:"; indent <<<"$tree"
 	fi
 done
 

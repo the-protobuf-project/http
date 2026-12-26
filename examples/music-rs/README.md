@@ -1,7 +1,7 @@
 # music-example
 
 The proof of concept: a music catalog served over HTTP/1.1 and HTTP/3 by
-[`transcode`](../../transcode-rs/transcode), from the AIP-annotated protos in
+[`transcode`](https://github.com/the-protobuf-project/runtime-rs/tree/main/transcode), from the AIP-annotated protos in
 [`examples/protobuf`](../protobuf).
 
 ## Run it

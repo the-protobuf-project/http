@@ -19,10 +19,10 @@ import (
 	"os/signal"
 	"time"
 
+	"github.com/the-protobuf-project/runtime-go/transcode"
+	"github.com/the-protobuf-project/runtime-go/transcode/middleware"
+	"github.com/the-protobuf-project/runtime-go/transcode/middleware/builtin"
 	"github.com/the-protobuf-project/transcode/examples/music-go"
-	"github.com/the-protobuf-project/transcode/transcode-go"
-	"github.com/the-protobuf-project/transcode/transcode-go/middleware"
-	"github.com/the-protobuf-project/transcode/transcode-go/middleware/builtin"
 )
 
 // shutdownGrace is how long in-flight requests have to finish on a signal.

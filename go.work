@@ -15,5 +15,4 @@ go 1.27.0
 use (
 	.
 	./examples/music-go
-	./transcode-go
 )

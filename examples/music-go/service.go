@@ -7,9 +7,9 @@ package music
 // the generator has to produce, and proves the runtime works end to end.
 
 import (
+	"github.com/the-protobuf-project/runtime-go/transcode"
+	"github.com/the-protobuf-project/runtime-go/transcode/apierr"
 	"github.com/the-protobuf-project/transcode/examples/music-go/routes"
-	"github.com/the-protobuf-project/transcode/transcode-go"
-	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 )
 
 // Service serves the music catalog over the generated route table.

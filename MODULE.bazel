@@ -1,20 +1,20 @@
 module(
     name = "tpp_transcode",
     # Stamped before the release tag by scripts/set-version.sh.
-    version = "0.0.0",
+    version = "0.3.0",
 )
 
 # tpp_transcode: protoc-gen-transcode, the kiln plugin that turns google.api.http rules
-# into HTTP/JSON routes, and transcode-go, the Go runtime those routes call.
+# into HTTP/JSON and WebSocket routes.
 #
 # Depend on it with bazel_dep(name = "tpp_transcode", version = "X.Y.Z"):
 #
 #     @tpp_transcode//protoc-gen-transcode                  the plugin (go_binary)
 #     @tpp_transcode//protoc-gen-transcode/bazel:kiln       the kiln the plugin runs
 #     @tpp_transcode//protoc-gen-transcode/bazel:defs.bzl   http_compile
-#     @tpp_transcode//transcode-go/route               the runtime the Go routes call
-#         (package github.com/the-protobuf-project/transcode/transcode-go/route;
-#         codec, apierr, middleware and stream are beside it)
+#
+# The routes it writes for Go call github.com/the-protobuf-project/runtime-go/transcode;
+# a module gets it from its own go.mod through gazelle's go_deps (see e2e/).
 #
 # Its version is the release version of the whole repository (the Go module
 # github.com/the-protobuf-project/transcode, the binaries and the BSR label).
@@ -31,21 +31,6 @@ bazel_dep(name = "platforms", version = "1.1.0")
 # The plugin helpers (@tpp_kiln.abi//go/plugin and the rest), at the version
 # of the kiln that the plugin is tested with.
 bazel_dep(name = "tpp_kiln.abi", version = "0.4.2")
-
-# TEMPORARY: tpp_kiln.abi@0.4.2 is not in the Bazel Central Registry yet
-# (https://github.com/bazelbuild/bazel-central-registry/pull/12593 is open).
-# Remove this override once that pull request merges. An override applies only
-# when this module is the root, so a module that depends on tpp_transcode needs the
-# same override until then, and the BCR presubmit of tpp_transcode cannot pass
-# before #12593 merges.
-# The integrity is the one in that pull request's source.json, and the sha256
-# of the release's kiln-abi-0.4.2.tar.gz.sha256.
-archive_override(
-    module_name = "tpp_kiln.abi",
-    integrity = "sha256-59Cz6QlBhOt3zLmovN6NXTE5+kZF8dXet6ZNQrV4evA=",
-    strip_prefix = "kiln-abi-0.4.2",
-    urls = ["https://github.com/the-protobuf-project/kiln/releases/download/v0.4.2/kiln-abi-0.4.2.tar.gz"],
-)
 
 # The Go modules that go.mod requires. The kiln helpers come from
 # tpp_kiln.abi, not from here (see the gazelle:resolve lines in BUILD.bazel).

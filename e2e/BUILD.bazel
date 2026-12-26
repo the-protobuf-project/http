@@ -32,14 +32,14 @@ http_compile(
     proto = ":shop_proto",
 )
 
-# The Go table, compiled against the runtime of tpp_transcode.
+# The Go table, compiled against the runtime (go.mod).
 go_library(
     name = "shoproutes",
     srcs = [":shop_routes_go"],
     importpath = "example.com/shop/routes",
     deps = [
-        "@tpp_transcode//transcode-go/codec",
-        "@tpp_transcode//transcode-go/route",
+        "@com_github_the_protobuf_project_runtime_go_transcode//codec",
+        "@com_github_the_protobuf_project_runtime_go_transcode//route",
     ],
 )
 
@@ -49,7 +49,7 @@ go_test(
     srcs = ["routes_test.go"],
     deps = [
         ":shoproutes",
-        "@tpp_transcode//transcode-go/route",
+        "@com_github_the_protobuf_project_runtime_go_transcode//route",
     ],
 )
 

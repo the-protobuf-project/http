@@ -5,6 +5,10 @@ name: Release (verify)
 # tests and the conformance run pass again on the tag itself.
 on:
   workflow_call:
+    secrets:
+      WALLE_PRIVATE_KEY:
+        description: Key of the walle GitHub App, to read the private runtimes
+        required: true
     outputs:
       version:
         description: The version of the tag, without the v
@@ -33,6 +37,10 @@ jobs:
       # workflow fires. CI pins by tag because a compromised action there costs
       # a red build; here it would sign and publish.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/private-runtimes
+        with:
+          client-id: ${{ vars.WALLE_CLIENT_ID }}
+          private-key: ${{ secrets.WALLE_PRIVATE_KEY }}
       - id: v
         name: The tag names a version, and the module is stamped with it
         env:
@@ -56,8 +64,8 @@ jobs:
       - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
       - name: Go
         run: |
-          go build ./... ./transcode-go/... ./examples/music-go/...
-          go test ./... ./transcode-go/... ./examples/music-go/...
+          go build ./... ./examples/music-go/...
+          go test ./... ./examples/music-go/...
           kiln plugin test protoc-gen-transcode
       - name: Rust
         run: cargo test --workspace --all-features

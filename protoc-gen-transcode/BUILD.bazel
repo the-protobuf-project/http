@@ -1,4 +1,4 @@
-load("@rules_go//go:def.bzl", "go_binary", "go_library", "go_test")
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
 load("//protoc-gen-transcode/bazel:testdata.bzl", "kiln_tool")
 
 # The test cases are data, not Go packages.
@@ -42,10 +42,4 @@ go_binary(
     name = "protoc-gen-transcode",
     embed = [":protoc-gen-transcode_lib"],
     visibility = ["//visibility:public"],
-)
-
-go_test(
-    name = "protoc-gen-transcode_test",
-    srcs = ["runtimes_test.go"],
-    embed = [":protoc-gen-transcode_lib"],
 )

@@ -17,9 +17,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/the-protobuf-project/runtime-go/transcode/apierr"
 	"github.com/the-protobuf-project/transcode/examples/music-go/gen/music/v1"
 	"github.com/the-protobuf-project/transcode/examples/music-go/routes"
-	"github.com/the-protobuf-project/transcode/transcode-go/apierr"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"

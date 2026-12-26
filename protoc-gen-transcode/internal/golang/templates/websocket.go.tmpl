@@ -1,7 +1,7 @@
 {{ .Banner }}
 package {{ .Package }}
 
-import "github.com/the-protobuf-project/transcode/transcode-go/route"
+import "github.com/the-protobuf-project/runtime-go/transcode/route"
 {{- if .ChannelPath }}
 
 // ChannelPath is the path of the channel endpoint: many calls over one socket

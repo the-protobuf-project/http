@@ -4,7 +4,5 @@ go 1.26.4
 
 require (
 	github.com/gorilla/websocket v1.5.3
-	github.com/the-protobuf-project/transcode/transcode-go v0.0.0
+	github.com/the-protobuf-project/runtime-go/transcode v0.1.0
 )
-
-replace github.com/the-protobuf-project/transcode/transcode-go => ../../transcode-go

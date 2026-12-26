@@ -117,11 +117,6 @@ fix:
     cargo fmt --all
     cargo clippy --workspace --all-targets --all-features --fix --allow-dirty
 
-# Test the Go runtime.
-[group('go')]
-test-go:
-    go -C transcode-go test -race ./...
-
 # Test the Go example end to end: routing, the error envelope, the middleware
 # plane, and both halves of the no-false-2xx rule.
 [group('go')]
@@ -146,13 +141,12 @@ plugin-test: _need-kiln
 lint-go:
     #!/usr/bin/env bash
     set -euo pipefail
-    unformatted=$(gofmt -l transcode-go protoc-gen-transcode plugin examples/music-go)
+    unformatted=$(gofmt -l protoc-gen-transcode examples/music-go)
     if [ -n "$unformatted" ]; then
         echo "gofmt needed:"
         echo "$unformatted"
         exit 1
     fi
-    go -C transcode-go vet ./...
     go vet ./...
     go -C examples/music-go vet ./...
 
@@ -197,4 +191,4 @@ same-output *CASES: _need-kiln build-plugin
 
 # What CI runs.
 [group('ci')]
-ci: lint-protos lint-go check-gen lint test test-go test-example-go test-plugin plugin-test check-lines runtime-deps same-output conformance
+ci: lint-protos lint-go check-gen lint test test-example-go test-plugin plugin-test check-lines runtime-deps same-output conformance
