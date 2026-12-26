@@ -1,4 +1,8 @@
-# transcode
+<p align="center">
+  <img src="docs/assets/logo.svg" alt="transcode" width="140">
+</p>
+
+<h1 align="center">transcode</h1>
 
 An AIP-native HTTP/JSON surface for gRPC services, generated from
 `google.api.http` annotations. One generator, several runtimes, and an OpenAPI
@@ -248,17 +252,9 @@ make a clean checkout fail.
 
 ## Shape
 
-```mermaid
-flowchart LR
-  classDef source stroke:#fcc005,stroke-width:2px
-  classDef messaging stroke:#4186f5,stroke-width:2px
-  P[".proto, buf.yaml"]:::source --> K[kiln]
-  K -- "API graph, facts" --> G[protoc-gen-transcode]:::messaging
-  G --> IR[Service IR]
-  IR --> R[rust target] --> RR["runtime-rs/transcode"]:::messaging
-  IR --> O[go target] --> RG["runtime-go/transcode"]:::messaging
-  IR -. "not built yet" .-> A[openapi target] -.-> Y[openapi.yaml]
-```
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="The plugin turns kiln's API graph into one model, and every target renders that model." width="900">
+</p>
 
 One schema becomes one model, and every target renders that model.
 
@@ -393,23 +389,9 @@ The Go runtime splits the same four phases into four optional interfaces —
 defaulted methods, and an interceptor implementing none of them is rejected at
 registration rather than silently never running.
 
-```mermaid
-flowchart LR
-  classDef messaging stroke:#4186f5,stroke-width:2px
-  Q[HTTP request] --> R[route and codec]
-  R --> O[on_route]
-  O --> B[read the body]
-  B --> P[on_request]
-  P --> H[gRPC handler]:::messaging
-  H --> S[on_response]
-  S --> W[HTTP response]
-  R -. fails .-> E[ErrorRenderer]
-  O -. fails .-> E
-  P -. fails .-> E
-  H -. fails .-> E
-  S -. fails .-> E
-  E --> W
-```
+<p align="center">
+  <img src="docs/assets/request.svg" alt="A request passes routing, the middleware phases and the handler in order, and a failure in any of them leaves through one ErrorRenderer." width="900">
+</p>
 
 A unary call in the Rust runtime: every failure leaves through the one
 `ErrorRenderer`. Go reads the body before `OnRoute`. `on_complete` runs last, on
@@ -1055,30 +1037,9 @@ can.
 | client streaming | refused (6.4.2) | the only way |
 | bidirectional | refused (6.4.2) | the only way |
 
-```mermaid
-sequenceDiagram
-  participant C as Client
-  participant G as Gateway
-  participant H as Handler
-  C->>G: GET with Upgrade: websocket
-  Note over C,G: route, origin, subprotocol, URL, middleware
-  alt a check fails
-    G-->>C: its HTTP status and error, no upgrade
-  else every check passes
-    G-->>C: 101 Switching Protocols
-    G->>H: start the call
-    loop either side, in any order
-      C->>G: message
-      G->>H: request
-      H-->>G: response
-      G-->>C: message
-    end
-    C->>G: end
-    H-->>G: gRPC status
-    G-->>C: status
-    G-->>C: Close
-  end
-```
+<p align="center">
+  <img src="docs/assets/websocket-call.svg" alt="A WebSocket call: checks before the 101 fail with an HTTP status, and after it the call ends with a status frame." width="900">
+</p>
 
 A bidirectional call: what can fail before the `101` keeps its HTTP status, and
 what fails after it is a `status` frame.
@@ -1458,23 +1419,9 @@ A client can then keep these states for a channel, as a browser keeps a
 | cancelling | `cancel` sent | `status` |
 | closed | `status`, or the end of the connection | |
 
-```mermaid
-stateDiagram-v2
-  state "half closed" as half
-  [*] --> connecting: open sent
-  connecting --> open: state open
-  open --> ending: end sent
-  ending --> half: state half_closed
-  open --> cancelling: cancel sent
-  connecting --> closed: status
-  open --> closed: status
-  ending --> closed: status
-  half --> closed: status
-  cancelling --> closed: status
-  closed --> [*]
-```
-
-The usual way through a channel. A `status`, or the end of the connection, closes it from any state.
+<p align="center">
+  <img src="docs/assets/channel-states.svg" alt="The states of a channel: connecting, open, ending, half closed and closed, with cancelling as a branch from open." width="900">
+</p>
 
 A `status` ends a channel from any state, so a client MUST NOT wait for a `state`
 alone. A client MUST ignore a `state` it does not know. The client need not wait
